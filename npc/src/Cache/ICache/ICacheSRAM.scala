@@ -50,9 +50,6 @@ class ICacheSRAM(
   override protected def storageInit(): Unit = {
     val _ = (dataMem, responseDataHeld, earlyReadPending)
   }
-  // SRAM字地址：组索引与块内word偏移拼成一个线性地址。
-  private def wordAddress(blockIndex: UInt, wordOffset: UInt): UInt =
-    if (wordsPerBlock > 1) Cat(blockIndex, wordOffset) else blockIndex
   private def beatWordOf(beatData: UInt, wordOffset: UInt): UInt =
     if (wordsPerBeat == 1) beatData
     else Mux(wordOffset(0) === 1.U, beatData(63, 32), beatData(31, 0))

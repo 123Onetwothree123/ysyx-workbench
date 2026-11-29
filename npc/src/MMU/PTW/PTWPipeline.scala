@@ -92,6 +92,7 @@ class PTWPipeline(
   private val ageBits = 16
   private val epochBits = 8
   private val PTEWidth = PTEBytes * 8
+  private val normalizer = new PTENormalizer(PTEConfig, PTEWidth)
   // 4B/8B PTE 都支持 PTE cache；8B 表项保存低/高字，命中后无需再发
   // 两次页表读。
   private val cacheEffective = cacheEnable
@@ -146,8 +147,6 @@ class PTWPipeline(
   private val cache = new PTECache(
     cacheEffective, cacheEntries, cacheWays, addressWidth, PTEWidth, PTEShift)
 
-  private def normalizePTE(PTE: UInt): UInt =
-    PTEDecode.normalizePTE(PTE, PTEConfig, PTEWidth)
   private def adRaw(PTE: UInt, isStore: Bool): UInt =
     PTEDecode.adRaw(PTE, isStore, PTEConfig, PTEWidth)
 
@@ -384,7 +383,7 @@ class PTWPipeline(
   val resolveFromBus = busResultValid
 
   when(resolveValid) {
-    val PTE = normalizePTE(resolveRaw)
+    val PTE = normalizer.normalizePTE(resolveRaw)
     val level = context(resolveContext).level
     val virtualAddress = context(resolveContext).vaddr
     val privilege = context(resolveContext).privilege.getOrElse(0.U(2.W))

@@ -201,6 +201,19 @@ private[mmu] object PTEDecode {
   }
 }
 
+/** 绑定 PTE 布局与位宽的归一化入口。
+  *
+  * independent walker 与 pipelined walker 共用同一份包装，避免各自重复
+  * 绑定 PTEConfig/PTEWidth；归一化规则仍集中在 PTEDecode.normalizePTE。
+  */
+private[mmu] final class PTENormalizer(
+    PTEConfig: PTEConfig,
+    pteWidth: Int
+) {
+  def normalizePTE(PTE: UInt): UInt =
+    PTEDecode.normalizePTE(PTE, PTEConfig, pteWidth)
+}
+
 private[mmu] class PTECache(
     enable: Boolean,
     entryCount: Int,

@@ -36,6 +36,4 @@ class DIVNonRestoringCore(
       nextRemainder
     )
   }
-  override protected def EarlyDone(nextRemainder: UInt, nextDividend: UInt): Bool =
-    nextDividend === 0.U && nextRemainder === 0.U
 }

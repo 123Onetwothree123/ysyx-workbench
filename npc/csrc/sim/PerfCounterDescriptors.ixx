@@ -126,6 +126,30 @@ export enum class CounterCSVFormat : std::uint8_t
     Fixed2,
 };
 
+// CSV 派生列的种类。Counter 表示该列直接对应一个 CounterId，标签和格式
+// 取自 CounterDescriptor；其余种类由 NPCSimResult 从统计量计算。
+export enum class CSVColumnKind : std::uint8_t
+{
+    Counter,
+    ConditionalBranch,
+    ClassifiedEXUOperation,
+    MemoryOperationEXUResidency,
+    LoadStoreUnitReadAmortized,
+    LoadStoreUnitWriteAmortized,
+    InstructionCacheMissServiceCycle,
+    InstructionCacheAMAT,
+    DataCacheMissServiceCycle,
+    DataCacheAMAT,
+};
+
+// CSV 列顺序表的元素。只有 Counter 种类使用 Id；派生列的 Label 在此声明。
+export struct CSVColumnDescriptor
+{
+    CSVColumnKind Kind;
+    CounterId Id;
+    std::string_view Label;
+};
+
 // 计数器是否进入文本/CSV。InternalOnly 表示已采样但不进入输出列；
 // 新增计数器必须显式选择 TextAndCSV/TextOnly，否则 perf-stats-test
 // 的一致性检查会失败。
@@ -214,8 +238,8 @@ export constexpr std::string_view PrintGroupTitle(PrintGroup group) noexcept
 
 // 单一事实表的行定义在 csrc/sim/PerfCounterList.def；本文件只定义
 // descriptor 结构和展开结果的消费者。PerfCounterAccumulator、NPCTrap 文本
-// 和 NPCSimResult CSV 都消费这张表；新增计数器时漏掉任一路由
-// perf-stats-test 的一致性检查发现。
+// 和 NPCSimResult CSV 都消费这张表。文本路由由 perf-stats-test 的打印次数
+// 检查覆盖；CSV 路由和顺序由下面的 consteval 检查在编译期覆盖。
 export struct CounterDescriptor
 {
     bool Enabled;
@@ -300,7 +324,11 @@ export struct CounterDescriptor
 // 字段、Kconfig 开关、采样函数、文本标签、CSV 标签/格式、报告路由全部来自
 // 同一份 PerfCounterList.def；数组顺序与 CounterId 顺序严格一致。
 export inline constexpr CounterDescriptor CounterDescriptors[]{
+#define NPC_CSV_COUNTER(...)
+#define NPC_CSV_DERIVED(...)
 #include "PerfCounterList.def"
+#undef NPC_CSV_DERIVED
+#undef NPC_CSV_COUNTER
 };
 
 #undef NPC_INTERNAL_COUNTER
@@ -334,8 +362,93 @@ export constexpr const CounterDescriptor &CounterDescriptorFor(
     return CounterDescriptors[static_cast<std::size_t>(Id)];
 }
 
+// CSV 表头与数据列的唯一顺序表定义在 PerfCounterList.def 末尾。计数器列
+// 只写 CounterId，列名和格式取对应 descriptor；派生列在此声明标签，值由
+// NPCSimResult 计算。NPCSimResult 不再维护第二份计数器列清单。
+export inline constexpr CSVColumnDescriptor CSVColumnDescriptors[]{
+#define NPC_COUNTER(...)
+#define NPC_EVENT_COUNTER(...)
+#define NPC_LATENCY_COUNTER(...)
+#define NPC_TEXT_COUNTER(...)
+#define NPC_INTERNAL_COUNTER(...)
+#define NPC_CSV_COUNTER(Id_)                                                 \
+    {.Kind = CSVColumnKind::Counter, .Id = CounterId::Id_, .Label = {}},
+#define NPC_CSV_DERIVED(Kind_, Label_)                                       \
+    {.Kind = CSVColumnKind::Kind_,                                           \
+     .Id = CounterId::Count,                                                 \
+     .Label = (Label_)},
+#include "PerfCounterList.def"
+#undef NPC_CSV_DERIVED
+#undef NPC_CSV_COUNTER
+#undef NPC_INTERNAL_COUNTER
+#undef NPC_TEXT_COUNTER
+#undef NPC_LATENCY_COUNTER
+#undef NPC_EVENT_COUNTER
+#undef NPC_COUNTER
+};
+
+export inline constexpr std::size_t CSVColumnCount{
+    std::size(CSVColumnDescriptors)};
+
+consteval bool CSVColumnsMatchDescriptorReporting() noexcept
+{
+    for (std::size_t index{0}; index < CounterDescriptorCount; ++index)
+    {
+        const auto &descriptor{CounterDescriptors[index]};
+        std::size_t occurrences{0};
+        for (const auto &column : CSVColumnDescriptors)
+        {
+            if (column.Kind == CSVColumnKind::Counter &&
+                column.Id == descriptor.Id)
+            {
+                ++occurrences;
+            }
+        }
+        const bool expected{
+            descriptor.Reporting == CounterReporting::TextAndCSV};
+        if (expected ? occurrences != 1 : occurrences != 0)
+            return false;
+    }
+    for (std::size_t index{0}; index < CSVColumnCount; ++index)
+    {
+        const auto &column{CSVColumnDescriptors[index]};
+        if (column.Kind == CSVColumnKind::Counter)
+        {
+            if (!column.Label.empty() ||
+                CounterDescriptorFor(column.Id).Reporting !=
+                    CounterReporting::TextAndCSV ||
+                CounterDescriptorFor(column.Id).CSVLabel.empty())
+            {
+                return false;
+            }
+            continue;
+        }
+        if (column.Id != CounterId::Count || column.Label.empty())
+            return false;
+        for (std::size_t other{0}; other < index; ++other)
+        {
+            if (CSVColumnDescriptors[other].Kind == column.Kind)
+                return false;
+        }
+    }
+    return true;
+}
+
+static_assert(CSVColumnsMatchDescriptorReporting(),
+              "CSV column table must cover every TextAndCSV descriptor "
+              "exactly once and only TextAndCSV descriptors");
+
 // 指令类别占比使用与概览行不同的标签（例如 MDU 概览行叫“MDU完成”，
 // 占比行叫“MDU指令占比”），仍由同一字段的 descriptor 派生。
+export constexpr bool CounterHasShareLine(CounterId Id) noexcept
+{
+    return Id == CounterId::ArithmeticOperation ||
+           Id == CounterId::MDUComplete ||
+           Id == CounterId::MemoryAccessOperation ||
+           Id == CounterId::ControlStatusRegisterOperation ||
+           Id == CounterId::BranchOperation;
+}
+
 export constexpr std::string_view CounterShareLabel(CounterId Id) noexcept
 {
     if (Id == CounterId::ArithmeticOperation)
@@ -354,8 +467,9 @@ export constexpr std::string_view CounterShareLabel(CounterId Id) noexcept
 export struct DicArchCounterStatisticsReport
 {
     std::vector<std::string> lines;
-    // 实际被文本格式化器读取的字段；供一致性测试检查“新增计数器漏打印”。
-    std::array<bool, CounterDescriptorCount> printed{};
+    // 实际写入文本行的字段次数；格式器在返回前拒绝重复输出，测试用该数组
+    // 检查“新增计数器漏打印”。派生求和等只读访问不计入。
+    std::array<unsigned, CounterDescriptorCount> printed{};
 };
 
 export DicArchCounterStatisticsReport FormatDicArchCounterStatistics(

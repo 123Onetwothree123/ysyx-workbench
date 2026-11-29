@@ -14,6 +14,8 @@ public:
     DCachesType& operator=(DCachesType&&) noexcept = default;
     DCachesType(const DCachesType&) = delete;
     DCachesType& operator=(const DCachesType&) = delete;
+    // 策略数量由共享策略表唯一决定，供 DSE 预分配结果行。
+    [[nodiscard]] static auto Count() noexcept -> std::size_t;
     [[nodiscard]] std::size_t size() const noexcept;
     DCache& operator[](std::size_t i) const;
 };

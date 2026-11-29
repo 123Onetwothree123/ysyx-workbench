@@ -147,13 +147,35 @@ bool token::IsReadMemory() const noexcept
     return IsReadMemory8() || IsReadMemory16() || IsReadMemory32() ||
            IsReadMemory64();
 }
+const token::OperatorInfo *token::FindOperator(Kind kind) noexcept
+{
+    static constexpr OperatorInfo OperatorTable[]{
+        {Kind::LogicalAnd, 1, false},
+        {Kind::Equal, 2, false},
+        {Kind::NotEqual, 2, false},
+        {Kind::LessEqual, 2, false},
+        {Kind::Plus, 3, false},
+        {Kind::Minus, 3, true},
+        {Kind::Star, 4, true},
+        {Kind::Slash, 4, false},
+    };
+    for (const auto &info : OperatorTable)
+    {
+        if (info.kind == kind)
+        {
+            return &info;
+        }
+    }
+    return nullptr;
+}
 bool token::IsBinaryOperator() const noexcept
 {
-    return IsPlus() || IsMinus() || IsStar() || IsSlash() || IsEqual() || IsNotEqual() || IsLessEqual() || IsLogicalAnd();
+    return FindOperator(kind) != nullptr;
 }
 bool token::IsUnaryOperator() const noexcept
 {
-    return IsMinus() || IsStar();
+    const auto *info{FindOperator(kind)};
+    return info != nullptr && info->unary;
 }
 bool token::IsOperator() const noexcept
 {
@@ -165,23 +187,8 @@ bool token::IsParenthesis() const noexcept
 }
 int token::GetPrecedence() const noexcept
 {
-    if (IsLogicalAnd())
-    {
-        return 1;
-    }
-    if (IsEqual() || IsNotEqual() || IsLessEqual())
-    {
-        return 2;
-    }
-    if (IsPlus() || IsMinus())
-    {
-        return 3;
-    }
-    if (IsStar() || IsSlash())
-    {
-        return 4;
-    }
-    return 0; // 非运算符
+    const auto *info{FindOperator(kind)};
+    return info != nullptr ? info->precedence : 0; // 非运算符返回0
 }
 bool token::IsRightAssociative() const noexcept
 {

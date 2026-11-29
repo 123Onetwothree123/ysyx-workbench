@@ -14,6 +14,7 @@ DESCRIPTORS_MODULE_SRC := $(NPC_HOME)/csrc/sim/PerfCounterDescriptors.ixx
 DESCRIPTORS_IMPL_SRC := $(NPC_HOME)/csrc/sim/PerfCounterDescriptors.cpp
 RESULT_MODULE_SRC := $(NPC_HOME)/csrc/NPCSimResult/NPCSimResult.ixx
 RESULT_IMPL_SRC := $(NPC_HOME)/csrc/NPCSimResult/NPCSimResult.cpp
+CSVESCAPE_MODULE_SRC := $(NPC_HOME)/csrc/tools/common/CSVEscape.ixx
 NPC_CONFIG_JSON := $(NPC_HOME)/include/generated/NPCConfigFlat.json
 NPC_CONFIG_GEN_DIR := $(NPC_HOME)/tools/NPCConfigGEN
 NPC_CONFIG_GEN_SOURCES := $(wildcard $(NPC_CONFIG_GEN_DIR)/*.cpp) \
@@ -206,15 +207,18 @@ $(NPC_CONFIG_MODULE_SRC): $(NPC_CONFIG_JSON) $(NPC_CONFIG_GEN) | $(BUILD_DIR)
 $(NPC_CONFIG_MODULE_OBJ): $(NPC_CONFIG_MODULE_SRC) $(BUILD_DIR)/std.o
 	cd $(BUILD_DIR) && $(CXX) $(CXXFLAGS) -x c++ -c $(abspath $<) -o NPCConfigModule.ixx.o
 
+$(BUILD_DIR)/CSVEscape.ixx.o: $(CSVESCAPE_MODULE_SRC)
+	cd $(BUILD_DIR) && $(CXX) $(CXXFLAGS) -x c++ -c $(abspath $<) -o CSVEscape.ixx.o
+
 $(BUILD_DIR)/NPCSimResult.ixx.o: $(RESULT_MODULE_SRC) $(BUILD_DIR)/DicArchCounterStats.o $(NPC_CONFIG_MODULE_OBJ)
 	cd $(BUILD_DIR) && $(CXX) $(CXXFLAGS) -x c++ -c $(abspath $<) -o NPCSimResult.ixx.o
 
 $(BUILD_DIR)/NPCSimResult.base.o: $(RESULT_IMPL_SRC) $(BUILD_DIR)/NPCSimResult.ixx.o \
-	$(BUILD_DIR)/PerfCounterDescriptors.ixx.o $(NPC_CONFIG_MODULE_OBJ)
+	$(BUILD_DIR)/PerfCounterDescriptors.ixx.o $(NPC_CONFIG_MODULE_OBJ) $(BUILD_DIR)/CSVEscape.ixx.o
 	cd $(BUILD_DIR) && $(CXX) $(CXXFLAGS) $(RESULT_CPPFLAGS) -c $(abspath $<) -o NPCSimResult.base.o
 
 $(BUILD_DIR)/NPCSimResult.all.o: $(RESULT_IMPL_SRC) $(BUILD_DIR)/NPCSimResult.ixx.o \
-	$(BUILD_DIR)/PerfCounterDescriptors.ixx.o $(NPC_CONFIG_MODULE_OBJ)
+	$(BUILD_DIR)/PerfCounterDescriptors.ixx.o $(NPC_CONFIG_MODULE_OBJ) $(BUILD_DIR)/CSVEscape.ixx.o
 	cd $(BUILD_DIR) && $(CXX) $(CXXFLAGS) $(RESULT_CPPFLAGS) -DVRISCV32E_NPC \
 	  -c $(abspath $<) -o NPCSimResult.all.o
 
@@ -242,13 +246,13 @@ prepare-fixtures: | $(METADATA_DIR)
 $(BIN_BASE): $(BUILD_DIR)/std.o $(BUILD_DIR)/DicArchCounterStats.o \
 	$(NPC_CONFIG_MODULE_OBJ) $(BUILD_DIR)/PerfCounterDescriptors.ixx.o \
 	$(BUILD_DIR)/PerfCounterDescriptors.o $(BUILD_DIR)/NPCSimResult.ixx.o \
-	$(BUILD_DIR)/NPCSimResult.base.o $(BUILD_DIR)/main.o
+	$(BUILD_DIR)/CSVEscape.ixx.o $(BUILD_DIR)/NPCSimResult.base.o $(BUILD_DIR)/main.o
 	$(CXX) $(CXXFLAGS) $^ -o $@
 
 $(BIN_ALL): $(BUILD_DIR)/std.o $(BUILD_DIR)/DicArchCounterStats.o \
 	$(NPC_CONFIG_MODULE_OBJ) $(BUILD_DIR)/PerfCounterDescriptors.ixx.o \
 	$(BUILD_DIR)/PerfCounterDescriptors.o $(BUILD_DIR)/NPCSimResult.ixx.o \
-	$(BUILD_DIR)/NPCSimResult.all.o $(BUILD_DIR)/main.o
+	$(BUILD_DIR)/CSVEscape.ixx.o $(BUILD_DIR)/NPCSimResult.all.o $(BUILD_DIR)/main.o
 	$(CXX) $(CXXFLAGS) $^ -o $@
 
 clean:

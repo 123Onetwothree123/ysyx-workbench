@@ -13,7 +13,9 @@ import _root_.ysyx_26030103.config._
   * 修改任一实现后必须跑 csrc/Test/rtl/issue-audit-test 全套。
   */
 object DCacheFactory {
-  private def MakeReg(
+  // Create 的参数集合。DCacheReg/DCacheSRAM 共用同一组几何、alias/PMA 与
+  // 排空参数，集中在这里避免两个构造辅助函数各写一遍同样的形参表。
+  private final case class DCacheBuildParams(
       Enable: Boolean,
       BlockSizeLog2: Int,
       IndexBits: Int,
@@ -31,69 +33,55 @@ object DCacheFactory {
       CacheableMask: Long,
       DrainTimeout: Int,
       PMARegions: Seq[PMARegion]
-  ): DCacheBase =
+  )
+
+  private def MakeReg(build: DCacheBuildParams): DCacheBase =
     Module(
       new DCacheReg(
-        Enable = Enable,
-        BlockSizeLog2 = BlockSizeLog2,
-        IndexBits = IndexBits,
-        AddressWidth = AddressWidth,
-        DataWidth = DataWidth,
-        BusDataWidth = BusDataWidth,
-        VIPT = VIPT,
-        VIPTAliasSafe = VIPTAliasSafe,
-        VIPTAliasScanMode = VIPTAliasScanMode,
-        DMASnoop = DMASnoop,
-        VIPTAliasScanWidth = VIPTAliasScanWidth,
-        VIPTAliasDirectoryEntries = VIPTAliasDirectoryEntries,
-        VIPTAliasEventQueueDepth = VIPTAliasEventQueueDepth,
-        CacheableBase = CacheableBase,
-        CacheableMask = CacheableMask,
-        DrainTimeout = DrainTimeout,
-        PMARegions = PMARegions
+        Enable = build.Enable,
+        BlockSizeLog2 = build.BlockSizeLog2,
+        IndexBits = build.IndexBits,
+        AddressWidth = build.AddressWidth,
+        DataWidth = build.DataWidth,
+        BusDataWidth = build.BusDataWidth,
+        VIPT = build.VIPT,
+        VIPTAliasSafe = build.VIPTAliasSafe,
+        VIPTAliasScanMode = build.VIPTAliasScanMode,
+        DMASnoop = build.DMASnoop,
+        VIPTAliasScanWidth = build.VIPTAliasScanWidth,
+        VIPTAliasDirectoryEntries = build.VIPTAliasDirectoryEntries,
+        VIPTAliasEventQueueDepth = build.VIPTAliasEventQueueDepth,
+        CacheableBase = build.CacheableBase,
+        CacheableMask = build.CacheableMask,
+        DrainTimeout = build.DrainTimeout,
+        PMARegions = build.PMARegions
       )
     )
 
   private def MakeSram(
-      Enable: Boolean,
-      BlockSizeLog2: Int,
-      IndexBits: Int,
-      AddressWidth: Int,
-      DataWidth: Int,
-      BusDataWidth: Int,
-      VIPT: Boolean,
-      VIPTAliasSafe: Boolean,
-      VIPTAliasScanMode: String,
-      DMASnoop: Boolean,
-      VIPTAliasScanWidth: Int,
-      VIPTAliasDirectoryEntries: Int,
-      VIPTAliasEventQueueDepth: Int,
-      CacheableBase: Long,
-      CacheableMask: Long,
-      DrainTimeout: Int,
-      PMARegions: Seq[PMARegion],
+      build: DCacheBuildParams,
       bypass: Boolean
   ): DCacheBase =
     Module(
       new DCacheSRAM(
-        Enable = Enable,
-        BlockSizeLog2 = BlockSizeLog2,
-        IndexBits = IndexBits,
-        AddressWidth = AddressWidth,
-        DataWidth = DataWidth,
-        BusDataWidth = BusDataWidth,
-        VIPT = VIPT,
-        VIPTAliasSafe = VIPTAliasSafe,
-        VIPTAliasScanMode = VIPTAliasScanMode,
-        DMASnoop = DMASnoop,
-        VIPTAliasScanWidth = VIPTAliasScanWidth,
-        VIPTAliasDirectoryEntries = VIPTAliasDirectoryEntries,
-        VIPTAliasEventQueueDepth = VIPTAliasEventQueueDepth,
-        CacheableBase = CacheableBase,
-        CacheableMask = CacheableMask,
+        Enable = build.Enable,
+        BlockSizeLog2 = build.BlockSizeLog2,
+        IndexBits = build.IndexBits,
+        AddressWidth = build.AddressWidth,
+        DataWidth = build.DataWidth,
+        BusDataWidth = build.BusDataWidth,
+        VIPT = build.VIPT,
+        VIPTAliasSafe = build.VIPTAliasSafe,
+        VIPTAliasScanMode = build.VIPTAliasScanMode,
+        DMASnoop = build.DMASnoop,
+        VIPTAliasScanWidth = build.VIPTAliasScanWidth,
+        VIPTAliasDirectoryEntries = build.VIPTAliasDirectoryEntries,
+        VIPTAliasEventQueueDepth = build.VIPTAliasEventQueueDepth,
+        CacheableBase = build.CacheableBase,
+        CacheableMask = build.CacheableMask,
         Bypass = bypass,
-        DrainTimeout = DrainTimeout,
-        PMARegions = PMARegions
+        DrainTimeout = build.DrainTimeout,
+        PMARegions = build.PMARegions
       )
     )
 
@@ -119,25 +107,32 @@ object DCacheFactory {
       VIPTAliasEventQueueDepth: Int =
         KconfigDefaults.MMUCacheVIPTAliasEventQueueDepth
   ): DCacheBase = {
+    val build = DCacheBuildParams(
+      Enable = Enable,
+      BlockSizeLog2 = BlockSizeLog2,
+      IndexBits = IndexBits,
+      AddressWidth = AddressWidth,
+      DataWidth = DataWidth,
+      BusDataWidth = BusDataWidth,
+      VIPT = VIPT,
+      VIPTAliasSafe = VIPTAliasSafe,
+      VIPTAliasScanMode = VIPTAliasScanMode,
+      DMASnoop = DMASnoop,
+      VIPTAliasScanWidth = VIPTAliasScanWidth,
+      VIPTAliasDirectoryEntries = VIPTAliasDirectoryEntries,
+      VIPTAliasEventQueueDepth = VIPTAliasEventQueueDepth,
+      CacheableBase = CacheableBase,
+      CacheableMask = CacheableMask,
+      DrainTimeout = DrainTimeout,
+      PMARegions = PMARegions
+    )
     Storage match {
       case CacheStorage.Reg =>
-        MakeReg(Enable, BlockSizeLog2, IndexBits, AddressWidth, DataWidth,
-          BusDataWidth, VIPT, VIPTAliasSafe, VIPTAliasScanMode, DMASnoop,
-          VIPTAliasScanWidth, VIPTAliasDirectoryEntries,
-          VIPTAliasEventQueueDepth, CacheableBase, CacheableMask,
-          DrainTimeout, PMARegions)
+        MakeReg(build)
       case CacheStorage.SRAM =>
-        MakeSram(Enable, BlockSizeLog2, IndexBits, AddressWidth, DataWidth,
-          BusDataWidth, VIPT, VIPTAliasSafe, VIPTAliasScanMode, DMASnoop,
-          VIPTAliasScanWidth, VIPTAliasDirectoryEntries,
-          VIPTAliasEventQueueDepth, CacheableBase, CacheableMask,
-          DrainTimeout, PMARegions, true)
+        MakeSram(build, bypass = true)
       case CacheStorage.SRAMNoBypass =>
-        MakeSram(Enable, BlockSizeLog2, IndexBits, AddressWidth, DataWidth,
-          BusDataWidth, VIPT, VIPTAliasSafe, VIPTAliasScanMode, DMASnoop,
-          VIPTAliasScanWidth, VIPTAliasDirectoryEntries,
-          VIPTAliasEventQueueDepth, CacheableBase, CacheableMask,
-          DrainTimeout, PMARegions, false)
+        MakeSram(build, bypass = false)
     }
   }
 }

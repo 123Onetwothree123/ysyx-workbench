@@ -11,7 +11,12 @@ export enum class CounterId : std::size_t
 #define NPC_LATENCY_COUNTER(Id, ...) Id,
 #define NPC_TEXT_COUNTER(Id, ...) Id,
 #define NPC_INTERNAL_COUNTER(Id, ...) Id,
+// CSV 列顺序段不参与枚举展开。
+#define NPC_CSV_COUNTER(...)
+#define NPC_CSV_DERIVED(...)
 #include "sim/PerfCounterList.def"
+#undef NPC_CSV_DERIVED
+#undef NPC_CSV_COUNTER
 #undef NPC_INTERNAL_COUNTER
 #undef NPC_TEXT_COUNTER
 #undef NPC_LATENCY_COUNTER

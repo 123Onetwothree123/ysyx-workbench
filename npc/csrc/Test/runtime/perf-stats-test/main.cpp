@@ -198,6 +198,8 @@ int main(int argc, char **argv)
     // coverage 检查失败，而不是静默地只采样不输出。
     check(npc::CounterDescriptorCount == 127,
           "counter descriptor table must cover every statistics field");
+    check(npc::CSVColumnCount == 128,
+          "CSV order table must keep 128 counter/derived columns");
     {
         std::set<std::string_view> names;
         std::map<std::string_view, int> expected_csv_labels;
@@ -293,9 +295,18 @@ int main(int argc, char **argv)
                  descriptor.Name.starts_with("mdu_"))};
             if (!feature_off)
             {
-                check(report.printed[index],
+                const unsigned expected{
+                    npc::CounterHasShareLine(descriptor.Id) ? 2U : 1U};
+                check(report.printed[index] == expected,
                       std::format(
-                          "descriptor '{}' is sampled but never printed",
+                          "descriptor '{}' must be printed {} time(s), got {}",
+                          descriptor.Name, expected, report.printed[index]));
+            }
+            else
+            {
+                check(report.printed[index] == 0,
+                      std::format(
+                          "feature-disabled descriptor '{}' must not be printed",
                           descriptor.Name));
             }
         }

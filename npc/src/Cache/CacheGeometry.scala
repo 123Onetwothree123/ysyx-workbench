@@ -62,6 +62,10 @@ private[cache] trait CacheGeometry {
   val tag = Reg(Vec(arrayBlocks, UInt(tagBits.W)))
   protected def LineOf(address: UInt): UInt =
     address(params.addressWidth - 1, params.blockSizeLog2)
+  // 扁平 word 地址：组索引与块内 word 偏移拼成一个线性地址。
+  // Reg/SRAM 两种存储适配共用同一布局，避免各自维护一份拼接逻辑。
+  protected def wordAddress(blockIndex: UInt, wordOffset: UInt): UInt =
+    if (wordsPerBlock > 1) Cat(blockIndex, wordOffset) else blockIndex
 }
 
 private[cache] trait CacheAliasSupport { this: CacheGeometry =>

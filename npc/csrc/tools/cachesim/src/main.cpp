@@ -3,6 +3,7 @@
 import std;
 import CLIOptions;
 import CSVResult;
+import DseRunner;
 import types;
 import cache;
 import trace;
@@ -10,13 +11,12 @@ import stats;
 import dse;
 
 namespace {
-auto parse_repl(std::string_view s) -> unsigned
+auto parse_repl(std::string_view s) -> common::ReplacementPolicy
 {
-    if (s == "fifo" || s == "FIFO") return 0;
-    if (s == "lru"  || s == "LRU")  return 1;
-    if (s == "random" || s == "RANDOM") return 2;
+    if (const auto policy{common::ParseReplacementPolicy(s)})
+        return *policy;
     std::println(std::cerr, "未知替换策略: {}, 使用默认 FIFO", s);
-    return 0;
+    return common::ReplacementPolicy::FIFO;
 }
 
 void single_run(CacheConfig config, const char* trace_path)
@@ -34,8 +34,13 @@ void dse_run(const char* trace_path, unsigned bus_width)
     const unsigned block_sizes[] = {4, 8, 16, 32, 64, 128};
     const unsigned num_blocks_list[] = {4, 8, 16, 32, 64, 128, 256, 512};
     const unsigned ways_list[] = {1, 2, 4, 8};
-    const unsigned repl_list[] = {0, 1, 2}; // fifo, lru, random
-    const char* repl_names[] = {"fifo", "lru", "random"};
+    // 策略编号由共享策略表导出，新增策略不会漏跑。
+    std::array<unsigned, common::ReplacementPolicyCount> repl_list{};
+    std::ranges::transform(common::ReplacementPolicyTable, repl_list.begin(),
+        [](const common::ReplacementPolicyInfo& info)
+        {
+            return std::to_underlying(info.policy);
+        });
     auto results = run_dse(trace_path, block_sizes, num_blocks_list, ways_list, repl_list);
     constexpr std::string_view Header{
         "块大小,块总数,容量(B),相联度,替换策略,总访问,命中,缺失,强制缺失,容量缺失,冲突缺失,命中率,缺失代价(事务数)"};
@@ -54,7 +59,8 @@ void dse_run(const char* trace_path, unsigned bus_width)
                 std::format("{}", e.config.num_blocks),
                 std::format("{}", e.config.block_size * e.config.num_blocks),
                 std::format("{}", e.config.ways),
-                std::format("{}", repl_names[e.config.repl_policy]),
+                std::format("{}", common::ReplacementPolicyCsvName(
+                                      std::to_underlying(e.config.repl_policy))),
                 std::format("{}", s.total),
                 std::format("{}", s.hits),
                 std::format("{}", misses),
@@ -132,12 +138,13 @@ auto main(int argc, char* argv[]) -> int
         std::println(std::cerr, "错误: num_blocks 必须是大于 0 的 2 的幂, 当前值 {}", config.num_blocks);
         return 1;
     }
-    if (config.ways == 0) {
-        std::println(std::cerr, "错误: ways 必须大于 0");
-        return 1;
-    }
-    if (config.num_blocks % config.ways != 0) {
-        std::println(std::cerr, "错误: num_blocks ({}) 必须能被 ways ({}) 整除", config.num_blocks, config.ways);
+    // 与 DSE 使用同一合法性判断；错误文案/顺序保持不变。
+    if (!common::ValidWays(config.ways, config.num_blocks)) {
+        if (config.ways == 0) {
+            std::println(std::cerr, "错误: ways 必须大于 0");
+        } else {
+            std::println(std::cerr, "错误: num_blocks ({}) 必须能被 ways ({}) 整除", config.num_blocks, config.ways);
+        }
         return 1;
     }
 

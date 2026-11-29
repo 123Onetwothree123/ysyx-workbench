@@ -1,19 +1,18 @@
 module stats;
 import std;
+import DseRunner;
 import types;
 
 void print_stats(const SimStats& stats, const CacheConfig& config)
 {
     using namespace std;
 
-    const char* repl_names[] = {"FIFO", "LRU", "Random"};
-
     println("cache 配置:");
     println("块大小：{} 字节", config.block_size);
     println("块总数：{}", config.num_blocks);
     println("相联度：{} ({})", config.ways, config.ways == 1 ? "直接映射" : config.ways == config.num_blocks ? "全相联" : "组相联");
     println("组数：{}", config.num_blocks / config.ways);
-    println("替换策略：{}", repl_names[config.repl_policy < 3 ? config.repl_policy : 0]);
+    println("替换策略：{}", common::ReplacementPolicyName(std::to_underlying(config.repl_policy)));
 
     unsigned misses = stats.misses();
 

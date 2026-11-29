@@ -8,13 +8,32 @@ import BTFNSplitJal;
 import BTFNSplitJalRAS;
 import BPConfig;
 
+namespace
+{
+using AlgorithmFactory = auto (*)(const BPConfig&) -> std::unique_ptr<BPAlgorithmBase>;
+template <typename Algorithm>
+auto MakeAlgorithm(const BPConfig& config) -> std::unique_ptr<BPAlgorithmBase>
+{
+    return std::make_unique<Algorithm>(config);
+}
+// 唯一算法清单：新增算法只改这里，Count() 自动同步。
+constexpr AlgorithmFactory AlgorithmFactories[]{
+    MakeAlgorithm<AlwaysJump>,
+    MakeAlgorithm<BTFN>,
+    MakeAlgorithm<BTFNSharedJal>,
+    MakeAlgorithm<BTFNSplitJal>,
+    MakeAlgorithm<BTFNSplitJalRAS>,
+};
+}
 BPAlgorithmsType::BPAlgorithmsType(const BPConfig& config)
 {
-    algos.push_back(std::make_unique<AlwaysJump>(config));
-    algos.push_back(std::make_unique<BTFN>(config));
-    algos.push_back(std::make_unique<BTFNSharedJal>(config));
-    algos.push_back(std::make_unique<BTFNSplitJal>(config));
-    algos.push_back(std::make_unique<BTFNSplitJalRAS>(config));
+    algos.reserve(std::size(AlgorithmFactories));
+    for (const auto make : AlgorithmFactories)
+        algos.push_back(make(config));
+}
+auto BPAlgorithmsType::Count() noexcept -> std::size_t
+{
+    return std::size(AlgorithmFactories);
 }
 auto BPAlgorithmsType::begin() const noexcept
 {

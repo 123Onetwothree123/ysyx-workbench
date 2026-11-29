@@ -1,6 +1,7 @@
 module;
 // errno/EINTR、SIGTERM、::getline、pid_t/ssize_t、fork/pipe 等宏与 POSIX 类型
 // 无法通过 import std 获得，必须留在全局模块片段。
+#include <cctype>
 #include <cerrno>
 #include <csignal>
 #include <cstdio>
@@ -48,6 +49,36 @@ inline auto ParseFull(std::string_view text, int base = 10) -> std::optional<T>
     if (ec != std::errc{} || ptr != end || ptr == begin)
         return std::nullopt;
     return value;
+}
+// mtrace 地址后内容的处理方式：两个工具原本容错不同，显式保留。
+enum struct MtraceAddressTerminator
+{
+    RequireDelimiter, // 地址后必须是 ','、空白或行尾（cachesim 语义）
+    AllowTrailing,    // 只取十六进制前缀，忽略其后内容（dcachesim 语义）
+};
+// 从 mtrace 行（"... Addr=0x..., ..."）提取地址。
+template <typename Address>
+inline auto ParseMtraceAddress(std::string_view line, std::string_view marker,
+                               MtraceAddressTerminator terminator) -> std::optional<Address>
+{
+    const auto markerPosition{line.find(marker)};
+    if (markerPosition == std::string_view::npos)
+        return std::nullopt;
+    auto addressText{line.substr(markerPosition + marker.size())};
+    const auto digitEnd{addressText.find_first_not_of("0123456789abcdefABCDEF")};
+    if (digitEnd == 0)
+        return std::nullopt;
+    if (digitEnd != std::string_view::npos)
+    {
+        if (terminator == MtraceAddressTerminator::RequireDelimiter)
+        {
+            const auto delimiter{static_cast<unsigned char>(addressText[digitEnd])};
+            if (addressText[digitEnd] != ',' && !std::isspace(delimiter))
+                return std::nullopt;
+        }
+        addressText = addressText.substr(0, digitEnd);
+    }
+    return ParseFull<Address>(addressText, 16);
 }
 class LineReader
 {

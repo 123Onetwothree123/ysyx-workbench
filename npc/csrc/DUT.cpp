@@ -72,33 +72,39 @@ npc::XWord DebugWord(const Top &, std::uint32_t Low, std::uint32_t High)
     }
 }
 // CSR 快照字段 -> RTL 调试端口。字段的名字/顺序由 npc::CSR::CoreFields
-// 唯一决定，这里只补端口映射；两张表按下标对齐，长度在编译期检查。
+// 唯一决定，这里只补端口映射；每行自带目标成员指针，下标对齐在编译期
+// 与 CoreFields 逐项核对，重排端口行会直接编译失败。
 struct CoreDebugPorts
 {
+    npc::XWord npc::CSR::CoreState::*Field;
     npc::XWord (*Retire)(const TargetTop &);
     npc::XWord (*Trap)(const TargetTop &);
 };
 
 constexpr CoreDebugPorts CoreDebugPortTable[]{
-    {+[](const TargetTop &top) {
+    {&npc::CSR::CoreState::mstatus,
+     +[](const TargetTop &top) {
          return DebugWord(top, top.debug_csr_mstatus, top.debug_csr_mstatus_hi);
      },
      +[](const TargetTop &top) {
          return DebugWord(top, top.debug_trap_mstatus, top.debug_trap_mstatus_hi);
      }},
-    {+[](const TargetTop &top) {
+    {&npc::CSR::CoreState::mtvec,
+     +[](const TargetTop &top) {
          return DebugWord(top, top.debug_csr_mtvec, top.debug_csr_mtvec_hi);
      },
      +[](const TargetTop &top) {
          return DebugWord(top, top.debug_trap_mtvec, top.debug_trap_mtvec_hi);
      }},
-    {+[](const TargetTop &top) {
+    {&npc::CSR::CoreState::mepc,
+     +[](const TargetTop &top) {
          return DebugWord(top, top.debug_csr_mepc, top.debug_csr_mepc_hi);
      },
      +[](const TargetTop &top) {
          return DebugWord(top, top.debug_trap_mepc, top.debug_trap_mepc_hi);
      }},
-    {+[](const TargetTop &top) {
+    {&npc::CSR::CoreState::mcause,
+     +[](const TargetTop &top) {
          return DebugWord(top, top.debug_csr_mcause, top.debug_csr_mcause_hi);
      },
      +[](const TargetTop &top) {
@@ -106,16 +112,31 @@ constexpr CoreDebugPorts CoreDebugPortTable[]{
      }},
 };
 
+consteval bool DebugPortsMatchCoreFields()
+{
+    if (std::size(CoreDebugPortTable) != std::size(npc::CSR::CoreFields))
+        return false;
+    for (std::size_t index{0}; index < std::size(CoreDebugPortTable); ++index)
+    {
+        if (CoreDebugPortTable[index].Field !=
+            npc::CSR::CoreFields[index].Member)
+            return false;
+    }
+    return true;
+}
+
 static_assert(std::size(CoreDebugPortTable) == std::size(npc::CSR::CoreFields),
               "CSR 字段表与调试端口表必须一一对应");
+static_assert(DebugPortsMatchCoreFields(),
+              "调试端口表的成员顺序必须与 npc::CSR::CoreFields 完全一致");
 
 // 退休与 trap 两组 CSR 共用字段表和读取顺序，仅端口列不同。
 npc::CSR::CoreState ReadCoreCSR(const TargetTop &top, bool UseTrapView)
 {
     npc::CSR::CoreState state{};
-    for (std::size_t index{0}; index < std::size(npc::CSR::CoreFields); ++index)
+    for (std::size_t index{0}; index < std::size(CoreDebugPortTable); ++index)
     {
-        state.*npc::CSR::CoreFields[index].Member =
+        state.*CoreDebugPortTable[index].Field =
             UseTrapView ? CoreDebugPortTable[index].Trap(top)
                         : CoreDebugPortTable[index].Retire(top);
     }

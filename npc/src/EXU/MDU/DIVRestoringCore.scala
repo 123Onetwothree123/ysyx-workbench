@@ -36,6 +36,4 @@ class DIVRestoringCore(
     val nextQuotient = ((quotientReg << cycleDigitBits) | quotientChunkWide)(coreWidth - 1, 0)
     DIVStepResult(selectedRemainder, nextQuotient)
   }
-  override protected def EarlyDone(nextRemainder: UInt, nextDividend: UInt): Bool =
-    nextDividend === 0.U && nextRemainder === 0.U
 }

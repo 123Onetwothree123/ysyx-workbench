@@ -1,6 +1,7 @@
 module cache;
 import std;
 import Math;
+import DseRunner;
 
 CacheSim::CacheSim(const CacheConfig& cfg)
     : config_(cfg)
@@ -20,20 +21,14 @@ CacheSim::CacheSim(const CacheConfig& cfg)
 
 auto CacheSim::find_victim(std::span<const Block> set) -> unsigned
 {
-    if (const auto it{std::ranges::find_if(set, [](const Block& b) { return !b.valid; })}; it != set.end())
-        return static_cast<unsigned>(it - set.begin());
-
-    switch (config_.repl_policy) {
-    case 0: // FIFO
-        return static_cast<unsigned>(
-            std::ranges::min_element(set, std::ranges::less{}, &Block::insert_time) - set.begin());
-    case 1: // LRU
-        return static_cast<unsigned>(
-            std::ranges::min_element(set, std::ranges::less{}, &Block::access_time) - set.begin());
-    case 2: // Random
-    default:
-        return std::uniform_int_distribution<unsigned>{0, static_cast<unsigned>(set.size()) - 1}(rng_);
-    }
+    return static_cast<unsigned>(common::SelectVictimIndex(
+        set, config_.repl_policy, &Block::insert_time, &Block::access_time,
+        [this](std::size_t size)
+        {
+            // 保持原 Random 策略的分布类型与随机序列行为。
+            return static_cast<std::size_t>(
+                std::uniform_int_distribution<unsigned>{0, static_cast<unsigned>(size) - 1}(rng_));
+        }));
 }
 
 auto CacheSim::fa_access(Addr tag) -> bool

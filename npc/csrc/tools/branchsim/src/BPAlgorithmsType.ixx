@@ -15,6 +15,8 @@ private:
 
 public:
     explicit BPAlgorithmsType(const BPConfig& config);
+    // 算法数量由构造清单唯一决定，供 DSE 预分配结果行。
+    [[nodiscard]] static auto Count() noexcept -> std::size_t;
     ~BPAlgorithmsType() = default;
     BPAlgorithmsType(BPAlgorithmsType &&) noexcept = default;
     BPAlgorithmsType &operator=(BPAlgorithmsType &&) noexcept = default;

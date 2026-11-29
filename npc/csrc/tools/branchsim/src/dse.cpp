@@ -29,9 +29,9 @@ auto RunDse(std::span<const BranchRecord> trace,
                 && config.get_jal_btb_ways() <= (std::size_t{1} << config.get_jal_btb_bits());
         })};
 
-    // BPAlgorithmsType 固定 5 个算法。
-    constexpr std::size_t AlgosPerCombo{5};
-    auto table{common::EvalCombos<BPConfig, DseEntry>(configs, AlgosPerCombo,
+    // 算法数量由 BPAlgorithmsType 的构造清单导出，避免新增算法后错位。
+    const auto AlgorithmsPerCombo{BPAlgorithmsType::Count()};
+    auto table{common::EvalCombos<BPConfig, DseEntry>(configs, AlgorithmsPerCombo,
         [&](const BPConfig& config, std::span<DseEntry> rows)
         {
             BPAlgorithmsType algos{config};

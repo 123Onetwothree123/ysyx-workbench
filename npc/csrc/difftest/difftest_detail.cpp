@@ -1,5 +1,6 @@
 module npc.difftest.difftest;
 import std;
+import Platform;
 import npc.CSRSnapshot;
 import npc.NPCConfig;
 import npc.difftest.DifftestCPUState;
@@ -71,8 +72,10 @@ namespace npc::difftest::detail
                                  npc::XWord base,
                                  npc::XWord size)
     {
-        return bytes != 0 && address >= base && address - base < size &&
-               bytes <= size - (address - base);
+        // 与 AddressRange/ELF/镜像窗口共用同一防下溢判据。bytes != 0 使
+        // 原判据里的 address - base < size 自动成立（剩余容量至少 1 字节）。
+        return bytes != 0 && address >= base &&
+               ysyx_26030103::FitsWithinCapacity(address - base, bytes, size);
     }
 
     bool ReferenceModelsDataAccess(DUT &dut)
@@ -121,28 +124,37 @@ namespace npc::difftest::detail
         return result;
     }
 
-    // REF/DUT 的 CSR 快照成员 -> 报告结构成员。字段顺序由
-    // npc::CSR::CoreFields 决定，这里只补两边同名成员的对应关系。
-    using CoreWord = decltype(npc::CSR::CoreState::mstatus);
-    struct CoreToReport
+    // REF/DUT 的 CSR 快照成员 -> 报告结构成员。不再维护第二份“Ref 成员”
+    // 列表：直接按下标从 npc::CSR::CoreFields 取源成员、从报告表取目标
+    // 成员；两表的字段名/顺序在编译期逐项核对。
+    consteval bool CSRReportFieldNamesMatch()
     {
-        CoreWord npc::CSR::CoreState::*Ref;
-        std::uint64_t npc::difftest::ReportCSRState::*Report;
-    };
-    constexpr CoreToReport CoreToReportFields[]{
-        {&npc::CSR::CoreState::mstatus, &npc::difftest::ReportCSRState::Mstatus},
-        {&npc::CSR::CoreState::mtvec, &npc::difftest::ReportCSRState::Mtvec},
-        {&npc::CSR::CoreState::mepc, &npc::difftest::ReportCSRState::Mepc},
-        {&npc::CSR::CoreState::mcause, &npc::difftest::ReportCSRState::Mcause},
-    };
+        if (std::size(npc::CSR::CoreFields) !=
+            std::size(npc::difftest::ReportCSRFields))
+            return false;
+        for (std::size_t index{0};
+             index < std::size(npc::CSR::CoreFields);
+             ++index)
+        {
+            if (npc::CSR::CoreFields[index].Name !=
+                npc::difftest::ReportCSRFields[index].Name)
+                return false;
+        }
+        return true;
+    }
+    static_assert(CSRReportFieldNamesMatch(),
+                  "报告 CSR 字段名/顺序必须与 npc::CSR::CoreFields 一致");
 
     npc::difftest::ReportCSRState MakeReportCSRState(
         const DifftestCSRState &state)
     {
         npc::difftest::ReportCSRState result{};
-        for (const auto &field : CoreToReportFields)
+        for (std::size_t index{0};
+             index < std::size(npc::CSR::CoreFields);
+             ++index)
         {
-            result.*field.Report = state.*field.Ref;
+            result.*npc::difftest::ReportCSRFields[index].Report =
+                state.*npc::CSR::CoreFields[index].Member;
         }
         return result;
     }

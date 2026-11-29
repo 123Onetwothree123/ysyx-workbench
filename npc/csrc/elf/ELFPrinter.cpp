@@ -20,9 +20,14 @@ std::size_t ColumnWidth(std::size_t minimum, std::string_view header)
 {
     return std::max(minimum, static_cast<std::size_t>(display_width(header)));
 }
+// 小写十六进制数字，至少 digits 位，无前缀。
+std::string HexDigits(std::uint64_t value, int digits)
+{
+    return std::format("{0:0{1}x}", value, digits);
+}
 std::string HexCell(std::uint64_t value, int digits, std::size_t width)
 {
-    return pad_left(std::format("{0:0{1}x}", value, digits), width);
+    return pad_left(HexDigits(value, digits), width);
 }
 std::string_view elf_data_name(unsigned char data)
 {
@@ -328,11 +333,7 @@ std::string symbol_section_index(npc::elf::Half section_index)
 }
 std::string format_hex(std::uint64_t value, int width)
 {
-    if (width <= 0)
-    {
-        return std::format("0x{:x}", value);
-    }
-    return std::format("0x{0:0{1}x}", value, width);
+    return "0x" + HexDigits(value, width <= 0 ? 1 : width);
 }
 void print_header_field(std::ostream &os, std::string_view label, std::string_view value)
 {
@@ -352,7 +353,7 @@ void print_file_header(std::ostream &os, const Header &header)
         {
             magic.push_back(' ');
         }
-        magic += std::format("{:02x}", static_cast<unsigned>(byte));
+        magic += HexDigits(static_cast<unsigned>(byte), 2);
     }
     print_header_field(os, "Magic:(魔数)", magic);
     print_header_field(os, "Class:(类别)", elf_class_name(header.e_ident[EI_CLASS]));
@@ -416,9 +417,9 @@ void print_section_headers(std::ostream &os,
                  pad_right(section_name(section_name_table, section.sh_name), NameWidth),
                  pad_right(section_type_name(section.sh_type), TypeWidth),
                  HexCell(section.sh_addr, AddressWidth, AddressColumnWidth),
-                 pad_left(std::format("{:06x}", static_cast<unsigned long long>(section.sh_offset)), OffsetWidth),
-                 pad_left(std::format("{:06x}", static_cast<unsigned long long>(section.sh_size)), SizeWidth),
-                 pad_left(std::format("{:02x}", static_cast<unsigned long long>(section.sh_entsize)), EntrySizeWidth),
+                 pad_left(HexDigits(static_cast<std::uint64_t>(section.sh_offset), 6), OffsetWidth),
+                 pad_left(HexDigits(static_cast<std::uint64_t>(section.sh_size), 6), SizeWidth),
+                 pad_left(HexDigits(static_cast<std::uint64_t>(section.sh_entsize), 2), EntrySizeWidth),
                  pad_right(section_flags(section.sh_flags), FlagsWidth),
                  pad_left(std::to_string(static_cast<unsigned>(section.sh_link)), LinkWidth),
                  pad_left(std::to_string(static_cast<unsigned>(section.sh_info)), InfoWidth),

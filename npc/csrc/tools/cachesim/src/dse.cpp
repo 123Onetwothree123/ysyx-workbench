@@ -23,7 +23,8 @@ auto run_dse(const std::string& trace_path,
         {block_sizes, num_blocks_list, ways_list, repl_list},
         [](std::span<const unsigned> value)
         {
-            return CacheConfig{value[0], value[1], value[2], value[3]};
+            return CacheConfig{value[0], value[1], value[2],
+                               static_cast<common::ReplacementPolicy>(value[3])};
         },
         [](const CacheConfig& config)
         {

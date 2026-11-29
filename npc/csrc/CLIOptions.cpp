@@ -37,37 +37,65 @@ constexpr OptionDefinition OptionTable[]{
 };
 // 选项说明从第 27 列（0 基 26）开始，保持既有 --help 版式。
 constexpr std::size_t HelpColumn{26};
-bool MatchesShort(const OptionDefinition &definition, std::string_view arg) noexcept
+bool MatchesShortName(const OptionDefinition &definition, std::string_view name) noexcept
 {
-    return !definition.ShortName.empty() && arg.size() == definition.ShortName.size() + 1 &&
-           arg[0] == '-' && arg.substr(1) == definition.ShortName;
+    return !definition.ShortName.empty() && name == definition.ShortName;
 }
-bool MatchesLong(const OptionDefinition &definition, std::string_view arg) noexcept
+bool MatchesLongName(const OptionDefinition &definition, std::string_view name) noexcept
 {
-    return arg.size() == definition.LongName.size() + 2 && arg.starts_with("--") &&
-           arg.substr(2) == definition.LongName;
+    return name == definition.LongName;
 }
-const OptionDefinition *FindOption(std::string_view arg) noexcept
+const OptionDefinition *FindShortOption(std::string_view arg) noexcept
 {
+    if (arg.size() < 2 || arg.front() != '-')
+    {
+        return nullptr;
+    }
+    const auto name{arg.substr(1)};
     for (const auto &definition : OptionTable)
     {
-        if (MatchesShort(definition, arg) || MatchesLong(definition, arg))
+        if (MatchesShortName(definition, name))
         {
             return &definition;
         }
     }
     return nullptr;
 }
-const OptionDefinition *FindLongName(std::string_view name) noexcept
+const OptionDefinition *FindLongOption(std::string_view name) noexcept
 {
     for (const auto &definition : OptionTable)
     {
-        if (name == definition.LongName)
+        if (MatchesLongName(definition, name))
         {
             return &definition;
         }
     }
     return nullptr;
+}
+struct ResolvedOption
+{
+    const OptionDefinition *Definition{nullptr};
+    std::optional<std::string_view> InlineValue{};
+};
+// 同时识别 "-x"、"--long" 和 "--long=value"；只有可带值的选项接受内联值，
+// 因此 "--help=..." 之类仍按未知参数处理。
+ResolvedOption ResolveOption(std::string_view arg) noexcept
+{
+    if (!arg.starts_with("--"))
+    {
+        return {FindShortOption(arg), std::nullopt};
+    }
+    const auto name{arg.substr(2)};
+    if (const auto equal{name.find('=')}; equal != std::string_view::npos)
+    {
+        const auto *definition{FindLongOption(name.substr(0, equal))};
+        if (definition != nullptr && definition->HasValue)
+        {
+            return {definition, name.substr(equal + 1)};
+        }
+        return {};
+    }
+    return {FindLongOption(name), std::nullopt};
 }
 }
 std::expected<CLIOptions, std::string> CLIOptions::Parse(int argc, char const *argv[])
@@ -76,8 +104,8 @@ std::expected<CLIOptions, std::string> CLIOptions::Parse(int argc, char const *a
     // 旧行为是帮助优先于任何解析错误，因此先按表扫描一遍帮助选项。
     for (auto i{1}; i < argc; ++i)
     {
-        const auto *definition{FindOption(argv[i])};
-        if (definition != nullptr && definition->action == OptionAction::Help)
+        const auto resolved{ResolveOption(argv[i])};
+        if (resolved.Definition != nullptr && resolved.Definition->action == OptionAction::Help)
         {
             options.HelpRequested = true;
             return options;
@@ -114,39 +142,36 @@ std::expected<CLIOptions, std::string> CLIOptions::Parse(int argc, char const *a
     for (auto i{1}; i < argc; ++i)
     {
         const auto arg{std::string_view{argv[i]}};
-        if (const auto *definition{FindOption(arg)}; definition != nullptr)
+        const auto resolved{ResolveOption(arg)};
+        if (resolved.Definition != nullptr)
         {
-            if (definition->HasValue)
+            if (resolved.Definition->HasValue)
             {
-                if (i + 1 >= argc)
+                if (resolved.InlineValue)
                 {
-                    return std::unexpected{std::string{definition->MissingValueMessage}};
+                    if (auto error{AssignValue(*resolved.Definition, *resolved.InlineValue)})
+                    {
+                        return std::unexpected{std::move(*error)};
+                    }
                 }
-                if (auto error{AssignValue(*definition, argv[++i])})
+                else
                 {
-                    return std::unexpected{std::move(*error)};
+                    if (i + 1 >= argc)
+                    {
+                        return std::unexpected{
+                            std::string{resolved.Definition->MissingValueMessage}};
+                    }
+                    if (auto error{AssignValue(*resolved.Definition, argv[++i])})
+                    {
+                        return std::unexpected{std::move(*error)};
+                    }
                 }
             }
             else
             {
-                AssignFlag(definition->action);
+                AssignFlag(resolved.Definition->action);
             }
             continue;
-        }
-        if (arg.starts_with("--"))
-        {
-            if (const auto equal{arg.find('=')}; equal != std::string_view::npos)
-            {
-                if (const auto *definition{FindLongName(arg.substr(2, equal - 2))};
-                    definition != nullptr && definition->HasValue)
-                {
-                    if (auto error{AssignValue(*definition, arg.substr(equal + 1))})
-                    {
-                        return std::unexpected{std::move(*error)};
-                    }
-                    continue;
-                }
-            }
         }
         if (arg.starts_with("-"))
         {

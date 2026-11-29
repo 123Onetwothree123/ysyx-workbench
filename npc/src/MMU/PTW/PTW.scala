@@ -122,6 +122,7 @@ class PTW(
   private val PTEShift = log2Ceil(PTESizeBytes)
   private val PTEBytes = PTESizeBytes
   private val PTEWidth = PTEBytes * 8
+  private val normalizer = new PTENormalizer(PTEConfig, PTEWidth)
   // 标准 PTE 的 PPN 位数：Sv32=22（bit31:10），Sv39/48=44（bit53:10）。
   private val PTEPPNBits = PTEConfig.PPNHigh - PTEConfig.PPNLow + 1
   // 物理地址宽度可能小于 pageBits+PPN 字段宽度（例如 2MiB 页 + 44 位
@@ -204,9 +205,8 @@ class PTW(
   val pageFaultCause = causeOf(accessReg)
   val accessFaultCause = accessCauseOf(accessReg)
 
-  // 把原始 PTE 归一化为内部标准布局：低 8 位标志，PPN 从 PPNLow 开始。
-  private def normalizePTE(PTE: UInt): UInt =
-    PTEDecode.normalizePTE(PTE, PTEConfig, PTEWidth)
+  // 把原始 PTE 归一化为内部标准布局：低 8 位标志，PPN 从 PPNLow 开始；
+  // 规则由 PTENormalizer/PTEDecode 提供，与 pipelined walker 共用。
   private def adRaw(PTE: UInt): UInt =
     PTEDecode.adRaw(PTE, isStore, PTEConfig, PTEWidth)
 
@@ -422,7 +422,7 @@ class PTW(
         discard := false.B
       }.elsewhen(cacheHit) {
         // cache 中保存的是原始 PTE，命中路径与总线读路径一样先归一化。
-        val CachePTE = normalizePTE(cacheData)
+        val CachePTE = normalizer.normalizePTE(cacheData)
         when(rawReservedFault(cacheData) || walkFault(CachePTE)) {
           setFault()
         }.elsewhen(isLeaf(CachePTE)) {
@@ -456,7 +456,7 @@ class PTW(
             PTELowReg := io.bus.response.bits.data
             state := reqHigh
           } else {
-            processPTE(normalizePTE(io.bus.response.bits.data),
+            processPTE(normalizer.normalizePTE(io.bus.response.bits.data),
               io.bus.response.bits.data, false.B)
           }
         }
@@ -477,7 +477,7 @@ class PTW(
           discard := false.B
         }.otherwise {
           val raw = Cat(io.bus.response.bits.data, PTELowReg)
-          processPTE(normalizePTE(raw), raw, io.bus.response.bits.fault)
+          processPTE(normalizer.normalizePTE(raw), raw, io.bus.response.bits.fault)
         }
       }
     }
@@ -495,7 +495,7 @@ class PTW(
           state := idle
           discard := false.B
         }.otherwise {
-          val written = normalizePTE(writeDataReg)
+          val written = normalizer.normalizePTE(writeDataReg)
           // A/D 写回只更新低 32 位；cache 保存完整 PTE，8B 时高字保留原值。
           // 写总线出错时不更新 cache，避免缓存未成功写回的表项。
           when(cacheEffective.B && !io.bus.response.bits.fault && !io.flush &&

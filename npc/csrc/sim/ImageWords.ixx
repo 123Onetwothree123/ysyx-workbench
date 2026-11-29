@@ -74,6 +74,10 @@ struct Layout
         return "镜像起始偏移 " + std::to_string(StartOffset) +
                " 未按 RAM 字宽 " + std::to_string(Width) + " 对齐";
     }
+    // 与 Platform::FitsWithinCapacity 是同一判据的展开写法；本模块要在
+    // GSIM 构建中单独预编译（只带 ImageWords/ResetSequencer），不能
+    // import Platform，因此这里保留展开形式，语义必须保持一致：
+    // RAMSize != 0 时，零字节镜像允许落在 RAMSize 末尾。
     if (layout.RAMSize != 0 &&
         (StartOffset > layout.RAMSize ||
          ImageBytes > layout.RAMSize - StartOffset))

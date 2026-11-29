@@ -35,37 +35,48 @@ void log_close(Output &out)
     }
 }
 
-static std::string_view level_str(LogLevel level) {
-    switch (level) {
-    case LogLevel::Error: return "ERROR";
-    case LogLevel::Warn:  return "WARN";
-    case LogLevel::Info:  return "INFO";
-    case LogLevel::Debug: return "DEBUG";
-    default: return "???";
+namespace
+{
+struct LogLevelDescription
+{
+    LogLevel Level;
+    std::string_view Text;
+    OutputLevel Output;
+};
+// 日志文本和输出级别过滤由同一张表派生，避免两处分别维护。
+constexpr LogLevelDescription LogLevelDescriptions[]{
+    {LogLevel::Error, "ERROR", OutputLevel::Error},
+    {LogLevel::Warn, "WARN", OutputLevel::Warn},
+    {LogLevel::Info, "INFO", OutputLevel::Info},
+    {LogLevel::Debug, "DEBUG", OutputLevel::Debug},
+};
+LogLevelDescription DescribeLogLevel(LogLevel level) noexcept
+{
+    for (const auto &description : LogLevelDescriptions)
+    {
+        if (description.Level == level)
+        {
+            return description;
+        }
     }
+    return {level, "???", OutputLevel::Debug};
+}
 }
 
 void log_write(Output &out, LogLevel level, std::string_view msg, std::source_location loc) {
+    const auto description{DescribeLogLevel(level)};
     std::string line;
     if constexpr (npc::HasLogTimestamp)
     {
         auto now{std::chrono::zoned_time{std::chrono::current_zone(), std::chrono::system_clock::now()}};
         line += std::format("[{:%H:%M:%S}] ", now);
     }
-    line += std::format("[{}] ", level_str(level));
+    line += std::format("[{}] ", description.Text);
     if constexpr (npc::HasLogSourceLocation)
     {
         line += std::format("{}:{} ", loc.file_name(), loc.line());
     }
     line += msg;
     static_cast<void>(loc);
-    const auto output_level{[&] {
-        switch (level) {
-        case LogLevel::Error: return OutputLevel::Error;
-        case LogLevel::Warn: return OutputLevel::Warn;
-        case LogLevel::Info: return OutputLevel::Info;
-        default: return OutputLevel::Debug;
-        }
-    }()};
-    out.Write(output_level, line);
+    out.Write(description.Output, line);
 }

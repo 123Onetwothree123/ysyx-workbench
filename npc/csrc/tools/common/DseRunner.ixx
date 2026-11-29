@@ -5,6 +5,84 @@ import ThreadPool;
 
 export namespace common
 {
+// 替换策略编号；与 cachesim Kconfig 的 REPL_POLICY 数值一致。
+enum struct ReplacementPolicy : unsigned
+{
+    FIFO = 0,
+    LRU = 1,
+    Random = 2,
+};
+struct ReplacementPolicyInfo
+{
+    ReplacementPolicy policy;
+    std::string_view name;     // 统计输出 / dcachesim CSV
+    std::string_view csv_name; // cachesim DSE CSV 的小写标签
+};
+// 唯一策略清单：新增策略只改这里，数量与遍历顺序自动同步。
+inline constexpr auto ReplacementPolicyTable{std::to_array<ReplacementPolicyInfo>({
+    {ReplacementPolicy::FIFO, "FIFO", "fifo"},
+    {ReplacementPolicy::LRU, "LRU", "lru"},
+    {ReplacementPolicy::Random, "Random", "random"},
+})};
+inline constexpr std::size_t ReplacementPolicyCount{ReplacementPolicyTable.size()};
+static_assert(std::to_underlying(ReplacementPolicy::Random) + 1 == ReplacementPolicyCount);
+// 名称表按编号索引，顺序必须与枚举值一致。
+static_assert([] {
+    for (std::size_t index{0}; index < ReplacementPolicyCount; ++index)
+        if (std::to_underlying(ReplacementPolicyTable[index].policy) != index)
+            return false;
+    return true;
+}());
+// 命令行接受的写法；保持原 parse_repl 的可接受集合不变。
+inline constexpr std::array<std::pair<std::string_view, ReplacementPolicy>, 6>
+    ReplacementPolicyAliases{{
+        {"fifo", ReplacementPolicy::FIFO},
+        {"FIFO", ReplacementPolicy::FIFO},
+        {"lru", ReplacementPolicy::LRU},
+        {"LRU", ReplacementPolicy::LRU},
+        {"random", ReplacementPolicy::Random},
+        {"RANDOM", ReplacementPolicy::Random},
+    }};
+inline auto ParseReplacementPolicy(std::string_view text) -> std::optional<ReplacementPolicy>
+{
+    for (const auto& [alias, policy] : ReplacementPolicyAliases)
+        if (text == alias)
+            return policy;
+    return std::nullopt;
+}
+// 按编号取名字；越界按 FIFO 处理，保持原 stats 输出行为。
+inline auto ReplacementPolicyName(std::size_t value) -> std::string_view
+{
+    return ReplacementPolicyTable[value < ReplacementPolicyCount ? value : 0].name;
+}
+inline auto ReplacementPolicyCsvName(std::size_t value) -> std::string_view
+{
+    return ReplacementPolicyTable[value < ReplacementPolicyCount ? value : 0].csv_name;
+}
+// 组内淘汰：优先填无效项；否则 FIFO 取填充时间最早、LRU 取最后访问时间最早。
+// Random 由调用方 random_index(size) 提供，保留各模型原有随机源。
+// fill_time/access_time 可指向同一字段（dcachesim 用单一 time 字段）。
+template <typename Entry, typename FillTime, typename AccessTime, typename RandomIndex>
+auto SelectVictimIndex(std::span<const Entry> set, ReplacementPolicy policy,
+                       FillTime fill_time, AccessTime access_time,
+                       RandomIndex random_index) -> std::size_t
+{
+    const auto invalid{std::ranges::find_if(set, [](const Entry& entry) { return !entry.valid; })};
+    if (invalid != set.end())
+        return static_cast<std::size_t>(invalid - set.begin());
+    switch (policy)
+    {
+    case ReplacementPolicy::FIFO:
+        return static_cast<std::size_t>(
+            std::ranges::min_element(set, std::ranges::less{}, fill_time) - set.begin());
+    case ReplacementPolicy::LRU:
+        return static_cast<std::size_t>(
+            std::ranges::min_element(set, std::ranges::less{}, access_time) - set.begin());
+    case ReplacementPolicy::Random:
+    default:
+        return random_index(set.size());
+    }
+}
 // cache 合法相联度：不超过块数且整除块数
 inline auto ValidWays(std::size_t ways, std::size_t num_blocks) -> bool
 {

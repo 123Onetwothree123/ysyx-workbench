@@ -24,7 +24,8 @@ std::optional<std::uint32_t> RegisterNameToIndex(std::string_view name)
     {
         return std::nullopt;
     }
-    if (name == "0" || name == "zero")
+    // "0" 是寄存器零的额外数字写法；"zero" 由 ABI 名称表提供，不在此重复。
+    if (name == "0")
     {
         return 0;
     }

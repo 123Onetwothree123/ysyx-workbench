@@ -1,16 +1,18 @@
 module;
 #include <elf.h>
 export module npc.elf.ELFFile;
+import Platform;
 import npc.NPCConfig;
 import std;
 namespace npc::elf::detail
 {
 // 校验 [Offset, Offset + Bytes) 未越过文件末尾；文件大小未知视为越界。
+// 零字节区间允许落在文件末尾（Offset == FileSize），与原来的判据一致。
 [[nodiscard]] inline bool CheckRange(std::optional<std::uint64_t> FileSize, std::uint64_t offset, std::size_t bytes) noexcept
 {
     return FileSize.has_value() &&
-           offset <= *FileSize &&
-           static_cast<std::uint64_t>(bytes) <= *FileSize - offset;
+           ysyx_26030103::FitsWithinCapacity(
+               offset, static_cast<std::uint64_t>(bytes), *FileSize);
 }
 }
 export namespace npc::elf

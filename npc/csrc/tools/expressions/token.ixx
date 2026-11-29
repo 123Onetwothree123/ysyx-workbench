@@ -24,6 +24,14 @@ private:
         ReadMemory32, // read32
         ReadMemory64, // read64
     };
+    // 运算符的成员关系、优先级和一元属性只在这张表里定义。
+    struct OperatorInfo
+    {
+        Kind kind;
+        int precedence;
+        bool unary;
+    };
+    [[nodiscard]] static const OperatorInfo *FindOperator(Kind kind) noexcept;
     token(Kind kind, std::string_view text, std::uint64_t value, std::size_t position); // 构造函数
     Kind kind{Kind::EndOfInput};                                                        // 词法单元类型
     std::string_view text;                                                              // 原始文本

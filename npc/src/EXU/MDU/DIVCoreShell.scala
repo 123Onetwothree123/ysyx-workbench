@@ -34,7 +34,10 @@ abstract class DIVCoreShell(
   protected def step(): DIVStepResult
   protected def CorrectedQuotient(alignedQuotient: UInt, nextRemainder: UInt): UInt = alignedQuotient
   protected def CorrectedRemainder(nextRemainder: UInt): UInt = nextRemainder
-  protected def EarlyDone(nextRemainder: UInt, nextDividend: UInt): Bool
+  // 提前结束判据：剩余被除数为 0 且余数为 0。Restoring/NonRestoring
+  // 语义一致，默认在基类实现；其他实现可单独覆盖。
+  protected def EarlyDone(nextRemainder: UInt, nextDividend: UInt): Bool =
+    nextDividend === 0.U && nextRemainder === 0.U
   protected def InitialDivisor: UInt
   override protected def IterativeRequest: DecoupledIO[DIVCoreRequest] = IO.Request
   override protected def IterativeResponse: DecoupledIO[DIVCoreResponse] = IO.Response

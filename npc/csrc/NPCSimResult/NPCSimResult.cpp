@@ -185,8 +185,8 @@ void NPCSimResult::Save(
         std::function<std::string()> value;
     };
     // 计数器列的名字、顺序和值都由 npc.PerfCounterDescriptors 的同一张
-    // descriptor 表提供，这里只保留元数据/派生列和列序。
-    const auto counter = [&stats](CounterId Id) {
+    // descriptor/CSV 顺序表提供；这里只保留元数据列。
+    const auto CounterColumn = [&stats](CounterId Id) {
         const auto &descriptor{npc::CounterDescriptorFor(Id)};
         return CsvField{
             descriptor.CSVLabel,
@@ -199,7 +199,7 @@ void NPCSimResult::Save(
                 return std::to_string(stats[Id]);
             }};
     };
-    const std::vector<CsvField> csv_fields{
+    std::vector<CsvField> csv_fields{
         {"schema_version", [&] { return std::to_string(schema_version); }},
         {"commit", [&] { return commit; }},
         {"git_dirty", [&] { return git_dirty; }},
@@ -215,135 +215,74 @@ void NPCSimResult::Save(
         {"IPC", [&] { return std::format("{:.4f}", ipc); }},
         {"综合目标频率(MHz)", [&] { return freq; }},
         {"综合面积(um^2)", [&] { return area; }},
-        counter(CounterId::InstructionFetch),
-        counter(CounterId::ExecutionComplete),
-        counter(CounterId::LoadData),
-        counter(CounterId::StoreData),
-        counter(CounterId::ArithmeticOperation),
-        counter(CounterId::MemoryAccessOperation),
-        counter(CounterId::ControlStatusRegisterOperation),
-        counter(CounterId::BranchOperation),
-        {"条件分支", [&] { return std::to_string(ConditionalBranchCount(stats)); }},
-        counter(CounterId::JALOperation),
-        counter(CounterId::JALROperation),
-        {"已分类EXU操作", [&] { return std::to_string(ClassifiedInstructionCount(stats)); }},
-        {"访存类EXU驻留摊销", [&] { return std::format("{:.2f}", mem_exu_residency_avg); }},
-        counter(CounterId::InstructionFetchStallPipeline),
-        counter(CounterId::InstructionFetchStallAXI),
-        counter(CounterId::InstructionFetchStallAR),
-        counter(CounterId::InstructionFetchStallR),
-        counter(CounterId::InstructionFetchStallRedirect),
-        counter(CounterId::InstructionFetchStallIdle),
-        counter(CounterId::EXUStallLSU),
-        {"LSU读FSM占用摊销", [&] { return std::format("{:.2f}", load_avg); }},
-        {"LSU写FSM占用摊销", [&] { return std::format("{:.2f}", store_avg); }},
-        counter(CounterId::LSUStallReadAR),
-        counter(CounterId::LSUStallReadR),
-        counter(CounterId::LSUStallWriteRequest),
-        counter(CounterId::LSUStallWriteB),
-        counter(CounterId::ICacheHit),
-        counter(CounterId::ICacheMiss),
-        {"ICache_refill平均服务周期", [&] { return std::format("{:.2f}", icache.miss_service_cycle); }},
-        {"ICache_AMAT估算", [&] { return std::format("{:.2f}", icache.amat); }},
-        counter(CounterId::DCacheHit),
-        counter(CounterId::DCacheMiss),
-        counter(CounterId::DCacheRefillRequestCycle),
-        counter(CounterId::DCacheRefillResponseCycle),
-        {"DCache_refill平均服务周期", [&] { return std::format("{:.2f}", dcache.miss_service_cycle); }},
-        {"DCache_AMAT估算", [&] { return std::format("{:.2f}", dcache.amat); }},
-        counter(CounterId::IDUStallRaw),
-        counter(CounterId::IDUStallRawLoadUse),
-        counter(CounterId::IDUStallRawALU),
-        counter(CounterId::EXUIdleNoInput),
-        counter(CounterId::TrapCount),
-        counter(CounterId::MemWaitSlot),
-        counter(CounterId::MDURequest),
-        counter(CounterId::MDUComplete),
-        counter(CounterId::MDUMul),
-        counter(CounterId::MDUMulH),
-        counter(CounterId::MDUMulHSU),
-        counter(CounterId::MDUMulHU),
-        counter(CounterId::MDUDiv),
-        counter(CounterId::MDUDivU),
-        counter(CounterId::MDURem),
-        counter(CounterId::MDURemU),
-        counter(CounterId::MDUActiveCycle),
-        counter(CounterId::MDUWaitCycle),
-        counter(CounterId::BTBHit),
-        counter(CounterId::BTBMiss),
-        counter(CounterId::JALBTBHit),
-        counter(CounterId::RASHit),
-        counter(CounterId::BranchMispredict),
-        counter(CounterId::ITLBHit),
-        counter(CounterId::ITLBMiss),
-        counter(CounterId::DTLBHit),
-        counter(CounterId::DTLBMiss),
-        counter(CounterId::TLBRefill),
-        counter(CounterId::FPURequest),
-        counter(CounterId::FPUDone),
-        counter(CounterId::AXIReadAddress),
-        counter(CounterId::AXIWriteAddress),
-        counter(CounterId::AXIReadData),
-        counter(CounterId::AXIWriteData),
-        counter(CounterId::AXIWriteResponse),
-        counter(CounterId::LoadOperation),
-        counter(CounterId::StoreOperation),
-        counter(CounterId::AMOInstruction),
-        counter(CounterId::BranchTaken),
-        counter(CounterId::BranchNotTaken),
-        counter(CounterId::TLBFlush),
-        counter(CounterId::FPUActiveCycle),
-        counter(CounterId::FenceOperation),
-        counter(CounterId::RVCInstruction),
-        counter(CounterId::SystemOperation),
-        counter(CounterId::ICacheRefill),
-        counter(CounterId::DCacheRefill),
-        counter(CounterId::TimerIRQ),
-        counter(CounterId::ExternalIRQ),
-        counter(CounterId::InterruptTaken),
-        counter(CounterId::WriteBufferFull),
-        counter(CounterId::WriteBufferDrain),
-        counter(CounterId::CSRRead),
-        counter(CounterId::CSRWrite),
-        counter(CounterId::MulActiveCycle),
-        counter(CounterId::DivActiveCycle),
-        counter(CounterId::PTWWalk),
-        counter(CounterId::PTWWalkCycle),
-        counter(CounterId::PageFault),
-        counter(CounterId::RASMiss),
-        counter(CounterId::RedirectBranch),
-        counter(CounterId::RedirectFenceI),
-        counter(CounterId::RedirectTrap),
-        counter(CounterId::RedirectMRET),
-        counter(CounterId::FPUStallCycle),
-        counter(CounterId::IllegalInstruction),
-        counter(CounterId::AXIStallCycle),
-        counter(CounterId::AXIError),
-        counter(CounterId::FPUDivSqrt),
-        counter(CounterId::FPUFMA),
-        counter(CounterId::FPUException),
-        counter(CounterId::CSRIllegal),
-        counter(CounterId::PLICClaim),
-        counter(CounterId::PLICComplete),
-        counter(CounterId::FlushCycle),
-        counter(CounterId::UncachedAccess),
-        counter(CounterId::WriteBufferOccupancyCycle),
-        counter(CounterId::TLBSuperPageHit),
-        counter(CounterId::TLBASIDHit),
-        counter(CounterId::ICacheLineFill),
-        counter(CounterId::DCacheLineFill),
-        counter(CounterId::DCacheWriteback),
-        counter(CounterId::InterruptPendingCycle),
-        counter(CounterId::InterruptLatencyCycle),
-        counter(CounterId::InterruptLatencyMax),
-        counter(CounterId::InterruptLatencyCount),
-        counter(CounterId::WFIInstruction),
-        counter(CounterId::IssueOccupancyCycle),
-        counter(CounterId::RetireOccupancyCycle),
-        counter(CounterId::BubbleCycle),
-        counter(CounterId::DivIterations),
-        counter(CounterId::DivEarlyOut),
     };
+    // 计数器/派生列顺序来自 PerfCounterList.def 的 CSV 顺序段；这里的
+    // 元数据列固定在表头，不参与该顺序表。
+    csv_fields.reserve(csv_fields.size() + npc::CSVColumnCount);
+    for (const auto &column : npc::CSVColumnDescriptors)
+    {
+        switch (column.Kind)
+        {
+        case npc::CSVColumnKind::Counter:
+            csv_fields.push_back(CounterColumn(column.Id));
+            break;
+        case npc::CSVColumnKind::ConditionalBranch:
+            csv_fields.push_back(
+                {column.Label,
+                 [&] { return std::to_string(ConditionalBranchCount(stats)); }});
+            break;
+        case npc::CSVColumnKind::ClassifiedEXUOperation:
+            csv_fields.push_back(
+                {column.Label,
+                 [&] {
+                     return std::to_string(ClassifiedInstructionCount(stats));
+                 }});
+            break;
+        case npc::CSVColumnKind::MemoryOperationEXUResidency:
+            csv_fields.push_back(
+                {column.Label,
+                 [&] {
+                     return std::format("{:.2f}", mem_exu_residency_avg);
+                 }});
+            break;
+        case npc::CSVColumnKind::LoadStoreUnitReadAmortized:
+            csv_fields.push_back(
+                {column.Label,
+                 [&] { return std::format("{:.2f}", load_avg); }});
+            break;
+        case npc::CSVColumnKind::LoadStoreUnitWriteAmortized:
+            csv_fields.push_back(
+                {column.Label,
+                 [&] { return std::format("{:.2f}", store_avg); }});
+            break;
+        case npc::CSVColumnKind::InstructionCacheMissServiceCycle:
+            csv_fields.push_back(
+                {column.Label,
+                 [&] {
+                     return std::format(
+                         "{:.2f}", icache.miss_service_cycle);
+                 }});
+            break;
+        case npc::CSVColumnKind::InstructionCacheAMAT:
+            csv_fields.push_back(
+                {column.Label,
+                 [&] { return std::format("{:.2f}", icache.amat); }});
+            break;
+        case npc::CSVColumnKind::DataCacheMissServiceCycle:
+            csv_fields.push_back(
+                {column.Label,
+                 [&] {
+                     return std::format(
+                         "{:.2f}", dcache.miss_service_cycle);
+                 }});
+            break;
+        case npc::CSVColumnKind::DataCacheAMAT:
+            csv_fields.push_back(
+                {column.Label,
+                 [&] { return std::format("{:.2f}", dcache.amat); }});
+            break;
+        }
+    }
 
     // 表头与数据行共用同一张 descriptor，避免两处列顺序漂移。
     std::vector<std::string_view> csv_header;

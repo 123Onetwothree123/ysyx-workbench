@@ -25,8 +25,9 @@ auto RunDse(std::span<const AccessRecord> trace,
             return common::ValidWays(config.get_ways(), config.get_num_blocks());
         })};
 
-    constexpr std::size_t Policies{3};
-    auto table{common::EvalCombos<DCacheConfig, DseEntry>(configs, Policies,
+    // 策略数量由 DCachesType 的共享策略清单导出，避免新增策略后错位。
+    const auto CachesPerConfig{DCachesType::Count()};
+    auto table{common::EvalCombos<DCacheConfig, DseEntry>(configs, CachesPerConfig,
         [&](const DCacheConfig& config, std::span<DseEntry> rows)
         {
             DCachesType caches{config};

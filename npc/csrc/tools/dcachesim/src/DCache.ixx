@@ -2,15 +2,9 @@ module;
 #include <cstdint>
 export module DCache;
 import std;
+import DseRunner;
 import DCacheConfig;
 import AccessRecord;
-
-export enum struct ReplPolicy
-{
-    FIFO,
-    LRU,
-    Random,
-};
 
 export struct AccessOutcome
 {
@@ -34,13 +28,12 @@ private:
     std::size_t index_bits{};
     std::size_t offset_bits{};
     std::size_t ways{};
-    ReplPolicy policy{};
-    std::string name;
+    common::ReplacementPolicy policy{};
     std::uint64_t tick{}; // FIFO/LRU 逻辑时钟
     std::mt19937 rng_{std::random_device{}()};
     void fill(entry& e, Addr tag);
 public:
-    DCache(const DCacheConfig& config, ReplPolicy policy, std::string_view name);
+    DCache(const DCacheConfig& config, common::ReplacementPolicy policy);
     ~DCache() = default;
     // 读 miss 分配；写 miss 落内存不分配，写 hit 计为命中。
     AccessOutcome access(const AccessRecord& rec);

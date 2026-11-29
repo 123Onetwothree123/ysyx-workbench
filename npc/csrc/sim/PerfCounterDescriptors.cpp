@@ -15,7 +15,7 @@ struct Builder
 
     [[nodiscard]] std::size_t Value(CounterId Id)
     {
-        report.printed[static_cast<std::size_t>(Id)] = true;
+        ++report.printed[static_cast<std::size_t>(Id)];
         return stats[Id];
     }
 
@@ -150,8 +150,9 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
             b.Line("  注: 以上是队列占用/吞吐指标，流水化MDU下不等于单条指令延迟");
         }
     }
+    // 求和只读取统计值，不作为文本行输出，避免污染 printed 计数。
     const auto LoadStoreSum{
-        b.Value(CounterId::LoadData) + b.Value(CounterId::StoreData)};
+        stats[CounterId::LoadData] + stats[CounterId::StoreData]};
     b.Line(std::format("LSU完成操作合计: {}", LoadStoreSum));
     b.Blank();
     b.Group(PrintGroup::Ratio);

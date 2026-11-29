@@ -16,34 +16,6 @@ TraceReader::TraceReader(const std::string& path)
 
 TraceReader::~TraceReader() = default;
 
-namespace
-{
-    std::optional<Addr> ParseMtraceAddress(std::string_view line, std::string_view marker)
-    {
-        const auto markerPosition{line.find(marker)};
-        if (markerPosition == std::string_view::npos)
-        {
-            return std::nullopt;
-        }
-        auto addressText{line.substr(markerPosition + marker.size())};
-        const auto digitEnd{addressText.find_first_not_of("0123456789abcdefABCDEF")};
-        if (digitEnd == 0)
-        {
-            return std::nullopt;
-        }
-        if (digitEnd != std::string_view::npos)
-        {
-            const auto delimiter{static_cast<unsigned char>(addressText[digitEnd])};
-            if (addressText[digitEnd] != ',' && !std::isspace(delimiter))
-            {
-                return std::nullopt;
-            }
-            addressText = addressText.substr(0, digitEnd);
-        }
-        return common::ParseFull<Addr>(addressText, 16);
-    }
-}
-
 auto TraceReader::try_parse(const std::string& line) -> std::optional<Addr>
 {
     if (common::IsCommentLine(line))
@@ -51,9 +23,11 @@ auto TraceReader::try_parse(const std::string& line) -> std::optional<Addr>
 
     // mtrace 格式: "Memory Read: PC=0x..., Addr=0x..., Data=..."
     if (line.starts_with("Memory Read") || line.starts_with("Memory Write")) {
-        if (const auto address{ParseMtraceAddress(line, "Addr=0x")})
+        if (const auto address{common::ParseMtraceAddress<Addr>(
+                line, "Addr=0x", common::MtraceAddressTerminator::RequireDelimiter)})
             return address;
-        return ParseMtraceAddress(line, "Addr=0X");
+        return common::ParseMtraceAddress<Addr>(
+            line, "Addr=0X", common::MtraceAddressTerminator::RequireDelimiter);
     }
 
     if (line.starts_with("0x") || line.starts_with("0X"))

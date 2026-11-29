@@ -44,4 +44,36 @@ inline constexpr CoreField CoreFields[]{
     {"mcause", &CoreState::mcause},
 };
 
+// REF ABI 布局锁定：字段必须紧邻、按声明顺序排列。若有人重排/插入字段，
+// 在编译期失败，而不是让 DiffTest 在运行时按错误偏移读写。
+static_assert(offsetof(CoreState, mstatus) == 0);
+static_assert(offsetof(CoreState, mtvec) ==
+              offsetof(CoreState, mstatus) + sizeof(npc::XWord));
+static_assert(offsetof(CoreState, mepc) ==
+              offsetof(CoreState, mtvec) + sizeof(npc::XWord));
+static_assert(offsetof(CoreState, mcause) ==
+              offsetof(CoreState, mepc) + sizeof(npc::XWord));
+static_assert(sizeof(CoreState) == 4 * sizeof(npc::XWord));
+
 } // namespace npc::CSR
+
+namespace
+{
+// CoreFields 的顺序必须与 CoreState 的声明顺序一致，否则端口表/报告表的
+// 下标对齐就失去意义。用 constexpr 探针把「表项 -> 成员」钉死。
+constexpr npc::CSR::CoreState CSRFieldProbe{};
+consteval bool CSRFieldsMatchDeclaredOrder()
+{
+    return &(CSRFieldProbe.*npc::CSR::CoreFields[0].Member) ==
+               &CSRFieldProbe.mstatus &&
+           &(CSRFieldProbe.*npc::CSR::CoreFields[1].Member) ==
+               &CSRFieldProbe.mtvec &&
+           &(CSRFieldProbe.*npc::CSR::CoreFields[2].Member) ==
+               &CSRFieldProbe.mepc &&
+           &(CSRFieldProbe.*npc::CSR::CoreFields[3].Member) ==
+               &CSRFieldProbe.mcause;
+}
+} // namespace
+
+static_assert(CSRFieldsMatchDeclaredOrder(),
+              "CoreFields 的顺序必须与 CoreState 的声明顺序一致");

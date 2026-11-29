@@ -103,9 +103,6 @@ private[cache] trait DCacheCore extends CacheGeometry with CacheAliasSupport {
       )
     else None
   private def sramPorts: SRAMInterface[Vec[UInt]] = sram.get
-  // SRAM 字地址：组索引与块内 word 偏移拼成线性地址。
-  private def wordAddress(blockIndex: UInt, wordOffset: UInt): UInt =
-    if (wordsPerBlock > 1) Cat(blockIndex, wordOffset) else blockIndex
   val indexAddress = if (VIPT) io.request.bits.vaddr else io.request.bits.address
   val index = indexAddress(IndexBits + BlockSizeLog2 - 1, BlockSizeLog2)
   val indexSafe = if (Enable) index else 0.U(indexWidth.W)

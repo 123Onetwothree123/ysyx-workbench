@@ -21,8 +21,9 @@ struct ReportCSRState
     std::uint64_t Mtval{};
     std::string MtvalLabel{"mtval"};
 };
-// 报告侧 CSR 字段描述：显示名 + 报告成员。顺序与 npc::CSR::CoreFields
-// 一致，成员顺序/名称保持原样。
+// 报告侧 CSR 字段描述：显示名 + 报告成员。顺序必须与 npc::CSR::CoreFields
+// 一致；difftest_detail.cpp 在编译期逐项核对名称/顺序，漂移会直接报错。
+// 成员顺序/名称保持原样。
 struct ReportCSRField
 {
     std::string_view Name;
