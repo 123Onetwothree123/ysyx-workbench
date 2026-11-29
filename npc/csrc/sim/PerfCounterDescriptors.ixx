@@ -1,7 +1,7 @@
 module;
 export module npc.PerfCounterDescriptors;
 import std;
-import npc.config;
+import npc.NPCConfig;
 import npc.DicArchCounterStats;
 
 namespace npc
@@ -184,7 +184,7 @@ std::size_t MemActive(const PerfSignals &s) noexcept
 {
     return ClassifyExu(s) && s.mem_op ? 1U : 0U;
 }
-std::size_t CsrActive(const PerfSignals &s) noexcept
+std::size_t CSRActive(const PerfSignals &s) noexcept
 {
     return ClassifyExu(s) && s.csr_op ? 1U : 0U;
 }
@@ -206,7 +206,7 @@ using detail::AluActive;
 using detail::Bit;
 using detail::BranchActive;
 using detail::Count;
-using detail::CsrActive;
+using detail::CSRActive;
 using detail::DivEarlyOut;
 using detail::DivIterations;
 using detail::MduDiv;
@@ -229,18 +229,18 @@ export enum class CounterSampleKind : std::uint8_t
     InterruptLatency,
 };
 
-export enum class CounterCsvFormat : std::uint8_t
+export enum class CounterCSVFormat : std::uint8_t
 {
     Integer,
     Fixed2,
 };
 
-// 计数器是否进入文本/CSV。InternalOnly 是已采样但基线从未输出、且本阶段
-// 不允许新增列的计数器；新增计数器必须显式选择 TextAndCsv/TextOnly，
-// 否则 perf-stats-test 的一致性检查会失败。
+// 计数器是否进入文本/CSV。InternalOnly 表示已采样但不进入输出列；
+// 新增计数器必须显式选择 TextAndCSV/TextOnly，否则 perf-stats-test
+// 的一致性检查会失败。
 export enum class CounterReporting : std::uint8_t
 {
-    TextAndCsv,
+    TextAndCSV,
     TextOnly,
     InternalOnly,
 };
@@ -252,22 +252,22 @@ export enum class PrintGroup : std::uint8_t
     ReportTitle,
     Overview,
     Ratio,
-    Ifu,
-    Exu,
-    Idu,
+    IFU,
+    EXU,
+    IDU,
     Trap,
     BranchPrediction,
-    MmuTlb,
-    Fpu,
-    Axi,
+    MMUTLB,
+    FPU,
+    AXI,
     InstructionMix,
     CacheDetail,
     Interrupt,
     WriteBuffer,
-    CsrMdu,
+    CSRMDU,
     QueueBubble,
-    LsuFsm,
-    LsuState,
+    LSUFSM,
+    LSUState,
     ICache,
     DCache,
 };
@@ -280,19 +280,19 @@ export constexpr std::string_view PrintGroupTitle(PrintGroup group) noexcept
         return "数字集成电路计算机体系结构性能计数器";
     case PrintGroup::Ratio:
         return "指令类别占比(分母为已分类EXU操作，不是推测取指数):";
-    case PrintGroup::Ifu:
+    case PrintGroup::IFU:
         return "IFU状态观测(各项可重叠，不可相加):";
-    case PrintGroup::Exu:
+    case PrintGroup::EXU:
         return "EXU流水状态(各项可重叠):";
-    case PrintGroup::Idu:
+    case PrintGroup::IDU:
         return "IDU数据冒险阻塞分析:";
     case PrintGroup::BranchPrediction:
         return "分支预测:";
-    case PrintGroup::MmuTlb:
+    case PrintGroup::MMUTLB:
         return "MMU/TLB:";
-    case PrintGroup::Fpu:
+    case PrintGroup::FPU:
         return "FPU:";
-    case PrintGroup::Axi:
+    case PrintGroup::AXI:
         return "AXI:";
     case PrintGroup::InstructionMix:
         return "指令细分:";
@@ -304,9 +304,9 @@ export constexpr std::string_view PrintGroupTitle(PrintGroup group) noexcept
         return "写缓冲:";
     case PrintGroup::QueueBubble:
         return "队列/气泡:";
-    case PrintGroup::LsuFsm:
+    case PrintGroup::LSUFSM:
         return "LSU内存事务FSM占用(请求/响应/写缓冲等待，非端到端指令延迟):";
-    case PrintGroup::LsuState:
+    case PrintGroup::LSUState:
         return "LSU状态占用分解(非纯AXI stall，B等待可后台重叠):";
     case PrintGroup::ICache:
         return "ICache 性能:";
@@ -315,7 +315,7 @@ export constexpr std::string_view PrintGroupTitle(PrintGroup group) noexcept
     case PrintGroup::None:
     case PrintGroup::Overview:
     case PrintGroup::Trap:
-    case PrintGroup::CsrMdu:
+    case PrintGroup::CSRMDU:
         return {};
     }
     return {};
@@ -327,82 +327,82 @@ export constexpr std::string_view PrintGroupTitle(PrintGroup group) noexcept
 // 检查发现。
 export struct CounterDescriptor
 {
-    bool enabled;
-    CounterSampleKind sample_kind;
-    std::size_t DicArchCounterStats::*field;
-    std::size_t (*sample)(const PerfSignals &);
-    unsigned event_bit;
-    CounterReporting reporting;
-    std::string_view name;
-    PrintGroup print_group;
-    std::string_view print_label;
-    std::string_view csv_label;
-    CounterCsvFormat csv_format;
+    bool Enabled;
+    CounterSampleKind SampleKind;
+    std::size_t DicArchCounterStats::*Field;
+    std::size_t (*Sample)(const PerfSignals &);
+    unsigned EventBit;
+    CounterReporting Reporting;
+    std::string_view Name;
+    PrintGroup Group;
+    std::string_view PrintLabel;
+    std::string_view CSVLabel;
+    CounterCSVFormat CSVFormat;
 };
 
-#define NPC_COUNTER(field_, enabled_, sample_, group_, print_label_, csv_label_) \
-    {.enabled = (enabled_),                                                    \
-     .sample_kind = CounterSampleKind::Signal,                                 \
-     .field = &DicArchCounterStats::field_,                                     \
-     .sample = (sample_),                                                      \
-     .event_bit = 0U,                                                          \
-     .reporting = CounterReporting::TextAndCsv,                                \
-     .name = #field_,                                                           \
-     .print_group = (group_),                                                  \
-     .print_label = (print_label_),                                            \
-     .csv_label = (csv_label_),                                                \
-     .csv_format = CounterCsvFormat::Integer}
-#define NPC_EVENT_COUNTER(field_, enabled_, event_bit_, group_, print_label_, \
-                            csv_label_)                                          \
-    {.enabled = (enabled_),                                                    \
-     .sample_kind = CounterSampleKind::EventClassified,                        \
-     .field = &DicArchCounterStats::field_,                                     \
-     .sample = nullptr,                                                        \
-     .event_bit = (event_bit_),                                                \
-     .reporting = CounterReporting::TextAndCsv,                                \
-     .name = #field_,                                                           \
-     .print_group = (group_),                                                  \
-     .print_label = (print_label_),                                            \
-     .csv_label = (csv_label_),                                                \
-     .csv_format = CounterCsvFormat::Integer}
-#define NPC_LATENCY_COUNTER(field_, enabled_, group_, print_label_, csv_label_) \
-    {.enabled = (enabled_),                                                    \
-     .sample_kind = CounterSampleKind::InterruptLatency,                       \
-     .field = &DicArchCounterStats::field_,                                     \
-     .sample = nullptr,                                                        \
-     .event_bit = 0U,                                                          \
-     .reporting = CounterReporting::TextAndCsv,                                \
-     .name = #field_,                                                           \
-     .print_group = (group_),                                                  \
-     .print_label = (print_label_),                                            \
-     .csv_label = (csv_label_),                                                \
-     .csv_format = CounterCsvFormat::Integer}
-#define NPC_TEXT_COUNTER(field_, enabled_, sample_, group_, print_label_,     \
-                           csv_label_)                                           \
-    {.enabled = (enabled_),                                                    \
-     .sample_kind = CounterSampleKind::Signal,                                 \
-     .field = &DicArchCounterStats::field_,                                     \
-     .sample = (sample_),                                                      \
-     .event_bit = 0U,                                                          \
-     .reporting = CounterReporting::TextOnly,                                  \
-     .name = #field_,                                                           \
-     .print_group = (group_),                                                  \
-     .print_label = (print_label_),                                            \
-     .csv_label = (csv_label_),                                                \
-     .csv_format = CounterCsvFormat::Integer}
-#define NPC_INTERNAL_COUNTER(field_, enabled_, sample_, group_, print_label_, \
-                                 csv_label_)                                       \
-    {.enabled = (enabled_),                                                    \
-     .sample_kind = CounterSampleKind::Signal,                                 \
-     .field = &DicArchCounterStats::field_,                                     \
-     .sample = (sample_),                                                      \
-     .event_bit = 0U,                                                          \
-     .reporting = CounterReporting::InternalOnly,                              \
-     .name = #field_,                                                           \
-     .print_group = (group_),                                                  \
-     .print_label = (print_label_),                                            \
-     .csv_label = (csv_label_),                                                \
-     .csv_format = CounterCsvFormat::Integer}
+#define NPC_COUNTER(Field_, Enabled_, Sample_, Group_, PrintLabel_, CSVLabel_) \
+    {.Enabled = (Enabled_),                                                    \
+     .SampleKind = CounterSampleKind::Signal,                                 \
+     .Field = &DicArchCounterStats::Field_,                                     \
+     .Sample = (Sample_),                                                      \
+     .EventBit = 0U,                                                          \
+     .Reporting = CounterReporting::TextAndCSV,                                \
+     .Name = #Field_,                                                           \
+     .Group = (Group_),                                                  \
+     .PrintLabel = (PrintLabel_),                                            \
+     .CSVLabel = (CSVLabel_),                                                \
+     .CSVFormat = CounterCSVFormat::Integer}
+#define NPC_EVENT_COUNTER(Field_, Enabled_, EventBit_, Group_, PrintLabel_, \
+                            CSVLabel_)                                          \
+    {.Enabled = (Enabled_),                                                    \
+     .SampleKind = CounterSampleKind::EventClassified,                        \
+     .Field = &DicArchCounterStats::Field_,                                     \
+     .Sample = nullptr,                                                        \
+     .EventBit = (EventBit_),                                                \
+     .Reporting = CounterReporting::TextAndCSV,                                \
+     .Name = #Field_,                                                           \
+     .Group = (Group_),                                                  \
+     .PrintLabel = (PrintLabel_),                                            \
+     .CSVLabel = (CSVLabel_),                                                \
+     .CSVFormat = CounterCSVFormat::Integer}
+#define NPC_LATENCY_COUNTER(Field_, Enabled_, Group_, PrintLabel_, CSVLabel_) \
+    {.Enabled = (Enabled_),                                                    \
+     .SampleKind = CounterSampleKind::InterruptLatency,                       \
+     .Field = &DicArchCounterStats::Field_,                                     \
+     .Sample = nullptr,                                                        \
+     .EventBit = 0U,                                                          \
+     .Reporting = CounterReporting::TextAndCSV,                                \
+     .Name = #Field_,                                                           \
+     .Group = (Group_),                                                  \
+     .PrintLabel = (PrintLabel_),                                            \
+     .CSVLabel = (CSVLabel_),                                                \
+     .CSVFormat = CounterCSVFormat::Integer}
+#define NPC_TEXT_COUNTER(Field_, Enabled_, Sample_, Group_, PrintLabel_,     \
+                           CSVLabel_)                                           \
+    {.Enabled = (Enabled_),                                                    \
+     .SampleKind = CounterSampleKind::Signal,                                 \
+     .Field = &DicArchCounterStats::Field_,                                     \
+     .Sample = (Sample_),                                                      \
+     .EventBit = 0U,                                                          \
+     .Reporting = CounterReporting::TextOnly,                                  \
+     .Name = #Field_,                                                           \
+     .Group = (Group_),                                                  \
+     .PrintLabel = (PrintLabel_),                                            \
+     .CSVLabel = (CSVLabel_),                                                \
+     .CSVFormat = CounterCSVFormat::Integer}
+#define NPC_INTERNAL_COUNTER(Field_, Enabled_, Sample_, Group_, PrintLabel_, \
+                                 CSVLabel_)                                       \
+    {.Enabled = (Enabled_),                                                    \
+     .SampleKind = CounterSampleKind::Signal,                                 \
+     .Field = &DicArchCounterStats::Field_,                                     \
+     .Sample = (Sample_),                                                      \
+     .EventBit = 0U,                                                          \
+     .Reporting = CounterReporting::InternalOnly,                              \
+     .Name = #Field_,                                                           \
+     .Group = (Group_),                                                  \
+     .PrintLabel = (PrintLabel_),                                            \
+     .CSVLabel = (CSVLabel_),                                                \
+     .CSVFormat = CounterCSVFormat::Integer}
 
 export inline constexpr CounterDescriptor CounterDescriptors[]{
     NPC_COUNTER(instruction_fetch, PerfDicArchCounterIfuFetch, &Bit<&PerfSignals::ifu_fetch>, PrintGroup::Overview, "IFU交付指令响应(含后续可能冲刷的指令)", "IFU交付响应"),
@@ -427,61 +427,61 @@ export inline constexpr CounterDescriptor CounterDescriptors[]{
     NPC_EVENT_COUNTER(branch_operation, PerfDicArchCounterBranchOp, PerfEventBRANCH, PrintGroup::Overview, "分支/跳转指令", "分支跳转总数"),
     NPC_EVENT_COUNTER(jal_operation, PerfDicArchCounterJalOp, PerfEventJAL, PrintGroup::Overview, "  其中 jal指令", "JAL"),
     NPC_EVENT_COUNTER(jalr_operation, PerfDicArchCounterJalrOp, PerfEventJALR, PrintGroup::Overview, "  其中 jalr指令", "JALR"),
-    NPC_COUNTER(instruction_fetch_stall_pipeline, PerfDicArchCounterIfuStallPipeline, &Bit<&PerfSignals::ifu_stall_pipeline>, PrintGroup::Ifu, "响应有效但下游未接受", "IFU响应反压"),
-    NPC_COUNTER(instruction_fetch_stall_axi, PerfDicArchCounterIfuStallAxi, &Bit<&PerfSignals::ifu_stall_axi>, PrintGroup::Ifu, "ICache refill AR/R状态合计", "ICache_refill_AR_R状态合计"),
-    NPC_COUNTER(instruction_fetch_stall_ar, PerfDicArchCounterIfuStallAr, &Bit<&PerfSignals::ifu_stall_ar>, PrintGroup::Ifu, "  ICache refill处于AR请求状态(含握手拍)", "ICache_refill_AR状态"),
-    NPC_COUNTER(instruction_fetch_stall_r, PerfDicArchCounterIfuStallR, &Bit<&PerfSignals::ifu_stall_r>, PrintGroup::Ifu, "  ICache refill处于R响应状态(含传输拍)", "ICache_refill_R状态"),
-    NPC_COUNTER(instruction_fetch_stall_redirect, PerfDicArchCounterIfuStallRedirect, &Bit<&PerfSignals::ifu_stall_redirect>, PrintGroup::Ifu, "控制流重定向事件", "控制流重定向事件"),
-    NPC_COUNTER(instruction_fetch_stall_idle, PerfDicArchCounterIfuStallIdle, &Bit<&PerfSignals::ifu_stall_idle>, PrintGroup::Ifu, "IFU空闲(无取指请求)", "IFU空闲"),
+    NPC_COUNTER(instruction_fetch_stall_pipeline, PerfDicArchCounterIfuStallPipeline, &Bit<&PerfSignals::ifu_stall_pipeline>, PrintGroup::IFU, "响应有效但下游未接受", "IFU响应反压"),
+    NPC_COUNTER(instruction_fetch_stall_axi, PerfDicArchCounterIfuStallAxi, &Bit<&PerfSignals::ifu_stall_axi>, PrintGroup::IFU, "ICache refill AR/R状态合计", "ICache_refill_AR_R状态合计"),
+    NPC_COUNTER(instruction_fetch_stall_ar, PerfDicArchCounterIfuStallAr, &Bit<&PerfSignals::ifu_stall_ar>, PrintGroup::IFU, "  ICache refill处于AR请求状态(含握手拍)", "ICache_refill_AR状态"),
+    NPC_COUNTER(instruction_fetch_stall_r, PerfDicArchCounterIfuStallR, &Bit<&PerfSignals::ifu_stall_r>, PrintGroup::IFU, "  ICache refill处于R响应状态(含传输拍)", "ICache_refill_R状态"),
+    NPC_COUNTER(instruction_fetch_stall_redirect, PerfDicArchCounterIfuStallRedirect, &Bit<&PerfSignals::ifu_stall_redirect>, PrintGroup::IFU, "控制流重定向事件", "控制流重定向事件"),
+    NPC_COUNTER(instruction_fetch_stall_idle, PerfDicArchCounterIfuStallIdle, &Bit<&PerfSignals::ifu_stall_idle>, PrintGroup::IFU, "IFU空闲(无取指请求)", "IFU空闲"),
     NPC_INTERNAL_COUNTER(execution_active_cycle, PerfDicArchCounterExecutionActive, &Bit<&PerfSignals::execution_active>, PrintGroup::None, "", ""),
-    NPC_COUNTER(exu_stall_lsu, PerfDicArchCounterExuStallLsu, &Bit<&PerfSignals::exu_stall_lsu>, PrintGroup::Exu, "EXU下游/顺序等待(已排除MDU计算等待)", "EXU下游或顺序等待(已排除MDU计算)"),
+    NPC_COUNTER(exu_stall_lsu, PerfDicArchCounterExuStallLsu, &Bit<&PerfSignals::exu_stall_lsu>, PrintGroup::EXU, "EXU下游/顺序等待(已排除MDU计算等待)", "EXU下游或顺序等待(已排除MDU计算)"),
     NPC_INTERNAL_COUNTER(arithmetic_operation_active_cycle, PerfDicArchCounterAluOp, &AluActive, PrintGroup::None, "", ""),
     NPC_TEXT_COUNTER(memory_access_operation_active_cycle, PerfDicArchCounterMemOp, &MemActive, PrintGroup::Ratio, "访存类指令在EXU输入端驻留摊销", ""),
-    NPC_INTERNAL_COUNTER(control_status_register_operation_active_cycle, PerfDicArchCounterCsrOp, &CsrActive, PrintGroup::None, "", ""),
+    NPC_INTERNAL_COUNTER(control_status_register_operation_active_cycle, PerfDicArchCounterCsrOp, &CSRActive, PrintGroup::None, "", ""),
     NPC_INTERNAL_COUNTER(branch_operation_active_cycle, PerfDicArchCounterBranchOp, &BranchActive, PrintGroup::None, "", ""),
-    NPC_TEXT_COUNTER(load_store_unit_active_cycle, PerfDicArchCounterLsuActive, &Bit<&PerfSignals::lsu_active>, PrintGroup::LsuFsm, "平均FSM占用", ""),
-    NPC_TEXT_COUNTER(load_store_unit_load_active_cycle, PerfDicArchCounterLsuLoadActive, &Bit<&PerfSignals::lsu_load_active>, PrintGroup::LsuFsm, "  读FSM占用", ""),
-    NPC_TEXT_COUNTER(load_store_unit_store_active_cycle, PerfDicArchCounterLsuStoreActive, &Bit<&PerfSignals::lsu_store_active>, PrintGroup::LsuFsm, "  写FSM占用", ""),
-    NPC_COUNTER(lsu_stall_read_ar, PerfDicArchCounterLsuStallReadAr, &Bit<&PerfSignals::lsu_stall_read_ar>, PrintGroup::LsuState, "  LSU读请求状态(含DCache hit内部握手)", "LSU读请求状态"),
-    NPC_COUNTER(lsu_stall_read_r, PerfDicArchCounterLsuStallReadR, &Bit<&PerfSignals::lsu_stall_read_r>, PrintGroup::LsuState, "  LSU读响应状态(含DCache内部等待)", "LSU读响应状态"),
-    NPC_COUNTER(lsu_stall_write_req, PerfDicArchCounterLsuStallWriteReq, &Bit<&PerfSignals::lsu_stall_write_req>, PrintGroup::LsuState, "  写缓冲无空位", "写缓冲无空位"),
-    NPC_COUNTER(lsu_stall_write_b, PerfDicArchCounterLsuStallWriteB, &Bit<&PerfSignals::lsu_stall_write_b>, PrintGroup::LsuState, "  写响应在途(可后台重叠)", "写响应在途"),
+    NPC_TEXT_COUNTER(load_store_unit_active_cycle, PerfDicArchCounterLsuActive, &Bit<&PerfSignals::lsu_active>, PrintGroup::LSUFSM, "平均FSM占用", ""),
+    NPC_TEXT_COUNTER(load_store_unit_load_active_cycle, PerfDicArchCounterLsuLoadActive, &Bit<&PerfSignals::lsu_load_active>, PrintGroup::LSUFSM, "  读FSM占用", ""),
+    NPC_TEXT_COUNTER(load_store_unit_store_active_cycle, PerfDicArchCounterLsuStoreActive, &Bit<&PerfSignals::lsu_store_active>, PrintGroup::LSUFSM, "  写FSM占用", ""),
+    NPC_COUNTER(lsu_stall_read_ar, PerfDicArchCounterLsuStallReadAr, &Bit<&PerfSignals::lsu_stall_read_ar>, PrintGroup::LSUState, "  LSU读请求状态(含DCache hit内部握手)", "LSU读请求状态"),
+    NPC_COUNTER(lsu_stall_read_r, PerfDicArchCounterLsuStallReadR, &Bit<&PerfSignals::lsu_stall_read_r>, PrintGroup::LSUState, "  LSU读响应状态(含DCache内部等待)", "LSU读响应状态"),
+    NPC_COUNTER(lsu_stall_write_req, PerfDicArchCounterLsuStallWriteReq, &Bit<&PerfSignals::lsu_stall_write_req>, PrintGroup::LSUState, "  写缓冲无空位", "写缓冲无空位"),
+    NPC_COUNTER(lsu_stall_write_b, PerfDicArchCounterLsuStallWriteB, &Bit<&PerfSignals::lsu_stall_write_b>, PrintGroup::LSUState, "  写响应在途(可后台重叠)", "写响应在途"),
     NPC_COUNTER(icache_hit, PerfDicArchCounterIcacheHit, &Bit<&PerfSignals::icache_hit>, PrintGroup::ICache, "  命中", "ICache命中"),
     NPC_COUNTER(icache_miss, PerfDicArchCounterIcacheMiss, &Bit<&PerfSignals::icache_miss>, PrintGroup::ICache, "  缺失", "ICache缺失"),
     NPC_COUNTER(dcache_hit, PerfDicArchCounterDcacheHit, &Bit<&PerfSignals::dcache_hit>, PrintGroup::DCache, "  load命中", "DCache_load命中"),
     NPC_COUNTER(dcache_miss, PerfDicArchCounterDcacheMiss, &Bit<&PerfSignals::dcache_miss>, PrintGroup::DCache, "  可缓存load缺失", "DCache_可缓存load缺失"),
     NPC_COUNTER(dcache_refill_req_cycle, PerfDicArchCounterDcacheRefillReq, &Bit<&PerfSignals::dcache_refill_req>, PrintGroup::DCache, "  refill AR状态", "DCache_refill_AR周期"),
     NPC_COUNTER(dcache_refill_resp_cycle, PerfDicArchCounterDcacheRefillResp, &Bit<&PerfSignals::dcache_refill_resp>, PrintGroup::DCache, "  refill R状态", "DCache_refill_R周期"),
-    NPC_COUNTER(idu_stall_raw, PerfDicArchCounterIduStallRaw, &Bit<&PerfSignals::idu_stall_raw>, PrintGroup::Idu, "RAW阻塞合计", "IDU_RAW阻塞"),
-    NPC_COUNTER(idu_stall_raw_loaduse, PerfDicArchCounterIduStallRawLoaduse, &Bit<&PerfSignals::idu_stall_raw_loaduse>, PrintGroup::Idu, "  load-use(等LSU数据,转发无法消除)", "IDU_RAW_loaduse"),
-    NPC_COUNTER(idu_stall_raw_alu, PerfDicArchCounterIduStallRawAlu, &Bit<&PerfSignals::idu_stall_raw_alu>, PrintGroup::Idu, "  非load的未就绪依赖(主要含MDU/隐藏写者)", "IDU_RAW_非load未就绪"),
-    NPC_COUNTER(exu_idle_noinput, PerfDicArchCounterExuIdleNoinput, &Bit<&PerfSignals::exu_idle_noinput>, PrintGroup::Exu, "EXU空转无输入(上游供给不足)", "EXU空转等输入"),
+    NPC_COUNTER(idu_stall_raw, PerfDicArchCounterIduStallRaw, &Bit<&PerfSignals::idu_stall_raw>, PrintGroup::IDU, "RAW阻塞合计", "IDU_RAW阻塞"),
+    NPC_COUNTER(idu_stall_raw_loaduse, PerfDicArchCounterIduStallRawLoaduse, &Bit<&PerfSignals::idu_stall_raw_loaduse>, PrintGroup::IDU, "  load-use(等LSU数据,转发无法消除)", "IDU_RAW_loaduse"),
+    NPC_COUNTER(idu_stall_raw_alu, PerfDicArchCounterIduStallRawAlu, &Bit<&PerfSignals::idu_stall_raw_alu>, PrintGroup::IDU, "  非load的未就绪依赖(主要含MDU/隐藏写者)", "IDU_RAW_非load未就绪"),
+    NPC_COUNTER(exu_idle_noinput, PerfDicArchCounterExuIdleNoinput, &Bit<&PerfSignals::exu_idle_noinput>, PrintGroup::EXU, "EXU空转无输入(上游供给不足)", "EXU空转等输入"),
     NPC_COUNTER(trap_count, PerfDicArchCounterTrapCount, &Bit<&PerfSignals::trap_valid>, PrintGroup::Trap, "异常/中断提交", "异常提交"),
-    NPC_COUNTER(mem_waitslot, PerfDicArchCounterMemWaitslot, &Bit<&PerfSignals::mem_waitslot>, PrintGroup::Exu, "EX/MEM等待槽占用(5级拆分买到的访存重叠)", "EX/MEM等待槽占用"),
+    NPC_COUNTER(mem_waitslot, PerfDicArchCounterMemWaitslot, &Bit<&PerfSignals::mem_waitslot>, PrintGroup::EXU, "EX/MEM等待槽占用(5级拆分买到的访存重叠)", "EX/MEM等待槽占用"),
     NPC_COUNTER(btb_hit, PerfDicArchCounterBtbHit, &Bit<&PerfSignals::btb_hit>, PrintGroup::BranchPrediction, "BTB命中", "BTB命中"),
     NPC_COUNTER(btb_miss, PerfDicArchCounterBtbMiss, &Bit<&PerfSignals::btb_miss>, PrintGroup::BranchPrediction, "BTB缺失", "BTB缺失"),
     NPC_COUNTER(jal_btb_hit, PerfDicArchCounterJalBtbHit, &Bit<&PerfSignals::jal_btb_hit>, PrintGroup::BranchPrediction, "  JAL-BTB命中", "JAL_BTB命中"),
     NPC_COUNTER(ras_hit, PerfDicArchCounterRasHit, &Bit<&PerfSignals::ras_hit>, PrintGroup::BranchPrediction, "  RAS命中", "RAS命中"),
     NPC_COUNTER(branch_mispredict, PerfDicArchCounterBranchMispredict, &Bit<&PerfSignals::branch_mispredict>, PrintGroup::BranchPrediction, "  分支/跳转误预测", "分支误预测"),
-    NPC_COUNTER(itlb_hit, PerfDicArchCounterItlbHit, &Bit<&PerfSignals::itlb_hit>, PrintGroup::MmuTlb, "ITLB命中", "ITLB命中"),
-    NPC_COUNTER(itlb_miss, PerfDicArchCounterItlbMiss, &Bit<&PerfSignals::itlb_miss>, PrintGroup::MmuTlb, "ITLB缺失", "ITLB缺失"),
-    NPC_COUNTER(dtlb_hit, PerfDicArchCounterDtlbHit, &Bit<&PerfSignals::dtlb_hit>, PrintGroup::MmuTlb, "DTLB命中", "DTLB命中"),
-    NPC_COUNTER(dtlb_miss, PerfDicArchCounterDtlbMiss, &Bit<&PerfSignals::dtlb_miss>, PrintGroup::MmuTlb, "DTLB缺失", "DTLB缺失"),
-    NPC_COUNTER(tlb_refill, PerfDicArchCounterTlbRefill, &Bit<&PerfSignals::tlb_refill>, PrintGroup::MmuTlb, "TLB回填", "TLB回填"),
-    NPC_COUNTER(fpu_req, PerfDicArchCounterFpuReq, &Bit<&PerfSignals::fpu_req>, PrintGroup::Fpu, "请求", "FPU请求"),
-    NPC_COUNTER(fpu_done, PerfDicArchCounterFpuDone, &Bit<&PerfSignals::fpu_done>, PrintGroup::Fpu, "完成", "FPU完成"),
-    NPC_COUNTER(axi_ar, PerfDicArchCounterAxiAr, &Bit<&PerfSignals::axi_ar>, PrintGroup::Axi, "AR", "AXI_AR"),
-    NPC_COUNTER(axi_aw, PerfDicArchCounterAxiAw, &Bit<&PerfSignals::axi_aw>, PrintGroup::Axi, "AW", "AXI_AW"),
-    NPC_COUNTER(axi_r, PerfDicArchCounterAxiR, &Bit<&PerfSignals::axi_r>, PrintGroup::Axi, "R", "AXI_R"),
-    NPC_COUNTER(axi_w, PerfDicArchCounterAxiW, &Bit<&PerfSignals::axi_w>, PrintGroup::Axi, "W", "AXI_W"),
-    NPC_COUNTER(axi_b, PerfDicArchCounterAxiB, &Bit<&PerfSignals::axi_b>, PrintGroup::Axi, "B", "AXI_B"),
+    NPC_COUNTER(itlb_hit, PerfDicArchCounterItlbHit, &Bit<&PerfSignals::itlb_hit>, PrintGroup::MMUTLB, "ITLB命中", "ITLB命中"),
+    NPC_COUNTER(itlb_miss, PerfDicArchCounterItlbMiss, &Bit<&PerfSignals::itlb_miss>, PrintGroup::MMUTLB, "ITLB缺失", "ITLB缺失"),
+    NPC_COUNTER(dtlb_hit, PerfDicArchCounterDtlbHit, &Bit<&PerfSignals::dtlb_hit>, PrintGroup::MMUTLB, "DTLB命中", "DTLB命中"),
+    NPC_COUNTER(dtlb_miss, PerfDicArchCounterDtlbMiss, &Bit<&PerfSignals::dtlb_miss>, PrintGroup::MMUTLB, "DTLB缺失", "DTLB缺失"),
+    NPC_COUNTER(tlb_refill, PerfDicArchCounterTlbRefill, &Bit<&PerfSignals::tlb_refill>, PrintGroup::MMUTLB, "TLB回填", "TLB回填"),
+    NPC_COUNTER(fpu_req, PerfDicArchCounterFpuReq, &Bit<&PerfSignals::fpu_req>, PrintGroup::FPU, "请求", "FPU请求"),
+    NPC_COUNTER(fpu_done, PerfDicArchCounterFpuDone, &Bit<&PerfSignals::fpu_done>, PrintGroup::FPU, "完成", "FPU完成"),
+    NPC_COUNTER(axi_ar, PerfDicArchCounterAxiAr, &Bit<&PerfSignals::axi_ar>, PrintGroup::AXI, "AR", "AXI_AR"),
+    NPC_COUNTER(axi_aw, PerfDicArchCounterAxiAw, &Bit<&PerfSignals::axi_aw>, PrintGroup::AXI, "AW", "AXI_AW"),
+    NPC_COUNTER(axi_r, PerfDicArchCounterAxiR, &Bit<&PerfSignals::axi_r>, PrintGroup::AXI, "R", "AXI_R"),
+    NPC_COUNTER(axi_w, PerfDicArchCounterAxiW, &Bit<&PerfSignals::axi_w>, PrintGroup::AXI, "W", "AXI_W"),
+    NPC_COUNTER(axi_b, PerfDicArchCounterAxiB, &Bit<&PerfSignals::axi_b>, PrintGroup::AXI, "B", "AXI_B"),
     NPC_COUNTER(load_op, PerfDicArchCounterLoadOp, &Bit<&PerfSignals::load_op>, PrintGroup::InstructionMix, "load", "load指令"),
     NPC_COUNTER(store_op, PerfDicArchCounterStoreOp, &Bit<&PerfSignals::store_op>, PrintGroup::InstructionMix, "store", "store指令"),
     NPC_COUNTER(amo_op, PerfDicArchCounterAmoOp, &Bit<&PerfSignals::amo_op>, PrintGroup::InstructionMix, "AMO", "AMO指令"),
     NPC_COUNTER(branch_taken, PerfDicArchCounterBranchTaken, &Bit<&PerfSignals::branch_taken>, PrintGroup::BranchPrediction, "taken", "分支taken"),
     NPC_COUNTER(branch_not_taken, PerfDicArchCounterBranchNotTaken, &Bit<&PerfSignals::branch_not_taken>, PrintGroup::BranchPrediction, "not-taken", "分支not-taken"),
-    NPC_COUNTER(tlb_flush, PerfDicArchCounterTlbFlush, &Bit<&PerfSignals::tlb_flush>, PrintGroup::MmuTlb, "TLB冲刷", "TLB冲刷"),
-    NPC_COUNTER(fpu_active_cycle, PerfDicArchCounterFpuActive, &Bit<&PerfSignals::fpu_active>, PrintGroup::Fpu, "忙碌", "FPU忙碌周期"),
+    NPC_COUNTER(tlb_flush, PerfDicArchCounterTlbFlush, &Bit<&PerfSignals::tlb_flush>, PrintGroup::MMUTLB, "TLB冲刷", "TLB冲刷"),
+    NPC_COUNTER(fpu_active_cycle, PerfDicArchCounterFpuActive, &Bit<&PerfSignals::fpu_active>, PrintGroup::FPU, "忙碌", "FPU忙碌周期"),
     NPC_COUNTER(fence_op, PerfDicArchCounterFenceOp, &Bit<&PerfSignals::fence_op>, PrintGroup::InstructionMix, "fence", "fence指令"),
     NPC_COUNTER(rvc_inst, PerfDicArchCounterRvcInst, &Bit<&PerfSignals::rvc_inst>, PrintGroup::InstructionMix, "RVC", "RVC指令"),
     NPC_COUNTER(system_op, PerfDicArchCounterSystemOp, &Bit<&PerfSignals::system_op>, PrintGroup::InstructionMix, "system", "system指令"),
@@ -492,33 +492,33 @@ export inline constexpr CounterDescriptor CounterDescriptors[]{
     NPC_COUNTER(interrupt_taken, PerfDicArchCounterInterruptTaken, &Bit<&PerfSignals::interrupt_taken>, PrintGroup::Interrupt, "  实际进入中断", "进入中断"),
     NPC_COUNTER(wbuf_full, PerfDicArchCounterWbufFull, &Bit<&PerfSignals::wbuf_full>, PrintGroup::WriteBuffer, "无空位", "写缓冲无空位"),
     NPC_COUNTER(wbuf_drain, PerfDicArchCounterWbufDrain, &Bit<&PerfSignals::wbuf_drain>, PrintGroup::WriteBuffer, "排空", "写缓冲排空"),
-    NPC_COUNTER(csr_read, PerfDicArchCounterCsrRead, &Bit<&PerfSignals::csr_read>, PrintGroup::CsrMdu, "CSR", "CSR读"),
-    NPC_COUNTER(csr_write, PerfDicArchCounterCsrWrite, &Bit<&PerfSignals::csr_write>, PrintGroup::CsrMdu, "CSR写", "CSR写"),
-    NPC_COUNTER(mul_active_cycle, PerfDicArchCounterMulActive, &Bit<&PerfSignals::mul_active>, PrintGroup::CsrMdu, "MDU 活跃周期", "乘法活跃周期"),
-    NPC_COUNTER(div_active_cycle, PerfDicArchCounterDivActive, &Bit<&PerfSignals::div_active>, PrintGroup::CsrMdu, "除法活跃周期", "除法活跃周期"),
-    NPC_COUNTER(ptw_walk, PerfDicArchCounterPtwWalk, &Bit<&PerfSignals::ptw_walk>, PrintGroup::MmuTlb, "PTW walk", "PTW walk"),
-    NPC_COUNTER(ptw_walk_cycle, PerfDicArchCounterPtwWalkCycle, &Bit<&PerfSignals::ptw_walk_cycle>, PrintGroup::MmuTlb, "PTW活跃周期", "PTW活跃周期"),
-    NPC_COUNTER(page_fault, PerfDicArchCounterPageFault, &Bit<&PerfSignals::page_fault>, PrintGroup::MmuTlb, "page fault", "page fault"),
+    NPC_COUNTER(csr_read, PerfDicArchCounterCsrRead, &Bit<&PerfSignals::csr_read>, PrintGroup::CSRMDU, "CSR", "CSR读"),
+    NPC_COUNTER(csr_write, PerfDicArchCounterCsrWrite, &Bit<&PerfSignals::csr_write>, PrintGroup::CSRMDU, "CSR写", "CSR写"),
+    NPC_COUNTER(mul_active_cycle, PerfDicArchCounterMulActive, &Bit<&PerfSignals::mul_active>, PrintGroup::CSRMDU, "MDU 活跃周期", "乘法活跃周期"),
+    NPC_COUNTER(div_active_cycle, PerfDicArchCounterDivActive, &Bit<&PerfSignals::div_active>, PrintGroup::CSRMDU, "除法活跃周期", "除法活跃周期"),
+    NPC_COUNTER(ptw_walk, PerfDicArchCounterPtwWalk, &Bit<&PerfSignals::ptw_walk>, PrintGroup::MMUTLB, "PTW walk", "PTW walk"),
+    NPC_COUNTER(ptw_walk_cycle, PerfDicArchCounterPtwWalkCycle, &Bit<&PerfSignals::ptw_walk_cycle>, PrintGroup::MMUTLB, "PTW活跃周期", "PTW活跃周期"),
+    NPC_COUNTER(page_fault, PerfDicArchCounterPageFault, &Bit<&PerfSignals::page_fault>, PrintGroup::MMUTLB, "page fault", "page fault"),
     NPC_COUNTER(ras_miss, PerfDicArchCounterRasMiss, &Bit<&PerfSignals::ras_miss>, PrintGroup::BranchPrediction, "  RAS缺失", "RAS缺失"),
     NPC_COUNTER(redirect_branch, PerfDicArchCounterRedirectBranch, &Bit<&PerfSignals::redirect_branch>, PrintGroup::BranchPrediction, "重定向branch", "重定向branch"),
     NPC_COUNTER(redirect_fence_i, PerfDicArchCounterRedirectFenceI, &Bit<&PerfSignals::redirect_fence_i>, PrintGroup::BranchPrediction, "重定向fence.i", "重定向fence.i"),
     NPC_COUNTER(redirect_trap, PerfDicArchCounterRedirectTrap, &Bit<&PerfSignals::redirect_trap>, PrintGroup::BranchPrediction, "重定向trap", "重定向trap"),
     NPC_COUNTER(redirect_mret, PerfDicArchCounterRedirectMret, &Bit<&PerfSignals::redirect_mret>, PrintGroup::BranchPrediction, "重定向mret", "重定向mret"),
-    NPC_COUNTER(fpu_stall_cycle, PerfDicArchCounterFpuStall, &Bit<&PerfSignals::fpu_stall>, PrintGroup::Fpu, "等待周期", "FPU等待周期"),
+    NPC_COUNTER(fpu_stall_cycle, PerfDicArchCounterFpuStall, &Bit<&PerfSignals::fpu_stall>, PrintGroup::FPU, "等待周期", "FPU等待周期"),
     NPC_COUNTER(illegal_inst, PerfDicArchCounterIllegalInst, &Bit<&PerfSignals::illegal_inst>, PrintGroup::InstructionMix, "  非法指令", "非法指令"),
-    NPC_COUNTER(axi_stall_cycle, PerfDicArchCounterAxiStall, &Bit<&PerfSignals::axi_stall>, PrintGroup::Axi, "stall", "AXI_stall"),
-    NPC_COUNTER(axi_error, PerfDicArchCounterAxiError, &Bit<&PerfSignals::axi_error>, PrintGroup::Axi, "error", "AXI_error"),
-    NPC_COUNTER(fpu_divsqrt, PerfDicArchCounterFpuDivsqrt, &Bit<&PerfSignals::fpu_divsqrt>, PrintGroup::Fpu, "DIV/SQRT", "FPU_DIVSQRT"),
-    NPC_COUNTER(fpu_fma, PerfDicArchCounterFpuFma, &Bit<&PerfSignals::fpu_fma>, PrintGroup::Fpu, "FMA", "FPU_FMA"),
-    NPC_COUNTER(fpu_exception, PerfDicArchCounterFpuException, &Bit<&PerfSignals::fpu_exception>, PrintGroup::Fpu, "fflags异常", "FPU异常"),
-    NPC_COUNTER(csr_illegal, PerfDicArchCounterCsrIllegal, &Bit<&PerfSignals::csr_illegal>, PrintGroup::CsrMdu, "CSR 非法", "CSR非法"),
+    NPC_COUNTER(axi_stall_cycle, PerfDicArchCounterAxiStall, &Bit<&PerfSignals::axi_stall>, PrintGroup::AXI, "stall", "AXI_stall"),
+    NPC_COUNTER(axi_error, PerfDicArchCounterAxiError, &Bit<&PerfSignals::axi_error>, PrintGroup::AXI, "error", "AXI_error"),
+    NPC_COUNTER(fpu_divsqrt, PerfDicArchCounterFpuDivsqrt, &Bit<&PerfSignals::fpu_divsqrt>, PrintGroup::FPU, "DIV/SQRT", "FPU_DIVSQRT"),
+    NPC_COUNTER(fpu_fma, PerfDicArchCounterFpuFma, &Bit<&PerfSignals::fpu_fma>, PrintGroup::FPU, "FMA", "FPU_FMA"),
+    NPC_COUNTER(fpu_exception, PerfDicArchCounterFpuException, &Bit<&PerfSignals::fpu_exception>, PrintGroup::FPU, "fflags异常", "FPU异常"),
+    NPC_COUNTER(csr_illegal, PerfDicArchCounterCsrIllegal, &Bit<&PerfSignals::csr_illegal>, PrintGroup::CSRMDU, "CSR 非法", "CSR非法"),
     NPC_COUNTER(plic_claim, PerfDicArchCounterPlicClaim, &Bit<&PerfSignals::plic_claim>, PrintGroup::Interrupt, "PLIC claim", "PLIC_claim"),
     NPC_COUNTER(plic_complete, PerfDicArchCounterPlicComplete, &Bit<&PerfSignals::plic_complete>, PrintGroup::Interrupt, "PLIC_complete", "PLIC_complete"),
     NPC_COUNTER(flush_cycle, PerfDicArchCounterFlushCycle, &Bit<&PerfSignals::flush_cycle>, PrintGroup::InstructionMix, "  流水线冲刷周期", "冲刷周期"),
     NPC_COUNTER(uncached_access, PerfDicArchCounterUncachedAccess, &Bit<&PerfSignals::uncached_access>, PrintGroup::CacheDetail, "  非缓存/MMIO完成访问", "非缓存访问"),
     NPC_COUNTER(wbuf_occupancy_cycle, PerfDicArchCounterWbufOccupancy, &Count<&PerfSignals::wbuf_count>, PrintGroup::WriteBuffer, "  平均占用", "写缓冲占用周期和"),
-    NPC_COUNTER(tlb_superpage_hit, PerfDicArchCounterTlbSuperpageHit, &Bit<&PerfSignals::tlb_superpage_hit>, PrintGroup::MmuTlb, "超级页", "TLB超级页命中"),
-    NPC_COUNTER(tlb_asid_hit, PerfDicArchCounterTlbAsidHit, &Bit<&PerfSignals::tlb_asid_hit>, PrintGroup::MmuTlb, "ASID命中", "TLB_ASID命中"),
+    NPC_COUNTER(tlb_superpage_hit, PerfDicArchCounterTlbSuperpageHit, &Bit<&PerfSignals::tlb_superpage_hit>, PrintGroup::MMUTLB, "超级页", "TLB超级页命中"),
+    NPC_COUNTER(tlb_asid_hit, PerfDicArchCounterTlbAsidHit, &Bit<&PerfSignals::tlb_asid_hit>, PrintGroup::MMUTLB, "ASID命中", "TLB_ASID命中"),
     NPC_COUNTER(icache_line_fill, PerfDicArchCounterIcacheLineFill, &Bit<&PerfSignals::icache_line_fill>, PrintGroup::CacheDetail, "ICache行填充", "ICache行填充"),
     NPC_COUNTER(dcache_line_fill, PerfDicArchCounterDcacheLineFill, &Bit<&PerfSignals::dcache_line_fill>, PrintGroup::CacheDetail, "DCache行填充", "DCache行填充"),
     NPC_COUNTER(dcache_writeback, PerfDicArchCounterDcacheWriteback, &Bit<&PerfSignals::dcache_writeback>, PrintGroup::CacheDetail, "  DCache写直达/store行更新", "DCache写直达更新"),
@@ -530,8 +530,8 @@ export inline constexpr CounterDescriptor CounterDescriptors[]{
     NPC_COUNTER(issue_occupancy_cycle, PerfDicArchCounterIssueOccupancy, &Bit<&PerfSignals::issue_occupancy>, PrintGroup::QueueBubble, "  EXU输入槽占用率", "发射槽占用周期"),
     NPC_COUNTER(retire_occupancy_cycle, PerfDicArchCounterRetireOccupancy, &Bit<&PerfSignals::retire_occupancy>, PrintGroup::QueueBubble, "  EXU输出/退休槽占用率", "退休槽占用周期"),
     NPC_COUNTER(bubble_cycle, PerfDicArchCounterBubbleCycle, &Bit<&PerfSignals::bubble_cycle>, PrintGroup::QueueBubble, "  EXU输入气泡占比", "EXU气泡周期"),
-    NPC_COUNTER(div_iterations, PerfDicArchCounterDivIterations, &DivIterations, PrintGroup::CsrMdu, "除法实际迭代位数", "除法实际迭代位数"),
-    NPC_COUNTER(div_early_out, PerfDicArchCounterDivEarlyOut, &DivEarlyOut, PrintGroup::CsrMdu, "除法提前结束", "除法提前结束"),
+    NPC_COUNTER(div_iterations, PerfDicArchCounterDivIterations, &DivIterations, PrintGroup::CSRMDU, "除法实际迭代位数", "除法实际迭代位数"),
+    NPC_COUNTER(div_early_out, PerfDicArchCounterDivEarlyOut, &DivEarlyOut, PrintGroup::CSRMDU, "除法提前结束", "除法提前结束"),
 };
 
 #undef NPC_INTERNAL_COUNTER
@@ -548,7 +548,7 @@ export constexpr std::size_t CounterDescriptorIndex(
 {
     for (std::size_t index{0}; index < CounterDescriptorCount; ++index)
     {
-        if (CounterDescriptors[index].field == field)
+        if (CounterDescriptors[index].Field == field)
             return index;
     }
     return CounterDescriptorCount;
@@ -578,7 +578,7 @@ export constexpr std::string_view CounterShareLabel(
         return "CSR指令占比";
     if (field == &DicArchCounterStats::branch_operation)
         return "分支/跳转指令占比";
-    return CounterDescriptorFor(field).print_label;
+    return CounterDescriptorFor(field).PrintLabel;
 }
 
 export struct DicArchCounterStatisticsReport

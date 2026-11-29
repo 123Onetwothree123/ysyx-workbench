@@ -9,15 +9,10 @@ import _root_.ysyx_26030103.config.ysyx_26030103_MMUProfile
 
 /** CSR 地址/权限/实现的唯一表。
   *
-  * 以前同一组 CSR 地址在三个地方各写一遍：
-  *   - `ysyx_26030103_CSR` 的 `CSRxxx` 常量；
-  *   - `ysyx_26030103_CSR` 的 `CSRMap/addCSR`；
-  *   - `ysyx_26030103_MMUProfile.ImplementedCSRAddresses`。
-  *
-  * 现在 RTL 只从这里取地址集合：IDU 用 `CSRAddressDecoder` 的
-  * valid/privilege 判断译码合法性，CSR 用同一张表建立读数据/写掩码
-  * 多路选择。`MMUProfile.csrSupported` 仍然作为配置输入决定某个地址
-  * 是否实现，但不再单独维护一份“RTL 实现集合”。
+  * RTL 只从这里取地址集合：IDU 用 `CSRAddressDecoder` 的 valid/privilege
+  * 判断译码合法性，CSR 用同一张表建立读数据/写掩码多路选择。
+  * `MMUProfile.csrSupported` 作为配置输入决定某个地址是否实现，不再单独
+  * 维护一份“RTL 实现集合”。
   *
   * 这里只放 elaboration 期常量，不生成硬件；`CSRAddressDecoder` 才是
   * 两边共享的组合译码实现。
@@ -83,17 +78,17 @@ object ysyx_26030103_CSRAddressMap {
     val Mhartid   = 0xf14
 
     // PMP
-    val PmpCfgBase  = 0x3a0
-    val PmpAddrBase = 0x3b0
-    val PmpEntries  = 16
+    val PMPConfigBase  = 0x3a0
+    val PMPAddressBase = 0x3b0
+    val PMPEntries     = 16
 
     // 触发寄存器：当前全部硬连 0，保留地址空间。
     val TriggerBase  = 0x7a0
     val TriggerCount = 16
 
-    def pmpCfg(xlen: Int, index: Int): Int =
-      if (xlen == 64) PmpCfgBase + index * 2 else PmpCfgBase + index
-    def pmpAddr(index: Int): Int = PmpAddrBase + index
+    def PMPConfig(XLEN: Int, index: Int): Int =
+      if (XLEN == 64) PMPConfigBase + index * 2 else PMPConfigBase + index
+    def PMPAddress(index: Int): Int = PMPAddressBase + index
     def trigger(index: Int): Int = TriggerBase + index
   }
 
@@ -140,174 +135,173 @@ object ysyx_26030103_CSRAddressMap {
   case object McountinhibitRead extends ReadSource
   case object PmuRead           extends ReadSource
   case object IdentityRead      extends ReadSource
-  case object PmpCfgRead        extends ReadSource
-  case object PmpAddrRead       extends ReadSource
+  case object PMPConfigRead     extends ReadSource
+  case object PMPAddressRead    extends ReadSource
   case object ZeroRead          extends ReadSource
 
   /** 表项：地址 -> 读数据来源 / 写掩码 / 最低特权级 / 实现条件。
     *
-    * `writeMask` 只表达 CSR 写合并掩码（CSRRW/CSRRS/CSRRC 的
+    * `WriteMask` 只表达 CSR 写合并掩码（CSRRW/CSRRS/CSRRC 的
     * read-modify-write），字段合法化仍由 mstatus/mtvec/mepc 寄存器模块
-    * 完成，CSR 不再重复 Legalize/Align。
+    * 完成。
     */
   final case class Entry(
-    address:     Int,
-    read:        ReadSource,
-    writeMask:   BigInt,
-    index:       Int = 0,
-    userCounter: Boolean = false,
-    fpcsr: Boolean = false) {
-    val privilege:       Int     = (address >> 8) & 0x3
-    val readOnly:        Boolean = ((address >> 10) & 0x3) == 0x3
-    val privilegeExempt: Boolean = userCounter || fpcsr
+    Address:     Int,
+    ReadSource:  ReadSource,
+    WriteMask:   BigInt,
+    Index:       Int = 0,
+    UserCounter: Boolean = false,
+    Fcsr:        Boolean = false) {
+    val Privilege:       Int     = (Address >> 8) & 0x3
+    val ReadOnly:        Boolean = ((Address >> 10) & 0x3) == 0x3
+    val PrivilegeExempt: Boolean = UserCounter || Fcsr
   }
 
-  private def fullMask(xlen: Int): BigInt =
-    if (xlen == 64) (BigInt(1) << 64) - 1 else BigInt(0xffffffffL)
+  private def FullMask(XLEN: Int): BigInt =
+    if (XLEN == 64) (BigInt(1) << 64) - 1 else BigInt(0xffffffffL)
 
   /** mstatus 的写合并掩码：profile 配置 + F 扩展补上的 FS 位。
     *
     * CSR 在 sstatus 写入路径也需要同一份掩码，放在这里避免两处推导。
     */
-  def mstatusWriteMask(
+  def MstatusWriteMask(
       profile: ysyx_26030103_MMUProfile,
-      useF: Boolean
+      UseF: Boolean
   ): BigInt =
     (BigInt(profile.CSRMstatusWriteMask) & 0xffffffffL) |
-      (if (useF) ysyx_26030103_mstatus.FsMask else BigInt(0))
+      (if (UseF) ysyx_26030103_mstatus.FsMask else BigInt(0))
 
   /** 构造当前配置的 CSR 表。
     *
     * 固定 CSR 由 `profile.csrSupported` 裁剪；FPCSR/用户计数器/PMU
-    * 与配置的 CSR_ENABLED 解耦，和原有实现集合保持一致。表项去重后
-    * 按地址排序，便于测试和调试。
+    * 与配置的 CSR_ENABLED 解耦。表项去重后按地址排序，便于测试和调试。
     */
   def entries(
     profile:      ysyx_26030103_MMUProfile,
-    xlen:         Int,
-    useF:         Boolean,
-    pmuZihpm:     Boolean,
-    pmuSscofpmf:  Boolean,
-    counterCount: Int
+    XLEN:         Int,
+    UseF:         Boolean,
+    PMUZihpm:     Boolean,
+    PMUSscofpmf:  Boolean,
+    CounterCount: Int
   ): Seq[Entry] = {
-    require(xlen == 32 || xlen == 64, s"CSRAddressMap XLEN=$xlen 非法")
-    val mask = fullMask(xlen)
-    val csrOn: Int => Boolean = profile.csrSupported
+    require(XLEN == 32 || XLEN == 64, s"CSRAddressMap XLEN=$XLEN 非法")
+    val mask = FullMask(XLEN)
+    val CSRSupported: Int => Boolean = profile.csrSupported
     val out  = mutable.ArrayBuffer[Entry]()
     val seen = mutable.HashSet[Int]()
 
     def add(
       address:     Int,
-      read:        ReadSource,
-      enabled:     Boolean = true,
-      index:       Int = 0,
-      writeMask:   BigInt = mask,
-      userCounter: Boolean = false,
-      fpcsr:       Boolean = false
+      ReadSource:  ReadSource,
+      Enabled:     Boolean = true,
+      Index:       Int = 0,
+      WriteMask:   BigInt = mask,
+      UserCounter: Boolean = false,
+      Fcsr:        Boolean = false
     ): Unit = {
-      if (enabled && seen.add(address)) {
-        out += Entry(address, read, writeMask & mask, index, userCounter, fpcsr)
+      if (Enabled && seen.add(address)) {
+        out += Entry(address, ReadSource, WriteMask & mask, Index, UserCounter, Fcsr)
       }
     }
 
     // mstatus 的 FS 位由 F 扩展补进读写掩码；写掩码同时用于 CSR 的
     // CSRRW/CSRRS/CSRRC 合并，字段合法化在 mstatus 模块内完成。
-    val mstatusMask   = mstatusWriteMask(profile, useF)
-    val satpWriteMask = BigInt(profile.CSRSatpWriteMask) & mask
+    val MstatusMask   = MstatusWriteMask(profile, UseF)
+    val SatpWriteMask = BigInt(profile.CSRSatpWriteMask) & mask
 
     // 浮点状态 CSR：只要 RISCV_F=y 就实现，和 CSREnabled 解耦。
-    add(Address.Fflags, FflagsRead, enabled = useF, fpcsr = true)
-    add(Address.Frm, FrmRead, enabled = useF, fpcsr = true)
-    add(Address.Fcsr, FcsrRead, enabled = useF, fpcsr = true)
+    add(Address.Fflags, FflagsRead, Enabled = UseF, Fcsr = true)
+    add(Address.Frm, FrmRead, Enabled = UseF, Fcsr = true)
+    add(Address.Fcsr, FcsrRead, Enabled = UseF, Fcsr = true)
 
-    add(Address.Sstatus, SstatusRead, csrOn(Address.Sstatus))
-    add(Address.Sie, SieRead, csrOn(Address.Sie))
-    add(Address.Stvec, StvecRead, csrOn(Address.Stvec))
-    add(Address.Scounteren, ScounterenRead, csrOn(Address.Scounteren))
-    add(Address.Senvcfg, ZeroRead, csrOn(Address.Senvcfg))
-    add(Address.Sscratch, SscratchRead, csrOn(Address.Sscratch))
-    add(Address.Sepc, SepcRead, csrOn(Address.Sepc))
-    add(Address.Scause, ScauseRead, csrOn(Address.Scause))
-    add(Address.Stval, StvalRead, csrOn(Address.Stval))
-    add(Address.Sip, SipRead, csrOn(Address.Sip))
-    add(Address.Satp, SatpRead, csrOn(Address.Satp), writeMask = satpWriteMask)
+    add(Address.Sstatus, SstatusRead, CSRSupported(Address.Sstatus))
+    add(Address.Sie, SieRead, CSRSupported(Address.Sie))
+    add(Address.Stvec, StvecRead, CSRSupported(Address.Stvec))
+    add(Address.Scounteren, ScounterenRead, CSRSupported(Address.Scounteren))
+    add(Address.Senvcfg, ZeroRead, CSRSupported(Address.Senvcfg))
+    add(Address.Sscratch, SscratchRead, CSRSupported(Address.Sscratch))
+    add(Address.Sepc, SepcRead, CSRSupported(Address.Sepc))
+    add(Address.Scause, ScauseRead, CSRSupported(Address.Scause))
+    add(Address.Stval, StvalRead, CSRSupported(Address.Stval))
+    add(Address.Sip, SipRead, CSRSupported(Address.Sip))
+    add(Address.Satp, SatpRead, CSRSupported(Address.Satp), WriteMask = SatpWriteMask)
 
-    add(Address.Mstatus, MstatusRead, csrOn(Address.Mstatus), writeMask = mstatusMask)
-    add(Address.Misa, MisaRead, csrOn(Address.Misa))
-    add(Address.Medeleg, MedelegRead, csrOn(Address.Medeleg))
-    add(Address.Mideleg, MidelegRead, csrOn(Address.Mideleg))
-    add(Address.Mie, MieRead, csrOn(Address.Mie))
-    add(Address.Mtvec, MtvecRead, csrOn(Address.Mtvec))
-    add(Address.Mcounteren, McounterenRead, csrOn(Address.Mcounteren))
-    add(Address.Menvcfg, ZeroRead, csrOn(Address.Menvcfg))
-    add(Address.Mstatush, ZeroRead, xlen == 32 && csrOn(Address.Mstatush))
-    add(Address.Menvcfgh, ZeroRead, csrOn(Address.Menvcfgh))
-    add(Address.Mcountinhibit, McountinhibitRead, csrOn(Address.Mcountinhibit))
-    add(Address.Mscratch, MscratchRead, csrOn(Address.Mscratch))
-    add(Address.Mepc, MepcRead, csrOn(Address.Mepc))
-    add(Address.Mcause, McauseRead, csrOn(Address.Mcause))
-    add(Address.Mtval, MtvalRead, csrOn(Address.Mtval))
-    add(Address.Mip, MipRead, csrOn(Address.Mip))
+    add(Address.Mstatus, MstatusRead, CSRSupported(Address.Mstatus), WriteMask = MstatusMask)
+    add(Address.Misa, MisaRead, CSRSupported(Address.Misa))
+    add(Address.Medeleg, MedelegRead, CSRSupported(Address.Medeleg))
+    add(Address.Mideleg, MidelegRead, CSRSupported(Address.Mideleg))
+    add(Address.Mie, MieRead, CSRSupported(Address.Mie))
+    add(Address.Mtvec, MtvecRead, CSRSupported(Address.Mtvec))
+    add(Address.Mcounteren, McounterenRead, CSRSupported(Address.Mcounteren))
+    add(Address.Menvcfg, ZeroRead, CSRSupported(Address.Menvcfg))
+    add(Address.Mstatush, ZeroRead, XLEN == 32 && CSRSupported(Address.Mstatush))
+    add(Address.Menvcfgh, ZeroRead, CSRSupported(Address.Menvcfgh))
+    add(Address.Mcountinhibit, McountinhibitRead, CSRSupported(Address.Mcountinhibit))
+    add(Address.Mscratch, MscratchRead, CSRSupported(Address.Mscratch))
+    add(Address.Mepc, MepcRead, CSRSupported(Address.Mepc))
+    add(Address.Mcause, McauseRead, CSRSupported(Address.Mcause))
+    add(Address.Mtval, MtvalRead, CSRSupported(Address.Mtval))
+    add(Address.Mip, MipRead, CSRSupported(Address.Mip))
 
-    add(Address.Mcycle, McycleRead, csrOn(Address.Mcycle))
-    add(Address.Minstret, MinstretRead, csrOn(Address.Minstret))
-    add(Address.Mcycleh, McyclehRead, csrOn(Address.Mcycleh))
-    add(Address.Minstreth, MinstrethRead, csrOn(Address.Minstreth))
+    add(Address.Mcycle, McycleRead, CSRSupported(Address.Mcycle))
+    add(Address.Minstret, MinstretRead, CSRSupported(Address.Minstret))
+    add(Address.Mcycleh, McyclehRead, CSRSupported(Address.Mcycleh))
+    add(Address.Minstreth, MinstrethRead, CSRSupported(Address.Minstreth))
 
     // 用户计数器是 U 级地址，但 M 模式始终可访问；HAS_U=n 时仍由
     // CSR 模块实现，IDU 的 privilege 检查会拒绝 U 模式访问。
-    add(Address.Cycle, McycleRead, userCounter = true)
-    add(Address.Time, TimeRead, userCounter = true)
-    add(Address.Instret, MinstretRead, userCounter = true)
-    if (xlen == 32) {
-      add(Address.Cycleh, McyclehRead, userCounter = true)
-      add(Address.Timeh, TimehRead, userCounter = true)
-      add(Address.Instreth, MinstrethRead, userCounter = true)
+    add(Address.Cycle, McycleRead, UserCounter = true)
+    add(Address.Time, TimeRead, UserCounter = true)
+    add(Address.Instret, MinstretRead, UserCounter = true)
+    if (XLEN == 32) {
+      add(Address.Cycleh, McyclehRead, UserCounter = true)
+      add(Address.Timeh, TimehRead, UserCounter = true)
+      add(Address.Instreth, MinstrethRead, UserCounter = true)
     }
 
-    if (pmuZihpm) {
-      for (index <- 0 until counterCount) {
-        add(ysyx_26030103_PMUCSR.CounterBase + index, PmuRead, index = index)
-        add(ysyx_26030103_PMUCSR.EventBase + index, PmuRead, index = index)
-        add(ysyx_26030103_PMUCSR.UserCounterBase + index, PmuRead, index = index, userCounter = true)
-        if (xlen == 32) {
-          add(ysyx_26030103_PMUCSR.CounterHighBase + index, PmuRead, index = index)
-          add(ysyx_26030103_PMUCSR.UserCounterHighBase + index, PmuRead, index = index, userCounter = true)
+    if (PMUZihpm) {
+      for (index <- 0 until CounterCount) {
+        add(ysyx_26030103_PMUCSR.CounterBase + index, PmuRead, Index = index)
+        add(ysyx_26030103_PMUCSR.EventBase + index, PmuRead, Index = index)
+        add(ysyx_26030103_PMUCSR.UserCounterBase + index, PmuRead, Index = index, UserCounter = true)
+        if (XLEN == 32) {
+          add(ysyx_26030103_PMUCSR.CounterHighBase + index, PmuRead, Index = index)
+          add(ysyx_26030103_PMUCSR.UserCounterHighBase + index, PmuRead, Index = index, UserCounter = true)
         }
       }
-      if (pmuSscofpmf) {
+      if (PMUSscofpmf) {
         add(ysyx_26030103_PMUCSR.CountOvf, PmuRead)
       }
     }
 
-    add(Address.Mvendorid, IdentityRead, csrOn(Address.Mvendorid))
-    add(Address.Marchid, IdentityRead, csrOn(Address.Marchid))
-    add(Address.Mimpid, IdentityRead, csrOn(Address.Mimpid))
-    add(Address.Mhartid, IdentityRead, csrOn(Address.Mhartid))
+    add(Address.Mvendorid, IdentityRead, CSRSupported(Address.Mvendorid))
+    add(Address.Marchid, IdentityRead, CSRSupported(Address.Marchid))
+    add(Address.Mimpid, IdentityRead, CSRSupported(Address.Mimpid))
+    add(Address.Mhartid, IdentityRead, CSRSupported(Address.Mhartid))
 
-    val pmpConfigIndices = if (xlen == 64) Seq(0, 1) else (0 until 4)
-    for (index <- pmpConfigIndices) {
-      val address = Address.pmpCfg(xlen, index)
-      add(address, PmpCfgRead, csrOn(address), index = index)
+    val PMPConfigIndices = if (XLEN == 64) Seq(0, 1) else (0 until 4)
+    for (index <- PMPConfigIndices) {
+      val address = Address.PMPConfig(XLEN, index)
+      add(address, PMPConfigRead, CSRSupported(address), Index = index)
     }
-    for (index <- 0 until Address.PmpEntries) {
-      val address = Address.pmpAddr(index)
-      add(address, PmpAddrRead, csrOn(address), index = index)
+    for (index <- 0 until Address.PMPEntries) {
+      val address = Address.PMPAddress(index)
+      add(address, PMPAddressRead, CSRSupported(address), Index = index)
     }
 
     // 触发寄存器当前没有实现字段，读 0、写忽略；地址始终保留。
     for (index <- 0 until Address.TriggerCount) {
-      add(Address.trigger(index), ZeroRead, index = index)
+      add(Address.trigger(index), ZeroRead, Index = index)
     }
 
-    // 配置里额外声明、但没有专门读口的地址保持原有行为：IDU 认为
-    // 已实现，CSR 读回 0、写不落地。这样该表与 CSR_ENABLED 不会
-    // 产生“译码合法但 CSR 无读口”的静默分叉。
-    for (address <- profile.CSREnabled.toSeq.sorted if csrOn(address)) {
+    // 配置里额外声明、但没有专门读口的地址：IDU 认为已实现，
+    // CSR 读回 0、写不落地。这样该表与 CSR_ENABLED 不会产生
+    // “译码合法但 CSR 无读口”的静默分叉。
+    for (address <- profile.CSREnabled.toSeq.sorted if CSRSupported(address)) {
       add(address, ZeroRead)
     }
 
-    out.sortBy(_.address).toSeq
+    out.sortBy(_.Address).toSeq
   }
 }
 
@@ -343,38 +337,38 @@ class ysyx_26030103_CSRAddressDecoder(
   })
 
   private val address     = io.address
-  private val defaultMask =
+  private val DefaultMask =
     (if (XLEN == 64) (BigInt(1) << 64) - 1 else BigInt(0xffffffffL))
       .U(XLEN.W)
 
-  io.valid           := ysyx_26030103_AnyOf(entries.map(entry => address === entry.address.U(12.W)))
+  io.valid           := ysyx_26030103_AnyOf(entries.map(entry => address === entry.Address.U(12.W)))
   // RISC-V 的 CSR 最低特权级/只读属性直接由地址位 [9:8]/[11:10] 编码，
   // 表项字段只是同一编码的元数据；译码器直接取地址位，避免为上百个
   // 表项生成常量 mux。
   io.privilege       := address(9, 8)
   io.privilegeExempt := ysyx_26030103_AnyOf(
     entries
-      .filter(_.privilegeExempt)
-      .map(entry => address === entry.address.U(12.W))
+      .filter(_.PrivilegeExempt)
+      .map(entry => address === entry.Address.U(12.W))
   )
   io.userCounter     := ysyx_26030103_AnyOf(
     entries
-      .filter(_.userCounter)
-      .map(entry => address === entry.address.U(12.W))
+      .filter(_.UserCounter)
+      .map(entry => address === entry.Address.U(12.W))
   )
   io.fpcsr           := ysyx_26030103_AnyOf(
     entries
-      .filter(_.fpcsr)
-      .map(entry => address === entry.address.U(12.W))
+      .filter(_.Fcsr)
+      .map(entry => address === entry.Address.U(12.W))
   )
   io.readOnly        := address(11, 10) === "b11".U(2.W)
   // 绝大多数 CSR 的写合并掩码是整字；只为 mstatus/satp 这类受限掩码
   // 生成选择逻辑，避免把上百个相同常量塞进 mux。
-  private val fullMaskValue =
+  private val FullMaskValue =
     if (XLEN == 64) (BigInt(1) << 64) - 1 else BigInt(0xffffffffL)
-  io.writeMask := MuxLookup(address, defaultMask)(
+  io.writeMask := MuxLookup(address, DefaultMask)(
     entries
-      .filter(_.writeMask != fullMaskValue)
-      .map(entry => entry.address.U(12.W) -> entry.writeMask.U(XLEN.W))
+      .filter(_.WriteMask != FullMaskValue)
+      .map(entry => entry.Address.U(12.W) -> entry.WriteMask.U(XLEN.W))
   )
 }

@@ -1,7 +1,7 @@
 export module npc.sdb.command.WatchpointPool;
 import std;
 import npc.Output;
-import npc.config;
+import npc.NPCConfig;
 import npc.sdb.command.Watchpoint;
 import npc.sdb.EvaluationContext;
 import npc.expressions.expressions;

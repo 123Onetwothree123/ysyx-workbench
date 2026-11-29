@@ -1,4 +1,9 @@
+module;
+#include <charconv>
+#include <system_error>
+
 module npc.sdb.RegisterName;
+import npc.ABIRegisterNames;
 std::string_view StripRegisterPrefix(std::string_view name)
 {
     if (!name.empty() && name.front() == '$')
@@ -35,19 +40,7 @@ std::optional<std::uint32_t> RegisterNameToIndex(std::string_view name)
         }
         return std::nullopt;
     }
-    static constexpr std::array<std::string_view, 32> ABIName{
-        "zero", "ra", "sp", "gp", "tp", "t0", "t1", "t2",
-        "s0",   "s1", "a0", "a1", "a2", "a3", "a4", "a5",
-        "a6",   "a7", "s2", "s3", "s4", "s5", "s6", "s7",
-        "s8",   "s9", "s10", "s11", "t3", "t4", "t5", "t6",
-    };
-    if (const auto It{std::ranges::find(ABIName, name)}; It != ABIName.end())
-    {
-        return static_cast<std::uint32_t>(It - ABIName.begin());
-    }
-    if (name == "fp")
-    {
-        return 8;
-    }
-    return std::nullopt;
+    // 唯一 ABI 名称表（模块 npc.ABIRegisterNames）同时接受规范名和
+    // s0/fp 这类别名；输出显示只使用规范名。
+    return npc::ABI::IndexFromAbiName(name);
 }

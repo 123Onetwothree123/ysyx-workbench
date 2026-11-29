@@ -12,12 +12,13 @@ add_executable(kconfig_contract main.cpp config.cpp validation.cpp effective.cpp
     self_test.cpp)
 target_sources(kconfig_contract PRIVATE
     FILE_SET CXX_MODULES
-    BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}
-    FILES npc.kconfig_contract.ixx
+    BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../common
+    FILES npc.kconfig_contract.ixx ${CMAKE_CURRENT_SOURCE_DIR}/../common/MMUGeometry.ixx
 )
 npc_add_std_module(kconfig_contract)
 target_include_directories(kconfig_contract PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../params/generated
+    ${CMAKE_CURRENT_SOURCE_DIR}/../common
 )
 target_compile_options(kconfig_contract PRIVATE -Wall -Wextra)
 set_target_properties(kconfig_contract PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})

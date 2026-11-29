@@ -1,6 +1,6 @@
 export module npc.trace.iringbuf;
 import std;
-import npc.config;
+import npc.NPCConfig;
 import npc.Output;
 import npc.trace.RecordInstruction;
 

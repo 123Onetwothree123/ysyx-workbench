@@ -10,7 +10,7 @@ void print_usage(std::ostream& out, const char* program) {
       << "  " << program << " --help\n\n"
       << "选项:\n"
       << "  --config PATH          校验一个 .config/defconfig\n"
-      << "  --typed-json PATH      同时校验 npc_config_gen 生成的 typed JSON：\n"
+      << "  --typed-json PATH      同时校验 NPCConfigGenerator 生成的 typed JSON：\n"
       << "                         从顶层 flat 读取生效值，先跑完整契约，再\n"
       << "                         逐项比较 .config 请求值（需配合 --config）\n"
       << "  --set CONFIG_X=VALUE   把命令行覆盖视为请求值（可重复，供构建链转发）\n"

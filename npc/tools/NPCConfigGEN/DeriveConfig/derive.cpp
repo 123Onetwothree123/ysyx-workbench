@@ -1,5 +1,5 @@
 module;
-#include "npc_config_defaults.h"
+#include "NPCConfigDefaults.h"
 module npc.configgen;
 import std;
 namespace npc::configgen {
@@ -136,8 +136,8 @@ void deriveEffectiveConfig(std::map<std::string, std::string> &values)
 
     for (const auto &[key, fallback] :
          std::initializer_list<std::pair<const char *, long long>>{
-             {"PLIC_BASE", defaults::PlicBase()},
-             {"PLIC_SIZE", defaults::PlicSize()}}) {
+             {"PLIC_BASE", defaults::PLICBase()},
+             {"PLIC_SIZE", defaults::PLICSize()}}) {
         if (hasConfigValue(values, key)) {
             std::ostringstream formatted;
             formatted << "0x" << std::hex

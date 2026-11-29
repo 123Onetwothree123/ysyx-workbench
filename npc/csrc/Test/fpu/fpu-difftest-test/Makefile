@@ -22,9 +22,7 @@ include $(TEST_DIR)/../../xlen.mk
 NEMU_DIR ?= $(abspath $(NPC_DIR)/../nemu)
 BUILD_DIR ?= $(TEST_DIR)/build
 LOG_DIR ?= /tmp/opencode/fpu-difftest
-NEMU_SRCS := $(shell find $(NEMU_DIR)/src $(NEMU_DIR)/include -type f \
-	\( -name '*.c' -o -name '*.h' \) -print 2>/dev/null)
-REF_BUILDER := $(TEST_DIR)/../../difftest/common/build_nemu_ref.sh
+include $(TEST_DIR)/../../difftest/common/nemu_ref.mk
 
 CROSS_RV32 ?= riscv32-unknown-elf-
 CROSS_RV64 ?= riscv64-unknown-elf-
@@ -198,12 +196,15 @@ audit: $(C_ELF) $(GUEST_RV64D) $(GUEST_RV32F)
 
 # ---------------------------------------------------------------------------
 # 隔离的 NEMU REF：RV32F / RV64D 使用 *-fd-ref 配置构建到 build/。
+# 构建规则统一由 difftest/common/nemu_ref.mk 提供，ext=fd 保留本测试的
+# F/D 特化；RV32/RV64 各自独立 objdir，避免两个 XLEN 互相覆盖。
 # ---------------------------------------------------------------------------
-$(REF_RV32): $(NEMU_SRCS) $(TEST_DIR)/Makefile $(REF_BUILDER) | $(BUILD_DIR)
-	$(REF_BUILDER) riscv32 $@ $(REF_OBJ_RV32) share 0 0 fd
+$(eval $(call nemu_ref_rule,$(REF_RV32),riscv32,$(REF_OBJ_RV32),share,0,0,fd))
+$(eval $(call nemu_ref_rule,$(REF_RV64),riscv64,$(REF_OBJ_RV64),share,0,0,fd))
 
-$(REF_RV64): $(NEMU_SRCS) $(TEST_DIR)/Makefile $(REF_BUILDER) | $(BUILD_DIR)
-	$(REF_BUILDER) riscv64 $@ $(REF_OBJ_RV64) share 0 0 fd
+# 与迁移前一致：先确保 build/ 存在（builder 自身也会 mkdir -p）。
+$(REF_RV32): | $(BUILD_DIR)
+$(REF_RV64): | $(BUILD_DIR)
 
 ref-rv32: $(REF_RV32)
 ref-rv64: $(REF_RV64)

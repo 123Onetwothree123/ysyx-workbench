@@ -1,6 +1,6 @@
 module;
 export module npc.NPCTrap;
-import npc.config;
+import npc.NPCConfig;
 import std;
 import npc.DicArchCounterStats;
 

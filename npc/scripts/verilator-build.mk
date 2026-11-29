@@ -7,8 +7,8 @@ endif
 
 # 顶层 Makefile 会传入当前 config hash 下的投影模块路径；独立调用本
 # wrapper 时仍回退到仓库内的兼容路径。
-NPC_CONFIG_MODULE ?= $(NPC_CSRC_DIR)/generated/npc_config.ixx
-NPC_CONFIG_JSON := $(abspath $(NPC_CSRC_DIR)/../include/generated/npc_config.json)
+NPC_CONFIG_MODULE ?= $(NPC_CSRC_DIR)/generated/NPCConfigModule.ixx
+NPC_CONFIG_JSON := $(abspath $(NPC_CSRC_DIR)/../include/generated/NPCConfigFlat.json)
 NPC_CONFIG_EFFECTIVE_JSON ?=
 ifneq ($(wildcard $(NPC_CONFIG_EFFECTIVE_JSON)),)
 NPC_CONFIG_EXTERNAL_MODULE := 1
@@ -22,7 +22,7 @@ NPC_CONFIG_GEN_SOURCES := $(wildcard $(NPC_CONFIG_GEN_DIR)/*.cpp) \
 NPC_CONFIG_GEN_MODULE := $(NPC_CONFIG_GEN_DIR)/npc.configgen.ixx
 NPC_CONFIG_GEN_CMAKE := $(NPC_CONFIG_GEN_DIR)/CMakeLists.txt
 NPC_CONFIG_GEN_BUILD_DIR := $(abspath $(NPC_CSRC_DIR)/../tools/build/NPCConfigGEN)
-NPC_CONFIG_GEN_BIN := $(abspath $(NPC_CSRC_DIR)/../tools/build/npc_config_gen)
+NPC_CONFIG_GEN_BIN := $(abspath $(NPC_CSRC_DIR)/../tools/build/NPCConfigGenerator)
 include $(NPC_CONFIG_GEN_DIR)/build.mk
 NPC_SAVABLE ?= n
 NPC_CONFIG_OVERRIDE_ARGS := $(foreach item,$(filter CONFIG_%,$(MAKEOVERRIDES)),--set '$(item)')
@@ -129,8 +129,12 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/sdb/command/WatchpointPool.ixx \
   $(NPC_CSRC_DIR)/sim/SimulationContext.ixx \
   $(NPC_CSRC_DIR)/ImageLoader.ixx \
+  $(NPC_CSRC_DIR)/sim/ImageWords.ixx \
+  $(NPC_CSRC_DIR)/sim/ResetSequencer.ixx \
+  $(NPC_CSRC_DIR)/sim/CSRSnapshot.ixx \
   $(NPC_CSRC_DIR)/DUT.ixx \
   $(NPC_CSRC_DIR)/difftest/DifftestCPUState.ixx \
+  $(NPC_CSRC_DIR)/sim/ABIRegisterNames.ixx \
   $(NPC_CSRC_DIR)/difftest/DifftestReport.ixx \
   $(NPC_CSRC_DIR)/difftest/DifftestDetail.ixx \
   $(NPC_CSRC_DIR)/difftest/difftest.ixx \

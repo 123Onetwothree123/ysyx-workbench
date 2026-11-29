@@ -71,7 +71,7 @@ $(PERF_RTL): $(SCALA_SOURCES) Makefile $(ELABORATE_CFG)
 # that production path rather than calling the elaborator directly.
 $(FILE_RTL): $(SCALA_SOURCES) Makefile
 	@$(MAKE) -C $(NPC_DIR) BUILD_DIR=$(FILE_RTL_DIR) git_commit= \
-		NPC_CONFIG_MODULE=$(FILE_RTL_DIR)/generated/npc_config.ixx \
+		NPC_CONFIG_MODULE=$(FILE_RTL_DIR)/generated/NPCConfigModule.ixx \
 		NPC_CONFIG_SCALA_DEFAULTS=$(FILE_RTL_DIR)/generated/ConfigDefaults.scala \
 		$(RV32_CONFIG) $(BASE_CONFIG) \
 		CONFIG_SDB=n CONFIG_DIFFTEST=n CONFIG_MTRACE=n \
@@ -80,7 +80,7 @@ $(FILE_RTL): $(SCALA_SOURCES) Makefile
 
 $(OFF_BIN): $(GOOD_BIN) $(BAD_BIN) $(SCALA_SOURCES) Makefile
 	@$(MAKE) -C $(NPC_DIR) BUILD_DIR=$(OFF_NPC_DIR) git_commit= SIM_TOP=npc \
-		NPC_CONFIG_MODULE=$(OFF_NPC_DIR)/generated/npc_config.ixx \
+		NPC_CONFIG_MODULE=$(OFF_NPC_DIR)/generated/NPCConfigModule.ixx \
 		NPC_CONFIG_SCALA_DEFAULTS=$(OFF_NPC_DIR)/generated/ConfigDefaults.scala \
 		$(RV32_CONFIG) $(BASE_CONFIG) \
 		CONFIG_SDB=n CONFIG_DIFFTEST=n CONFIG_MTRACE=n \

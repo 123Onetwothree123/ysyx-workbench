@@ -11,68 +11,80 @@ import chisel3.util._
   */
 private[mem] object ysyx_26030103_LSUSegment {
   /** 跨页访问的第二页虚拟地址：页号 +1，页内偏移清零。 */
-  def Page1Va(va: UInt, addressWidth: Int): UInt =
-    Cat(va(addressWidth - 1, 12) + 1.U, 0.U(12.W))
+  def Page1VirtualAddress(
+      VirtualAddress: UInt,
+      AddressWidth: Int
+  ): UInt =
+    Cat(VirtualAddress(AddressWidth - 1, 12) + 1.U, 0.U(12.W))
 
   /** 两个地址是否落在不同 4KiB 页。 */
-  def CrossesPage(upper: UInt, base: UInt, addressWidth: Int): Bool =
-    upper(addressWidth - 1, 12) =/= base(addressWidth - 1, 12)
+  def CrossesPage(upper: UInt, base: UInt, AddressWidth: Int): Bool =
+    upper(AddressWidth - 1, 12) =/= base(AddressWidth - 1, 12)
 
   /** 第 SegmentIndex 个粒度块的虚拟地址。
     *
     * 段按配置粒度对齐后递增，而不是简单 VA+offset；这样每一段都能
-    * 独立产生 PMA/MMU 标签，和非对齐分段访存的原有语义一致。
+    * 独立产生 PMA/MMU 标签，和非对齐分段访存的语义一致。
     */
   def SegmentAddress(
-      baseVa: UInt,
-      segmentIndex: UInt,
-      segmentLog2: Int,
-      addressWidth: Int
+      BaseVirtualAddress: UInt,
+      SegmentIndex: UInt,
+      SegmentLog2: Int,
+      AddressWidth: Int
   ): UInt =
-    Cat(baseVa(addressWidth - 1, segmentLog2), 0.U(segmentLog2.W)) +
-      (segmentIndex << segmentLog2)
+    Cat(BaseVirtualAddress(AddressWidth - 1, SegmentLog2), 0.U(SegmentLog2.W)) +
+      (SegmentIndex << SegmentLog2)
 
   /** 当前粒度块是否已经跨到第二页。 */
   def SegmentUsesPage1(
-      segmentVa: UInt,
-      baseVa: UInt,
-      addressWidth: Int
+      SegmentVirtualAddress: UInt,
+      BaseVirtualAddress: UInt,
+      AddressWidth: Int
   ): Bool =
-    CrossesPage(segmentVa, baseVa, addressWidth)
+    CrossesPage(SegmentVirtualAddress, BaseVirtualAddress, AddressWidth)
 
   /** 第二页物理地址：有翻译结果用翻译结果，否则按连续物理页外推。 */
-  def Page1Paddr(
+  def Page1PhysicalAddress(
       base: UInt,
-      page1Pa: UInt,
-      page1Valid: Bool,
-      va: UInt,
-      addressWidth: Int
+      Page1PhysicalAddress: UInt,
+      Page1Valid: Bool,
+      VirtualAddress: UInt,
+      AddressWidth: Int
   ): UInt = {
-    val page1Base = Mux(
-      page1Valid,
-      page1Pa & ~"hfff".U(addressWidth.W),
-      (base & ~"hfff".U(addressWidth.W)) + "h1000".U(addressWidth.W)
+    val Page1Base = Mux(
+      Page1Valid,
+      Page1PhysicalAddress & ~"hfff".U(AddressWidth.W),
+      (base & ~"hfff".U(AddressWidth.W)) + "h1000".U(AddressWidth.W)
     )
-    page1Base | va(11, 0)
+    Page1Base | VirtualAddress(11, 0)
   }
 
-  /** 某个粒度段的物理地址：第一页直接用基页，第二页走 Page1Paddr。
+  /** 某个粒度段的物理地址：第一页直接用基页，第二页走 Page1PhysicalAddress。
     *
-    * `crossPage` 是整笔访问是否跨页；只有跨页访问才可能落到第二页。
-    * 写缓冲用它保持原实现的 `CrossPage && PageDiff` 判定。
+    * `CrossPage` 是整笔访问是否跨页；只有跨页访问才可能落到第二页。
     */
-  def SegmentPaddr(
+  def SegmentPhysicalAddress(
       base: UInt,
-      page1Pa: UInt,
-      page1Valid: Bool,
-      segmentVa: UInt,
-      baseVa: UInt,
-      crossPage: Bool,
-      addressWidth: Int
+      Page1PhysicalAddress: UInt,
+      Page1Valid: Bool,
+      SegmentVirtualAddress: UInt,
+      BaseVirtualAddress: UInt,
+      CrossPage: Bool,
+      AddressWidth: Int
   ): UInt =
     Mux(
-      crossPage && SegmentUsesPage1(segmentVa, baseVa, addressWidth),
-      Page1Paddr(base, page1Pa, page1Valid, segmentVa, addressWidth),
-      (base & ~"hfff".U(addressWidth.W)) | segmentVa(11, 0)
+      CrossPage &&
+        SegmentUsesPage1(
+          SegmentVirtualAddress,
+          BaseVirtualAddress,
+          AddressWidth),
+      // 形参 Page1PhysicalAddress 遮蔽了同名方法，这里显式限定 object。
+      ysyx_26030103_LSUSegment.Page1PhysicalAddress(
+        base,
+        Page1PhysicalAddress,
+        Page1Valid,
+        SegmentVirtualAddress,
+        AddressWidth),
+      (base & ~"hfff".U(AddressWidth.W)) | SegmentVirtualAddress(11, 0)
     )
 }

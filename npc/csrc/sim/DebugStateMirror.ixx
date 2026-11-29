@@ -1,7 +1,7 @@
 module;
 export module npc.DebugStateMirror;
 import std;
-import npc.config;
+import npc.NPCConfig;
 export namespace npc
 {
 // GPR/FPR/PC/fcsr 的软件退休镜像。

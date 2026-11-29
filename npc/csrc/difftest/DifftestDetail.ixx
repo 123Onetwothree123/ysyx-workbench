@@ -2,9 +2,10 @@ module;
 #include <dlfcn.h>
 export module npc.difftest.difftest:detail;
 import std;
-import npc.config;
+import npc.NPCConfig;
 import npc.difftest.DifftestCPUState;
 import npc.difftest.report;
+import npc.CSRSnapshot;
 import npc.DUT;
 export namespace npc::difftest::detail
 {
@@ -24,14 +25,13 @@ using REFDifftestSetPlatform = void (*)(int ysyxsoc);
 using REFDifftestLastInstruction = void (*)(std::uint64_t *pc, std::uint64_t *inst);
 using REFDifftestGetCSR = bool (*)(std::uint32_t csr, std::uint64_t *value);
 
-struct DifftestCSRState
-{
-    npc::XWord mstatus{};
-    npc::XWord mtvec{};
-    npc::XWord mepc{};
-    npc::XWord mcause{};
-};
+// 与 NEMU REF 共享的 CSR ABI：字段名/顺序/大小由 npc::CSR::CoreState
+// 固定，这里只保留 DiffTest 侧的类型名，不复制成员声明。
+using DifftestCSRState = npc::CSR::CoreState;
 static_assert(sizeof(DifftestCSRState) == 4 * sizeof(npc::XWord));
+// REF 按裸内存复制该结构，布局/可平凡复制属性也是 ABI 的一部分。
+static_assert(std::is_standard_layout_v<DifftestCSRState>);
+static_assert(std::is_trivially_copyable_v<DifftestCSRState>);
 
 struct REFTable
 {

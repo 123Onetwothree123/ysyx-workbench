@@ -139,8 +139,7 @@ class ysyx_26030103_IDU(
   val opcode                    = instruction(6, 0)
   val funct3                    = instruction(14, 12)
   val funct7                    = instruction(31, 25)
-  // CSR 地址在译码级只需要合法性/最低特权级/只读属性。地址表与 CSR
-  // 模块共享，IDU 不再自己维护 `address === const` 比较树。
+  // CSR 地址在译码级只需要合法性/最低特权级/只读属性。
   val CSRAddress                = instruction(31, 20)
   private val csrAddressEntries =
     ysyx_26030103_CSRAddressMap.entries(config.MMU, XLEN, useF, pmuZihpm, pmuSscofpmf, pmuCounterCount)
@@ -367,7 +366,7 @@ class ysyx_26030103_IDU(
       IsFP
   // CSR 访问合法性在译码时检查，而不是依赖 CSRUnit 的读取数据多路选择器。
   // 地址集合、最低特权级和只读属性来自与 CSR 模块共享的
-  // CSRAddressMap/CSRAddressDecoder，IDU 不再自己维护地址比较树。
+  // CSRAddressMap/CSRAddressDecoder。
   val CSRAddressValid    =
     if (config.MMU.CSRMissingMode == "zero") true.B
     else csrAddressDecoder.io.valid

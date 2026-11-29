@@ -1,7 +1,7 @@
 module;
 module npc.NPCTrap;
 import npc.Output;
-import npc.config;
+import npc.NPCConfig;
 import npc.trace.itrace;
 import npc.SimulationContext;
 import npc.PerfCounterDescriptors;

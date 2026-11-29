@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import mmu_geometry as mg
 import paramlib as p
 
 PASS: List[str] = []
@@ -35,13 +36,13 @@ def check(name: str, condition: bool, detail: str = "") -> None:
 
 
 def load_current_typed(repo: Path, workdir: Path) -> Dict[str, Any]:
-    config_json = repo / "npc/include/generated/npc_config.json"
+    config_json = repo / "npc/include/generated/NPCConfigFlat.json"
     if not config_json.exists():
         raise p.ParamError(
             f"{config_json} is missing; run the existing Kconfig sync first "
             "or pass --typed"
         )
-    gen = repo / "npc/tools/build/npc_config_gen"
+    gen = repo / "npc/tools/build/NPCConfigGenerator"
     if not gen.exists():
         raise p.ParamError(
             f"{gen} is missing; build the existing NPCConfigGEN first "
@@ -119,6 +120,30 @@ def test_hash_invariance(typed: Dict[str, Any], schema: Dict[str, Any]) -> str:
     changed["flat"]["HAS_S"] = "1"
     check("hash: y and 1 normalize to the same boolean", h4 == hash_of(changed, schema))
     return h1
+
+
+def test_mmu_geometry() -> None:
+    problems = mg.check_cpp_header()
+    check(
+        "mmu-geometry: C++ module mirrors the Python canonical table",
+        not problems,
+        "; ".join(problems),
+    )
+    for family, geometry in mg.STANDARD.items():
+        check(
+            f"mmu-geometry: {family} maps to riscv,{family}",
+            mg.mmu_type_string(geometry) == f"riscv,{family}",
+        )
+        check(
+            f"mmu-geometry: {family} round-trips through standard_family",
+            mg.standard_family(geometry) == family,
+        )
+    check("mmu-geometry: RV32 default is Sv32", mg.default_geometry(32) == mg.SV32)
+    check("mmu-geometry: RV64 default is Sv39", mg.default_geometry(64) == mg.SV39)
+    check(
+        "mmu-geometry: non-standard geometry has no mmu-type",
+        mg.mmu_type_string(mg.Geometry(64, 5, 8, 4096, 4096, "custom")) == "",
+    )
 
 
 def test_predicates() -> None:
@@ -381,6 +406,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     h1 = test_hash_invariance(typed, schema)
     check("hash: non-empty SHA256", len(h1) == 64 and all(c in "0123456789abcdef" for c in h1))
 
+    test_mmu_geometry()
     test_predicates()
     test_allow_dimensions()
 

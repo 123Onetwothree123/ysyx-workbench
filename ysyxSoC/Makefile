@@ -3,7 +3,7 @@ V_FILE_FINAL = build/ysyxSoCFull.v
 SCALA_FILES = $(shell find src/ -name "*.scala")
 NPC_CONFIG_JSON ?=
 ifeq ($(strip $(NPC_CONFIG_JSON)),)
-$(error NPC_CONFIG_JSON 必须指向 npc/build/generated/npc_config.typed.json)
+$(error NPC_CONFIG_JSON 必须指向 npc/build/generated/NPCConfigTyped.json)
 endif
 ifeq ($(wildcard $(NPC_CONFIG_JSON)),)
 $(error NPC_CONFIG_JSON 指向的文件不存在：$(NPC_CONFIG_JSON))

@@ -1147,7 +1147,7 @@ static const char *conf_get_npc_json_name(void)
 {
 	const char *name = getenv("KCONFIG_NPC_CONFIG_JSON");
 
-	return name ? name : "include/generated/npc_config.json";
+	return name ? name : "include/generated/NPCConfigFlat.json";
 }
 
 static void json_print_escaped(FILE *fp, const char *value)

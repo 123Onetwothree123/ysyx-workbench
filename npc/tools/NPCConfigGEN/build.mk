@@ -23,5 +23,5 @@ $(NPC_CONFIG_GEN_BIN): $(NPC_CONFIG_GEN_SOURCES) $(NPC_CONFIG_GEN_MODULE) $(NPC_
 	fi
 	@cmake -S "$(NPC_CONFIG_GEN_DIR)" -B "$(NPC_CONFIG_GEN_BUILD_DIR)" \
 		$(NPC_CONFIG_GEN_CMAKE_FLAGS) -DCMAKE_CXX_COMPILER="$(NPC_CONFIG_GEN_CXX)"
-	@cmake --build "$(NPC_CONFIG_GEN_BUILD_DIR)" --target npc_config_gen -j $(NPC_CONFIG_GEN_JOBS)
-	@cp -f "$(NPC_CONFIG_GEN_BUILD_DIR)/npc_config_gen" "$@"
+	@cmake --build "$(NPC_CONFIG_GEN_BUILD_DIR)" --target NPCConfigGenerator -j $(NPC_CONFIG_GEN_JOBS)
+	@cp -f "$(NPC_CONFIG_GEN_BUILD_DIR)/NPCConfigGenerator" "$@"

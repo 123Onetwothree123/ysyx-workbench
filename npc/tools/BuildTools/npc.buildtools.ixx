@@ -349,7 +349,7 @@ public:
             envValue("NPC_CONFIG_JSON"),
             envValue("NPC_CONFIG_EFFECTIVE_JSON"),
             (fs::path{npcHome_} / "build" / "generated" /
-             "npc_config.effective.json")
+             "NPCConfigEffective.json")
                 .string(),
         });
         std::error_code error;
@@ -358,12 +358,12 @@ public:
             return;
         configGen_ = envDefault("NPC_CONFIG_GEN",
                                 (fs::path{npcHome_} / "tools" / "build" /
-                                 "npc_config_gen")
+                                 "NPCConfigGenerator")
                                     .string());
         if (!fs::is_regular_file(configGen_, error) ||
             ::access(configGen_.c_str(), X_OK) != 0) {
             throw std::runtime_error(
-                "找不到 npc_config_gen：" + configGen_ +
+                "找不到 NPCConfigGenerator：" + configGen_ +
                 "；先运行 make -C npc npc-config-tool 或设置 "
                 "NPC_CONFIG_GEN");
         }

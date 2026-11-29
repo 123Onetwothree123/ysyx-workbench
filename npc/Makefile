@@ -37,18 +37,18 @@ CSRCS=$(shell find $(CSRC_DIR) -path "$(CSRC_DIR)/Test" -prune -o -path "$(CSRC_
 # 生成器先写入 build/generated/ staging（config hash 的稳定输入），随后
 # 按 hash 复制到 build/<CONFIG_HASH>/config/。主构建消费投影副本；
 # staging 路径保留给仍按旧路径读取的测试/工具。
-NPC_CONFIG_JSON   := $(abspath include/generated/npc_config.json)
-# Kconfig 的 C 头投影与 npc_config.json 由同一次 syncconfig 生成。这里必须
+NPC_CONFIG_JSON   := $(abspath include/generated/NPCConfigFlat.json)
+# Kconfig 的 C 头投影与 NPCConfigFlat.json 由同一次 syncconfig 生成。这里必须
 # 在 scripts/builddir.mk 之前定义：CONFIG_HASH_MK 的依赖在解析期展开。
 NPC_CONFIG_AUTOCONF := $(abspath include/generated/autoconf.h)
 NPC_CONFIG_STAGE_DIR := $(abspath $(BUILD_DIR)/generated)
-NPC_CONFIG_MODULE_STAGE := $(NPC_CONFIG_STAGE_DIR)/npc_config.ixx
+NPC_CONFIG_MODULE_STAGE := $(NPC_CONFIG_STAGE_DIR)/NPCConfigModule.ixx
 # C++ 模块、Scala elaboration 和脚本共用同一次 Kconfig + Makefile/命令行
 # 覆盖的结果；effective 保留扁平键值，typed 是同一结果的结构化投影。
-NPC_CONFIG_EFFECTIVE_STAGE := $(NPC_CONFIG_STAGE_DIR)/npc_config.effective.json
+NPC_CONFIG_EFFECTIVE_STAGE := $(NPC_CONFIG_STAGE_DIR)/NPCConfigEffective.json
 # RTL elaboration 使用嵌套 typed JSON；effective flat JSON 保留给 C++ 模块、
 # 脚本和仍按扁平键读取的兼容路径。
-NPC_CONFIG_TYPED_STAGE := $(NPC_CONFIG_STAGE_DIR)/npc_config.typed.json
+NPC_CONFIG_TYPED_STAGE := $(NPC_CONFIG_STAGE_DIR)/NPCConfigTyped.json
 # mill 的源目录固定为 npc/src，生成的 Scala 默认值必须留在 src/generated；
 # 投影目录只保存快照，不能改变 mill 实际编译的源码路径。
 NPC_CONFIG_SCALA_DEFAULTS := $(abspath src/generated/ysyx_26030103_ConfigDefaults.scala)
@@ -58,15 +58,18 @@ NPC_CONFIG_GEN_SOURCES := $(wildcard $(NPC_CONFIG_GEN_DIR)/*.cpp) \
 	$(wildcard $(NPC_CONFIG_GEN_DIR)/DeriveConfig/*.cpp) \
 	$(wildcard $(NPC_CONFIG_GEN_DIR)/ModuleConfig/*.cpp) \
 	$(wildcard $(NPC_CONFIG_GEN_DIR)/TypedConfig/*.cpp) \
-	$(NPC_HOME)/params/generated/npc_config_defaults.h
+	$(NPC_HOME)/params/generated/NPCConfigDefaults.h
 NPC_CONFIG_GEN_MODULE := $(NPC_CONFIG_GEN_DIR)/npc.configgen.ixx
 NPC_CONFIG_GEN_CMAKE := $(NPC_CONFIG_GEN_DIR)/CMakeLists.txt
 NPC_CONFIG_GEN_BUILD_DIR := $(abspath tools/build/NPCConfigGEN)
-NPC_CONFIG_GEN_BIN := $(abspath tools/build/npc_config_gen)
+NPC_CONFIG_GEN_BIN := $(abspath tools/build/NPCConfigGenerator)
 include $(NPC_CONFIG_GEN_DIR)/build.mk
 NPC_BUILD_TOOLS_DIR := $(abspath tools/BuildTools)
+NPC_BUILD_TOOLS_SHARED_HEADERS := $(wildcard $(NPC_HOME)/tools/common/*.h) \
+	$(wildcard $(NPC_HOME)/tools/common/*.ixx)
 NPC_BUILD_TOOLS_SOURCES := $(wildcard $(NPC_BUILD_TOOLS_DIR)/*.cpp) \
-	$(NPC_HOME)/params/generated/npc_config_defaults.h
+	$(NPC_HOME)/params/generated/NPCConfigDefaults.h \
+	$(NPC_BUILD_TOOLS_SHARED_HEADERS)
 NPC_BUILD_TOOLS_MODULE := $(NPC_BUILD_TOOLS_DIR)/npc.buildtools.ixx
 NPC_BUILD_TOOLS_CMAKE := $(NPC_BUILD_TOOLS_DIR)/CMakeLists.txt
 NPC_BUILD_TOOLS_BUILD_DIR := $(abspath tools/build/BuildTools)
@@ -76,15 +79,15 @@ $(NPC_BUILD_TOOLS_STAMP): $(NPC_BUILD_TOOLS_SOURCES) $(NPC_BUILD_TOOLS_MODULE) $
 	@cmake -S "$(NPC_BUILD_TOOLS_DIR)" -B "$(NPC_BUILD_TOOLS_BUILD_DIR)" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$(CXX)"
 	@cmake --build "$(NPC_BUILD_TOOLS_BUILD_DIR)" -j $(NPC_BUILD_TOOLS_JOBS)
 	@touch $@
-NPC_CONFIG_STAMP  := $(abspath $(BUILD_DIR)/generated/npc_config.stamp)
+NPC_CONFIG_STAMP  := $(abspath $(BUILD_DIR)/generated/NPCConfig.stamp)
 # 按 effective config hash + build signature 隔离的构建目录（必须在
 # NPC_CONFIG_TYPED_STAGE 定义之后、所有消费 OBJ_DIR/BIN/GSIM_DIR 的脚本之前包含）。
 include scripts/builddir.mk
 # 主构建读取 build/<CONFIG_HASH>/config/ 下的投影副本；staging 只作为
 # hash 输入和旧测试路径的兼容层。
-NPC_CONFIG_EFFECTIVE_JSON := $(CONFIG_PROJECTION_DIR)/npc_config.effective.json
-NPC_CONFIG_TYPED_JSON := $(CONFIG_PROJECTION_DIR)/npc_config.typed.json
-NPC_CONFIG_MODULE := $(CONFIG_PROJECTION_DIR)/npc_config.ixx
+NPC_CONFIG_EFFECTIVE_JSON := $(CONFIG_PROJECTION_DIR)/NPCConfigEffective.json
+NPC_CONFIG_TYPED_JSON := $(CONFIG_PROJECTION_DIR)/NPCConfigTyped.json
+NPC_CONFIG_MODULE := $(CONFIG_PROJECTION_DIR)/NPCConfigModule.ixx
 # C++ 生成器负责所有派生值。Makefile 只转发 Kconfig 风格的 CONFIG_*
 # 命令行覆盖；不再提供 SOC_XLEN/CHIPLINK 等裸 Make 变量兼容入口。
 NPC_CONFIG_OVERRIDE_ARGS = $(foreach item,$(filter CONFIG_%,$(MAKEOVERRIDES)),--set '$(item)')
@@ -120,6 +123,9 @@ VERILATOR_THREADS := $(shell if [ "$(SIM_THREADS)" -gt 1 ] 2>/dev/null; then ech
 
 # 配置工具、生成物与 Kconfig 契约
 include scripts/config.mk
+# MMUGeometry.ixx 也参与 KconfigContract 的重建判定。stamp 规则已在
+# scripts/config.mk 中定义，这里只追加一条无 recipe 的依赖。
+$(KCONFIG_CONTRACT_STAMP): $(NPC_BUILD_TOOLS_SHARED_HEADERS)
 
 # csrc/Test 注册表入口
 include scripts/test.mk

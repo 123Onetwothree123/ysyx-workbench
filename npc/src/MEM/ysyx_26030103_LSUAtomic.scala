@@ -99,8 +99,8 @@ private[mem] trait LSUAtomic {
   def atomicReadRequestBody(): Unit = {
     io.DataBus.AR.ARVALID := true.B
     io.DataBus.AR.ARADDR := atomicAddressReg
-    io.DataBus.AR.ARLEN := atomicBeatPlan.len
-    io.DataBus.AR.ARSIZE := atomicBeatPlan.size
+    io.DataBus.AR.ARLEN := atomicBeatPlan.Length
+    io.DataBus.AR.ARSIZE := atomicBeatPlan.Size
     io.DataBus.AR.ARBURST := 1.U
     // 只有 AR 确实由原子事务驱动时，ARREADY 才算自己的握手。
     when(!dataCacheBusActive && io.DataBus.AR.ARVALID &&
@@ -125,7 +125,7 @@ private[mem] trait LSUAtomic {
             DrainTrap(Mux(responseBad, io.DataBus.R.RRESP, 2.U))
           }
         }.elsewhen(atomicWide) {
-          when(atomicBeatPlan.firstBeat(atomicReadBeat)) {
+          when(atomicBeatPlan.FirstBeat(atomicReadBeat)) {
             when(io.DataBus.R.RLAST) {
               // 两拍读在第一个响应就结束：协议错误，按访问故障提交。
               CompleteTrap(true.B, Mux(responseBad,
@@ -158,8 +158,8 @@ private[mem] trait LSUAtomic {
       if (XLEN == 64) atomicNewData(63, 32) else 0.U(32.W)
     io.DataBus.AW.AWVALID := !AtomicAWDone
     io.DataBus.AW.AWADDR := atomicAddressReg
-    io.DataBus.AW.AWLEN := atomicBeatPlan.len
-    io.DataBus.AW.AWSIZE := atomicBeatPlan.size
+    io.DataBus.AW.AWLEN := atomicBeatPlan.Length
+    io.DataBus.AW.AWSIZE := atomicBeatPlan.Size
     io.DataBus.AW.AWBURST := 1.U
     io.DataBus.W.WVALID := !atomicWDone
     io.DataBus.W.WDATA := ysyx_26030103_LSUAXIBeat.WriteData(
@@ -177,15 +177,15 @@ private[mem] trait LSUAtomic {
       busWide,
       atomicWBeat
     )
-    io.DataBus.W.WLAST := atomicBeatPlan.lastBeat(atomicWBeat)
+    io.DataBus.W.WLAST := atomicBeatPlan.LastBeat(atomicWBeat)
     val AtomicAWFire =
       io.DataBus.AW.AWVALID && io.DataBus.AW.AWREADY
     val atomicWFire =
       io.DataBus.W.WVALID && io.DataBus.W.WREADY
-    val atomicWFinishes = atomicWFire && atomicBeatPlan.lastBeat(atomicWBeat)
+    val atomicWFinishes = atomicWFire && atomicBeatPlan.LastBeat(atomicWBeat)
     when(AtomicAWFire) { AtomicAWDone := true.B }
     when(atomicWFire) {
-      when(atomicBeatPlan.multiBeat && !atomicWBeat) {
+      when(atomicBeatPlan.MultiBeat && !atomicWBeat) {
         atomicWBeat := true.B
       }.otherwise { atomicWDone := true.B }
     }

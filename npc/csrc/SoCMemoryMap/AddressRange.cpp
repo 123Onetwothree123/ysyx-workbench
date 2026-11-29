@@ -1,6 +1,6 @@
 module;
 module npc.SoCMemoryMap.AddressRange;
-import npc.config;
+import npc.NPCConfig;
 std::string_view AddressRange::GetName() const
 {
     return Name;

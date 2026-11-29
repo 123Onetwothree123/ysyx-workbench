@@ -1,6 +1,6 @@
 module npc.sdb.command.ftraceCommand;
 import npc.Output;
-import npc.config;
+import npc.NPCConfig;
 import npc.trace.ftrace;
 import npc.SimulationContext;
 

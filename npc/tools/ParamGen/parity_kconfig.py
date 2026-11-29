@@ -14,7 +14,7 @@ The verification has four independent layers:
    ranges, selects/implies, choice membership, menu paths and default values.
 4. Configuration parity: run all 20 defconfigs through the real ``c_conf``
    binary in isolated /tmp workdirs, generate typed JSON with
-   ``npc_config_gen``, and compare effective hashes plus raw ``.config``
+   ``NPCConfigGenerator``, and compare effective hashes plus raw ``.config``
    values against the recorded baseline report.
 5. Legacy coupling audit: fail if any tracked build/source file still
    references the deleted ``npc/kconfig/Kconfig.*`` tree, or if any of those
@@ -633,7 +633,7 @@ def generate_typed(
         [
             str(config_gen),
             "--config-json",
-            str(workdir / "include/generated/npc_config.json"),
+            str(workdir / "include/generated/NPCConfigFlat.json"),
             "--typed-json",
             str(workdir / "typed.json"),
         ],
@@ -1110,7 +1110,7 @@ def write_report(
                  "空配置默认值；")
     lines.append("4. 在独立 `/tmp` workdir 中，对 20 个 defconfig 分别用当前与生成的 "
                  "Kconfig 运行真实 `c_conf --defconfig` / `c_conf --syncconfig`，"
-                 "再由 `npc_config_gen --typed-json` 生成 typed JSON，计算 "
+                 "再由 `NPCConfigGenerator --typed-json` 生成 typed JSON，计算 "
                  "ParamGen effective hash 并比较。")
     lines.append("")
     lines.append("## 3. Schema 字段扩展")
@@ -1454,7 +1454,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ]
 
     conf = (npc_dir / "tools/build/c_conf").resolve()
-    config_gen = (npc_dir / "tools/build/npc_config_gen").resolve()
+    config_gen = (npc_dir / "tools/build/NPCConfigGenerator").resolve()
     for binary in (conf, config_gen):
         if not binary.exists():
             raise p.ParamError(f"required binary not found: {binary}")

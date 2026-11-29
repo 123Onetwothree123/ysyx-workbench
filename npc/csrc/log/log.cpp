@@ -1,6 +1,6 @@
 module;
 module npc.log;
-import npc.config;
+import npc.NPCConfig;
 import npc.Output;
 
 std::expected<void, std::string> log_init(Output &out) noexcept

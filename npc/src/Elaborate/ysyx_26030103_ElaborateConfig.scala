@@ -93,8 +93,8 @@ object ysyx_26030103_ElaborateConfig {
       config.bool("debug.riscv_arch_pmu_zihpm", true)
     val riscvArchPMUSscofpmf      =
       config.bool("debug.riscv_arch_pmu_sscofpmf", true)
-    // 非对齐访存策略来自 typed JSON 的 flat 投影。过去只读生成物
-    // KconfigDefaults，手写/覆盖 JSON 中的 MISALIGNED_* 不会进入 RTL。
+    // 非对齐访存策略直接读 typed JSON 的 flat 投影；不能只读生成物
+    // KconfigDefaults，否则手写/覆盖 JSON 中的 MISALIGNED_* 不会进入 RTL。
     val misalignedSupport         =
       config.bool("MISALIGNED_SUPPORT", ysyx_26030103_KconfigDefaults.NpcMisalignedSupport != 0)
     val misalignedGranuleBytes    =

@@ -1,6 +1,6 @@
 export module npc.log;
 import std;
-import npc.config;
+import npc.NPCConfig;
 import npc.Output;
 
 export enum class LogLevel { Silent = 0, Error = 1, Warn = 2, Info = 3, Debug = 4 };

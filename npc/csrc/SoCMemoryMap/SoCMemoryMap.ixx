@@ -1,6 +1,6 @@
 module;
 export module npc.SoCMemoryMap.SoCMemoryMap;
-import npc.config;
+import npc.NPCConfig;
 import std;
 import npc.SoCMemoryMap.AddressRange;
 

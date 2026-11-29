@@ -15,30 +15,30 @@ private[cache] object ysyx_26030103_CacheControl {
     timer === timeout.U
 
   /** 通道已安静足够久，可放弃一笔无法重新同步的违规事务。 */
-  def DrainRetryQuiet(timer: UInt, timeout: Int, readValid: Bool): Bool =
-    DrainTimedOut(timer, timeout) && !readValid
+  def DrainRetryQuiet(timer: UInt, timeout: Int, ReadValid: Bool): Bool =
+    DrainTimedOut(timer, timeout) && !ReadValid
 
   /** 本拍 R 握手完成且带 RLAST。 */
-  def ReadLastBeat(readValid: Bool, readLast: Bool): Bool =
-    readValid && readLast
+  def ReadLastBeat(ReadValid: Bool, ReadLast: Bool): Bool =
+    ReadValid && ReadLast
 
   /** 本拍必须结束事务，却没有 RLAST：AXI 协议违规。 */
   def MissingLast(
-      readValid: Bool,
-      readLast: Bool,
-      mustBeLast: Bool
+      ReadValid: Bool,
+      ReadLast: Bool,
+      MustBeLast: Bool
   ): Bool =
-    readValid && !readLast && mustBeLast
+    ReadValid && !ReadLast && MustBeLast
 
   /** 从机提前返回 RLAST：burst 尚未到预期最后一拍。 */
-  def EarlyLast(readLast: Bool, finalBeat: Bool): Bool =
-    readLast && !finalBeat
+  def EarlyLast(ReadLast: Bool, FinalBeat: Bool): Bool =
+    ReadLast && !FinalBeat
 
   /** RRESP 非 OKAY。 */
   def BeatError(response: UInt): Bool =
     response =/= 0.U
 
   /** 有 AXI 错误码时保留错误码；协议违规/无错误码回退 SLVERR(2)。 */
-  def FaultResponse(readError: Bool, response: UInt): UInt =
-    Mux(readError, response, 2.U)
+  def FaultResponse(ReadError: Bool, response: UInt): UInt =
+    Mux(ReadError, response, 2.U)
 }

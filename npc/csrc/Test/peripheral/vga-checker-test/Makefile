@@ -7,7 +7,7 @@ VGA_GUEST_DIR := $(abspath $(TEST_DIR)/../vga-test)
 VGA_GUEST := $(VGA_GUEST_DIR)/build/vga-test-riscv32i-ysyxsoc.bin
 BUILD_DIR := $(TEST_DIR)/build
 NPC_BUILD_DIR := $(BUILD_DIR)/npc-build
-NPC_CONFIG_JSON := $(NPC_BUILD_DIR)/generated/npc_config.typed.json
+NPC_CONFIG_JSON := $(NPC_BUILD_DIR)/generated/NPCConfigTyped.json
 # Scala 默认值写到隔离目录，避免覆盖产品树里已提交的
 # src/generated/ysyx_26030103_ConfigDefaults.scala：typed JSON 已携带本次
 # 配置的全部键，elaboration 不需要改产品默认值。

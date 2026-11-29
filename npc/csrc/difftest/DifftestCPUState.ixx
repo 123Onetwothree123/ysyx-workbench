@@ -1,6 +1,6 @@
 module;
 export module npc.difftest.DifftestCPUState;
-import npc.config;
+import npc.NPCConfig;
 import std;
 import npc.DUT;
 

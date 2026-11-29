@@ -1,5 +1,5 @@
 module;
-#include "npc_config_defaults.h"
+#include "NPCConfigDefaults.h"
 module npc.kconfig_contract;
 import std;
 namespace npc::kconfig_contract {
@@ -286,35 +286,35 @@ struct SelfTest {
   }
   void test_default_tables() {
     expect_true("default_npc_ram_base",
-                defaults::NpcRamBase() == 0x80000000LL);
+                defaults::NPCRAMBase() == 0x80000000LL);
     expect_true("default_npc_ram_size",
-                defaults::NpcRamSize() == 0x04000000LL);
+                defaults::NPCRAMSize() == 0x04000000LL);
     expect_true("default_sbi_fw_base_follows_ram",
-                defaults::SbiFwBase(defaults::NpcRamBase()) ==
-                    defaults::NpcRamBase());
+                defaults::SBIFWBase(defaults::NPCRAMBase()) ==
+                    defaults::NPCRAMBase());
     expect_true("default_sbi_next_addr_rv32",
-                defaults::SbiNextAddr(32) == 0x80400000LL);
+                defaults::SBINextAddress(32) == 0x80400000LL);
     expect_true("default_sbi_next_addr_rv64",
-                defaults::SbiNextAddr(64) == 0x80200000LL);
+                defaults::SBINextAddress(64) == 0x80200000LL);
     expect_true("default_sbi_fdt_addr",
-                defaults::SbiFdtAddr() == 0x80f00000LL);
+                defaults::SBIFDTAddress() == 0x80f00000LL);
     expect_true("default_linux_initramfs_addr",
-                defaults::LinuxInitramfsAddr() == 0x82000000LL);
+                defaults::LinuxInitramfsAddress() == 0x82000000LL);
     expect_true("default_pma_psram_act",
-                defaults::PmaPsramBase(0, 0) == 0x80000000LL);
+                defaults::PMAPSRAMBase(0, 0) == 0x80000000LL);
     expect_true("default_pma_psram_linux",
-                defaults::PmaPsramBase(1, 0) == 0xb0000000LL);
+                defaults::PMAPSRAMBase(1, 0) == 0xb0000000LL);
     expect_true("default_pma_sdram_act_base",
-                defaults::PmaSdramBase(0, 0) == 0xa0000000LL);
+                defaults::PMASDRAMBase(0, 0) == 0xa0000000LL);
     expect_true("default_pma_sdram_act_size",
-                defaults::PmaSdramSize(0, 0) == 0x02000000LL);
+                defaults::PMASDRAMSize(0, 0) == 0x02000000LL);
     expect_true("default_pma_sdram_linux_base",
-                defaults::PmaSdramBase(1, 0) == 0x80000000LL);
+                defaults::PMASDRAMBase(1, 0) == 0x80000000LL);
     expect_true("default_pma_sdram_linux_size",
-                defaults::PmaSdramSize(1, 0) == 0x08000000LL);
+                defaults::PMASDRAMSize(1, 0) == 0x08000000LL);
     expect_true("default_pma_reset_follows_mrom",
-                defaults::PmaSocResetAddr(defaults::PmaMromBase()) ==
-                    defaults::PmaMromBase());
+                defaults::PMASOCResetAddress(defaults::PMAMROMBase()) ==
+                    defaults::PMAMROMBase());
   }
   int run() {
     test_default_tables();
@@ -532,10 +532,17 @@ struct SelfTest {
               {"MMU_GEOMETRY_MODE", Value::make_string("standard")},
               {"MMU_PTE_FORMAT", Value::make_string("riscv32")}};
     expect_ok("rv32_standard_still_passes", values);
+    values = base_rv64();
+    values["XLEN"] = Value::make_int(32);
+    expect_error("rv32_standard_rejects_rv64_geometry", values,
+                 "RV32 STANDARD");
     values = base_sbi();
     expect_ok("sbi_opensbi_default_layout_passes", values);
     values = base_sbi();
     values["XLEN"] = Value::make_int(32);
+    values["MMU_LEVELS"] = Value::make_int(2);
+    values["MMU_PTE_SIZE_BYTES"] = Value::make_int(4);
+    values["MMU_PTE_FORMAT"] = Value::make_string("riscv32");
     values.erase("SBI_NEXT_ADDR");
     expect_ok("sbi_rv32_default_next_addr_passes", values);
     values = base_sbi();

@@ -89,9 +89,9 @@ case class ysyx_26030103_NPCConfig(
   DMACoherence:                 ysyx_26030103_DMACoherence = ysyx_26030103_DMACoherence.SoftwareFlush,
   // LSU 写缓冲项数(必须是2的幂, 环形队列按位回绕)
   WBufDepth:                    Int = KconfigDefaults.NpcWBufDepth,
-  // 历史遗留的单一地址窗口过滤；0/0 表示“不额外过滤”，可缓存性完全由
+  // 单一地址窗口过滤；0/0 表示“不额外过滤”，可缓存性完全由
   // PMARegions 决定。当前没有 Kconfig 符号能安全表达多段 cacheable 区域，
-  // 因此不再作为构造参数暴露，避免出现“看起来可配置、实际恒为 0”的字段。
+  // 因此不暴露为构造参数，避免出现“看起来可配置、实际恒为 0”的字段。
   // DCache/LSU 的接口暂时保留，删除需要同步修改 src/Cache 与 src/MEM。
   PMARegions:                   Seq[ysyx_26030103_PMARegion] = ysyx_26030103_PhysicalMemoryMap.SoC(HasChipLink = false),
   // 分支预测

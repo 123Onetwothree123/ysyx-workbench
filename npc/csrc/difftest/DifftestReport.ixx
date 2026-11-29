@@ -1,12 +1,11 @@
 export module npc.difftest.report;
 import std;
+import npc.ABIRegisterNames;
 export namespace npc::difftest
 {
-inline constexpr std::array<std::string_view, 32> GPRNames{
-    "zero", "ra", "sp", "gp", "tp", "t0", "t1", "t2",
-    "s0/fp", "s1", "a0", "a1", "a2", "a3", "a4", "a5",
-    "a6", "a7", "s2", "s3", "s4", "s5", "s6", "s7",
-    "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6"};
+// 规范 ABI 名来自唯一表；x8 显示为 "s0"，"fp" 仅作为输入别名。
+inline constexpr std::array<std::string_view, 32> GPRNames =
+    npc::ABI::RegisterNames;
 struct ReportGPRState
 {
     std::array<std::uint64_t, 32> GPR{};
@@ -21,6 +20,19 @@ struct ReportCSRState
     bool HasMtval{};
     std::uint64_t Mtval{};
     std::string MtvalLabel{"mtval"};
+};
+// 报告侧 CSR 字段描述：显示名 + 报告成员。顺序与 npc::CSR::CoreFields
+// 一致，成员顺序/名称保持原样。
+struct ReportCSRField
+{
+    std::string_view Name;
+    std::uint64_t ReportCSRState::*Report;
+};
+inline constexpr ReportCSRField ReportCSRFields[]{
+    {"mstatus", &ReportCSRState::Mstatus},
+    {"mtvec", &ReportCSRState::Mtvec},
+    {"mepc", &ReportCSRState::Mepc},
+    {"mcause", &ReportCSRState::Mcause},
 };
 struct ReportFPState
 {
@@ -83,13 +95,13 @@ struct DifftestReport
 }
 // 后缀顺序固定为-csr、-fp，GPR差异只用基串表示
 [[nodiscard]] inline std::string EventNameWithSuffix(std::string_view Base,
-                                                     bool CsrOk,
-                                                     bool FpOk)
+                                                     bool CSROk,
+                                                     bool FPOk)
 {
     std::string Event{Base};
-    if (!CsrOk)
+    if (!CSROk)
         Event += "-csr";
-    if (!FpOk)
+    if (!FPOk)
         Event += "-fp";
     return Event;
 }
@@ -267,12 +279,13 @@ struct DifftestReport
             std::uint64_t Ref;
             std::uint64_t Dut;
         };
-        std::vector<Entry> Entries{
-            {"mstatus", Report.RefCSR->Mstatus, Report.DUTCSR->Mstatus},
-            {"mtvec", Report.RefCSR->Mtvec, Report.DUTCSR->Mtvec},
-            {"mepc", Report.RefCSR->Mepc, Report.DUTCSR->Mepc},
-            {"mcause", Report.RefCSR->Mcause, Report.DUTCSR->Mcause},
-        };
+        std::vector<Entry> Entries;
+        for (const auto &Field : ReportCSRFields)
+        {
+            Entries.push_back({Field.Name,
+                               (*Report.RefCSR).*Field.Report,
+                               (*Report.DUTCSR).*Field.Report});
+        }
         if (Report.RefCSR->HasMtval && Report.DUTCSR->HasMtval)
         {
             Entries.push_back({Report.RefCSR->MtvalLabel,

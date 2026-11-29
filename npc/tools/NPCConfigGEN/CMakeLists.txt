@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(npc_config_gen LANGUAGES CXX)
+project(NPCConfigGenerator LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -7,7 +7,7 @@ set(CMAKE_CXX_EXTENSIONS ON)
 set(CMAKE_CXX_SCAN_FOR_MODULES ON)
 
 if(NOT CMAKE_GENERATOR MATCHES "Ninja")
-    message(FATAL_ERROR "npc_config_gen requires the Ninja generator")
+    message(FATAL_ERROR "NPCConfigGenerator requires the Ninja generator")
 endif()
 
 set(NPC_CONFIG_GEN_SOURCES
@@ -28,23 +28,23 @@ set(NPC_CONFIG_GEN_SOURCES
     TypedConfig/render.cpp
 )
 
-add_executable(npc_config_gen ${NPC_CONFIG_GEN_SOURCES})
-target_sources(npc_config_gen PRIVATE
+add_executable(NPCConfigGenerator ${NPC_CONFIG_GEN_SOURCES})
+target_sources(NPCConfigGenerator PRIVATE
     FILE_SET CXX_MODULES
     BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}
     FILES npc.configgen.ixx
 )
 # Generated from the same schema as Kconfig.  It is committed so a fresh
 # checkout can build the tools before the first configuration run.
-target_include_directories(npc_config_gen PRIVATE
+target_include_directories(NPCConfigGenerator PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../params/generated
 )
 # CMake 3.30+ 自带 import std 支持；更老的版本用项目提供的 std 模块。
 if(CMAKE_VERSION VERSION_LESS 3.30)
     include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/NPCStdModule.cmake)
-    npc_add_std_module(npc_config_gen)
+    npc_add_std_module(NPCConfigGenerator)
 endif()
-target_compile_options(npc_config_gen PRIVATE -Wall -Wextra)
-set_target_properties(npc_config_gen PROPERTIES
+target_compile_options(NPCConfigGenerator PRIVATE -Wall -Wextra)
+set_target_properties(NPCConfigGenerator PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}
 )

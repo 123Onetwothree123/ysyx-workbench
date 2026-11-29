@@ -2,7 +2,7 @@ module;
 #include <verilated.h>
 module npc.sdb.command.siCommand;
 import npc.Output;
-import npc.config;
+import npc.NPCConfig;
 import npc.NPCTrap;
 import npc.DUT;
 import npc.sdb.SDBCommandUtils;

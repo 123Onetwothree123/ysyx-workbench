@@ -2,7 +2,7 @@ module;
 #include <elf.h>
 module npc.elf.ELFPrinter;
 import std;
-import npc.config;
+import npc.NPCConfig;
 import npc.unicode;
 import npc.elf.ELFFile;
 import npc.elf.ELFNames;

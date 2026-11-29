@@ -1,6 +1,6 @@
 export module npc.DUT;
 export import ysyx_26030103_TargetTop;
-import npc.config;
+import npc.NPCConfig;
 import std;
 import npc.DicArchCounterStats;
 import npc.VgaChecker;
@@ -9,6 +9,7 @@ import npc.CheckpointController;
 import npc.DebugStateMirror;
 import npc.PerfCounterAccumulator;
 import npc.SimulationContext;
+import npc.CSRSnapshot;
 
 export class DUT
 {
@@ -40,20 +41,9 @@ private:
     [[nodiscard]] std::uint64_t ReadPhysicalFPR(std::uint32_t index);
 
 public:
-    struct RetireCSRState
-    {
-        npc::XWord mstatus{};
-        npc::XWord mtvec{};
-        npc::XWord mepc{};
-        npc::XWord mcause{};
-    };
-    struct TrapCSRState
-    {
-        npc::XWord mstatus{};
-        npc::XWord mtvec{};
-        npc::XWord mepc{};
-        npc::XWord mcause{};
-    };
+    // 退休点与 trap 点共用同一组 CSR 字段；字段表见 npc.CSRSnapshot。
+    using RetireCSRState = npc::CSR::CoreState;
+    using TrapCSRState = npc::CSR::CoreState;
     explicit DUT(SimulationContext &Context);
     ~DUT();
     [[nodiscard]] SimulationContext &Context() noexcept;

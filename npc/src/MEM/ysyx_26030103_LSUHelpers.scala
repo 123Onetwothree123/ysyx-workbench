@@ -24,15 +24,18 @@ private[mem] trait LSUHelpers {
   )
 
   // 分段地址/页 1 判定只有一份实现，见 ysyx_26030103_LSUSegment。
-  private[mem] def Page1Va(va: UInt, addressWidth: Int): UInt =
-    ysyx_26030103_LSUSegment.Page1Va(va, addressWidth)
+  private[mem] def Page1VirtualAddress(
+      VirtualAddress: UInt,
+      AddressWidth: Int
+  ): UInt =
+    ysyx_26030103_LSUSegment.Page1VirtualAddress(VirtualAddress, AddressWidth)
 
   private[mem] def CrossesPage(
       upper: UInt,
       base: UInt,
-      addressWidth: Int
+      AddressWidth: Int
   ): Bool =
-    ysyx_26030103_LSUSegment.CrossesPage(upper, base, addressWidth)
+    ysyx_26030103_LSUSegment.CrossesPage(upper, base, AddressWidth)
 
   private[mem] def PlanAccess(
       va: UInt,
@@ -67,7 +70,7 @@ private[mem] trait LSUHelpers {
       last = last,
       singleGranule = singleGranule,
       crossPage = CrossesPage(last, bytes, addressWidth),
-      page1Va = Page1Va(bytes, addressWidth),
+      page1Va = Page1VirtualAddress(bytes, addressWidth),
       cause46 = cause46,
       cause57 = cause57,
       misaligned = misaligned,

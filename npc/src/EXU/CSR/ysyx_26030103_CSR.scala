@@ -181,7 +181,7 @@ class ysyx_26030103_CSR(
     (0x000c0122L | sstatusFsMaskValue) & ~sstatusFsMaskValue
   def isCSRAddress(address: Int): Bool = io.CSRAddress === address.U(12.W)
   // 唯一的 CSR 地址/权限/写掩码表。IDU 与 CSR 各自例化一个组合译码器，
-  // 但两边使用同一张 table，不再各自维护地址比较树和实现集合。
+  // 两边共用这张表，不各自维护地址比较树和实现集合。
   private val csrAddressEntries =
     ysyx_26030103_CSRAddressMap.entries(profile, XLEN, UseF, pmuZihpm, pmuSscofpmf, pmuCounterCount)
   private val csrAddressDecoder =
@@ -557,7 +557,7 @@ class ysyx_26030103_CSR(
   } else false.B
 
   // 这里只生成原始写入值；mstatus 模块在寄存器写入处统一 legalize，
-  // CSR 不再对 trap/MRET/SRET 结果重复一遍 Legalize。
+  // trap/MRET/SRET 结果不在这里重复 Legalize。
   val mstatusExceptionData = {
     val mTrap = trapEntryMachine(mstatusReadData, privilege)
     if (hasS) {
@@ -606,15 +606,15 @@ class ysyx_26030103_CSR(
     } else 0.U(32.W)
   // mstatus 的写掩码来自共享表项；sstatus 是 mstatus 的受限视图，
   // 写 sstatus 时先按 mstatus 写掩码合并（保留不可写字段的旧值），
-  // 再只取 sstatus 可见位。这个顺序与旧实现一致。
-  val mstatusWriteMask =
-    ysyx_26030103_CSRAddressMap.mstatusWriteMask(profile, UseF).U(32.W)
+  // 再只取 sstatus 可见位。
+  val MstatusWriteMask =
+    ysyx_26030103_CSRAddressMap.MstatusWriteMask(profile, UseF).U(32.W)
   val MstatusCSRData       = {
     // CSRWriteData 已按共享译码器给出的 mstatus/sstatus 写掩码完成
     // read-modify-write；这里只需要处理 sstatus 的受限视图。
     val written = write32(mstatusReadData)
     val masked =
-      (mstatusReadData & ~mstatusWriteMask) | (written & mstatusWriteMask)
+      (mstatusReadData & ~MstatusWriteMask) | (written & MstatusWriteMask)
     if (hasS && csrOn(Address.Sstatus)) {
       Mux(
         isCSRAddress(Address.Sstatus),
@@ -757,7 +757,7 @@ class ysyx_26030103_CSR(
   for (word  <- 0 until PMPConfigWords) {
     // RV64：pmpcfg0=0x3a0（entry 0..7），pmpcfg2=0x3a2（entry 8..15）。
     // RV32：pmpcfg0..3=0x3a0..0x3a3（每个 4 项）。
-    val configAddress = Address.pmpCfg(XLEN, word)
+    val configAddress = Address.PMPConfig(XLEN, word)
     // 每个 8 位表项保留 L/A[1:0]/X/W/R，清掉保留位 [6:5]；已经被 L
     // 锁定的表项忽略本次写入（包括试图把 L 清 0 的写）。
     val writableBytes = VecInit(
@@ -785,7 +785,7 @@ class ysyx_26030103_CSR(
       } else false.B
     when(
       CSRWriteEnable &&
-        io.CSRAddress === Address.pmpAddr(entry).U(12.W) &&
+        io.CSRAddress === Address.PMPAddress(entry).U(12.W) &&
         !entryLocked && !nextTorLocked
     ) {
       // RV32 PMP 地址为 30 位；RV64 pmpaddr 为标准 54 位。
@@ -961,7 +961,7 @@ class ysyx_26030103_CSR(
   // DYN 指令仍用旧舍入模式）。异常/MRET/SRET 会冲刷年轻指令，只有软件
   // CSR 写需要旁路。
   // mstatus.io.rdataNext 是寄存器模块已经 legalize 过的时钟沿后值；
-  // 软件写时直接旁路它，不再在 CSR 里重新展开 legalize。
+  // 软件写时直接旁路它，这里不重新展开 legalize。
   io.CurrentMstatus := Mux(
     mstatusWriteEnable || sstatusFsWriteEnable,
     mstatusArchValue(mstatus.io.rdataNext),
@@ -991,12 +991,12 @@ class ysyx_26030103_CSR(
     Mux(entryConfig === 3.U, pmpaddrReg(index) | napotTail, pmpaddrReg(index) & ~lowZeroMask)
   }
   // 读数据按共享表的 ReadSource 选择。表本身决定哪些地址存在，
-  // 这里不再维护第二份地址列表。
+  // 这里不维护第二份地址列表。
   private def csrReadData(
     entry: ysyx_26030103_CSRAddressMap.Entry
   ): UInt = {
     import ysyx_26030103_CSRAddressMap._
-    entry.read match {
+    entry.ReadSource match {
       case MstatusRead       => mstatusReadDataWide
       case SstatusRead       => sstatusArchValue
       case FflagsRead        => widen32(fflagsReg)
@@ -1031,21 +1031,21 @@ class ysyx_26030103_CSR(
       case McountinhibitRead => widen32(mcountinhibit)
       case PmuRead           => pmuOpt.map(_.io.readData).getOrElse(0.U(XLEN.W))
       case IdentityRead      =>
-        entry.address match {
+        entry.Address match {
           case Address.Mvendorid => widen32(mvendoridReadData)
           case Address.Marchid   => widen32(marchidReadData)
           case Address.Mimpid    => widen32(mimpidReadData)
           case _                 => widen32(mhartidReadData)
         }
-      case PmpCfgRead        => pmpcfgReg(entry.index)
-      case PmpAddrRead       => pmpaddrReadValue(entry.index)
+      case PMPConfigRead        => pmpcfgReg(entry.Index)
+      case PMPAddressRead       => pmpaddrReadValue(entry.Index)
       case ZeroRead          => 0.U(XLEN.W)
     }
   }
   val CSRRawReadData =
     if (csrAddressEntries.isEmpty) 0.U(XLEN.W)
     else
-      MuxLookup(io.CSRAddress, 0.U(XLEN.W))(csrAddressEntries.map(entry => entry.address.U(12.W) -> csrReadData(entry)))
+      MuxLookup(io.CSRAddress, 0.U(XLEN.W))(csrAddressEntries.map(entry => entry.Address.U(12.W) -> csrReadData(entry)))
   // mstatus/satp 的 mask/set 已在各自读值处应用一次；这里不再二次
   // CSRReadMask/CSRReadSet，避免 set 位被下一层 mask 清掉。
   io.CSR_rdata := Mux(CSRImplemented, CSRRawReadData, 0.U(XLEN.W))
@@ -1078,7 +1078,7 @@ class ysyx_26030103_CSR(
   // 退休级快照表示本指令执行后的 CSR 状态。高半区也要带上 RV64
   // mstatus.SXL/UXL，保证 DiffTest 的 CSR 视图与 CSR 读口一致。
   // rdataNext 是寄存器模块在写入处 legalize/align 过的下一状态，
-  // 这里不再重复 Legalize/Align。
+  // 这里不重复 Legalize/Align。
   io.StateMstatus  := mstatusArchValue(
     Mux(mstatus.io.wen, mstatus.io.rdataNext, mstatusReadData))
   io.StateMtvec    := mtvec.io.rdataNext

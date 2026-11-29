@@ -1637,7 +1637,7 @@
       "derived": false,
       "file": "npc/kconfig/Kconfig.mmu",
       "file_order": 5,
-      "help": "profile 只提供 Kconfig default：选择后为对应的 PTW/TLB 参数\n填入默认值，不会在 npc_config_gen 阶段二次覆盖 .config。\n因此显式写入 .config 的值优先；需要逐项手调时选择 custom\n（custom 不套用任何 profile 预设）。页大小/级数/PTE 几何不受\nprofile 影响，需要非标准几何请选择 MMU_GEOMETRY_MODE=CUSTOM。\nbalanced：PTW walk/bus 2/1，PTW cache 关闭，TLB reg/plru，\n  ITLB 16x2、DTLB 32x4、UTLB 32x4，miss queue 4/4/8，\n  超级页 CAM 4；TLB 组织由 TLB_SPLIT/TLB_UNIFIED 单独控制\nmin_area：PTW walk/bus 1/1，TLB RR，ITLB 4x1、DTLB 8x1、\n  UTLB 8x1，miss queue 2/2/4，超级页 CAM 2\nhigh_perf：PTW walk/bus 4/4 pipelined，PTW cache 32x4，VIPT，\n  SRAM TLB，ITLB 32x4、DTLB 64x4、UTLB 64x8，\n  miss queue 8/8/16，超级页 CAM 8",
+      "help": "profile 只提供 Kconfig default：选择后为对应的 PTW/TLB 参数\n填入默认值，不会在 NPCConfigGenerator 阶段二次覆盖 .config。\n因此显式写入 .config 的值优先；需要逐项手调时选择 custom\n（custom 不套用任何 profile 预设）。页大小/级数/PTE 几何不受\nprofile 影响，需要非标准几何请选择 MMU_GEOMETRY_MODE=CUSTOM。\nbalanced：PTW walk/bus 2/1，PTW cache 关闭，TLB reg/plru，\n  ITLB 16x2、DTLB 32x4、UTLB 32x4，miss queue 4/4/8，\n  超级页 CAM 4；TLB 组织由 TLB_SPLIT/TLB_UNIFIED 单独控制\nmin_area：PTW walk/bus 1/1，TLB RR，ITLB 4x1、DTLB 8x1、\n  UTLB 8x1，miss queue 2/2/4，超级页 CAM 2\nhigh_perf：PTW walk/bus 4/4 pipelined，PTW cache 32x4，VIPT，\n  SRAM TLB，ITLB 32x4、DTLB 64x4、UTLB 64x8，\n  miss queue 8/8/16，超级页 CAM 8",
       "id": "MMU_PROFILE",
       "line": 26,
       "menu_path": [
@@ -24267,7 +24267,7 @@
       "derived_reason": "no_prompt",
       "file": "npc/kconfig/Kconfig.mmu",
       "file_order": 13,
-      "help": "RTL 侧几何模式名称；CUSTOM 会出现在 elaboration 日志和\nnpc_config.typed.json 的 soc/mmu 配置中，明确标记 non-standard。",
+      "help": "RTL 侧几何模式名称；CUSTOM 会出现在 elaboration 日志和\nNPCConfigTyped.json 的 soc/mmu 配置中，明确标记 non-standard。",
       "implies": [],
       "is_menuconfig": false,
       "kconfig_type": "string",

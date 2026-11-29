@@ -1,7 +1,7 @@
 module;
 module npc.sdb.command.cCommand;
 import npc.Output;
-import npc.config;
+import npc.NPCConfig;
 import npc.NPCTrap;
 import npc.DUT;
 import npc.sdb.NPCEvaluationContext;

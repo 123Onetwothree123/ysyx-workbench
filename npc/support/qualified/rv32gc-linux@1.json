@@ -8,7 +8,7 @@
       "effective_hash": "67f5c141d32f2abee2eadfbe1e9ecd08010dee30db4c5ffada03d635415fe55d",
       "evidence": {
         "l0_kconfig_contract": "pass",
-        "l1_npc_config_gen": "pass",
+        "l1_NPCConfigGenerator": "pass",
         "l2_chisel_elaboration": "pass",
         "note": "L2 Chisel elaboration only; no Linux boot evidence. This exact hash is not a claim that RV32 Linux boots.",
         "scope": "elaboration-only"
@@ -63,7 +63,7 @@
     "selection": "all-defconfigs",
     "stages": [
       "L0 Kconfig + contract",
-      "L1 npc_config_gen",
+      "L1 NPCConfigGenerator",
       "L2 Chisel elaboration"
     ]
   },

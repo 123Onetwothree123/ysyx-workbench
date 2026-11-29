@@ -1,7 +1,7 @@
 module;
 #include <elf.h>
 export module npc.elf.ELFFile;
-import npc.config;
+import npc.NPCConfig;
 import std;
 namespace npc::elf::detail
 {

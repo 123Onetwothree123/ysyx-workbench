@@ -3,7 +3,7 @@
   "description": "One-off example computed from an isolated rv32i_defconfig workdir. The repository .config/include/generated files were not used as scratch; typed JSON and canonical JSON were written under /tmp.",
   "source": {
     "defconfig": "npc/configs/rv32i_defconfig",
-    "typed_json_generator": "npc/tools/build/npc_config_gen",
+    "typed_json_generator": "npc/tools/build/NPCConfigGenerator",
     "typed_json_location": "/tmp/opencode/paramgen-new-presets/rv32i/typed.json (not committed)"
   },
   "npc_config_hash": "65fc26e772f081d4",

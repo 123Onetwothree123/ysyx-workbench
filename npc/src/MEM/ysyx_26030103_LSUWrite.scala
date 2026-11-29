@@ -27,8 +27,8 @@ private[mem] trait LSUWrite {
       io.DataBus.AW.AWVALID := !WbAWDone
       io.DataBus.AW.AWADDR :=
         Mux(wbHeadMisaligned, wbHeadSegPaddr, wbHeadEffectiveAddress)
-      io.DataBus.AW.AWLEN := wbBeatPlan.len
-      io.DataBus.AW.AWSIZE := wbBeatPlan.size
+      io.DataBus.AW.AWLEN := wbBeatPlan.Length
+      io.DataBus.AW.AWSIZE := wbBeatPlan.Size
       io.DataBus.AW.AWBURST := 1.U
       io.DataBus.W.WVALID := !wbWDone
       io.DataBus.W.WDATA :=
@@ -45,16 +45,16 @@ private[mem] trait LSUWrite {
           ysyx_26030103_LSUAXIBeat.WriteStrobe(
             wbHeadStrobe, wbHeadEffectiveAddress,
             wbHeadIsWide, busWide, wbBeat))
-      io.DataBus.W.WLAST := wbBeatPlan.lastBeat(wbBeat)
+      io.DataBus.W.WLAST := wbBeatPlan.LastBeat(wbBeat)
     }
     // 本拍 W 握手是否完成整笔 store 的全部数据拍。
-    val wbWFinishes = wbWfire && wbBeatPlan.lastBeat(wbBeat)
+    val wbWFinishes = wbWfire && wbBeatPlan.LastBeat(wbBeat)
     switch(wbState) {
       is(wbIdle) {
         when(wbCanStart) {
           when(wbAWfire) { WbAWDone := true.B }
           when(wbWfire) {
-            when(wbBeatPlan.multiBeat && !wbBeat) { wbBeat := 1.U }
+            when(wbBeatPlan.MultiBeat && !wbBeat) { wbBeat := 1.U }
               .otherwise { wbWDone := true.B }
           }
           when(wbAWfire && wbWFinishes) {
@@ -71,7 +71,7 @@ private[mem] trait LSUWrite {
       is(wbIssue) {
         when(wbAWfire) { WbAWDone := true.B }
         when(wbWfire) {
-          when(wbBeatPlan.multiBeat && !wbBeat) { wbBeat := 1.U }
+          when(wbBeatPlan.MultiBeat && !wbBeat) { wbBeat := 1.U }
             .otherwise { wbWDone := true.B }
         }
         when((WbAWDone || wbAWfire) && (wbWDone || wbWFinishes)) {

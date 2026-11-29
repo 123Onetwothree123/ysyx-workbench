@@ -1,5 +1,5 @@
 module;
-#include "npc_config_defaults.h"
+#include "NPCConfigDefaults.h"
 module npc.configgen;
 import std;
 namespace npc::configgen {
@@ -44,7 +44,7 @@ void addInterrupt(TypedFields &root, const Config &values)
     TypedFields PLIC;
     addField(PLIC, "sources",
              TypedJson::integer(
-                 flatInt(values, "PLIC_SOURCES", defaults::PlicSources())));
+                 flatInt(values, "PLIC_SOURCES", defaults::PLICSources())));
     addField(PLIC, "priority_bits",
              TypedJson::integer(
                  flatInt(values, "PLIC_PRIORITY_BITS", 3)));
@@ -53,10 +53,10 @@ void addInterrupt(TypedFields &root, const Config &values)
                  flatInt(values, "PLIC_MAX_PRIORITY", 7)));
     addField(PLIC, "base",
              TypedJson::integer(
-                 flatInt(values, "PLIC_BASE", defaults::PlicBase())));
+                 flatInt(values, "PLIC_BASE", defaults::PLICBase())));
     addField(PLIC, "size",
              TypedJson::integer(
-                 flatInt(values, "PLIC_SIZE", defaults::PlicSize())));
+                 flatInt(values, "PLIC_SIZE", defaults::PLICSize())));
     addField(interrupt, "PLIC", TypedJson::object(std::move(PLIC)));
     addField(root, "interrupt", TypedJson::object(std::move(interrupt)));
 }

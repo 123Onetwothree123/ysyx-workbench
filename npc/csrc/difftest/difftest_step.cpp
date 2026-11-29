@@ -1,7 +1,7 @@
 module npc.difftest.difftest;
 import std;
 import npc.Output;
-import npc.config;
+import npc.NPCConfig;
 import npc.difftest.DifftestCPUState;
 import npc.difftest.report;
 import :detail;

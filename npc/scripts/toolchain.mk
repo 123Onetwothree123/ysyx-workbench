@@ -47,6 +47,13 @@ GSIM_MODEL := $(GSIM_DIR)/riscv32e_npc_SimTop0.cpp
 GSIM_BIN := $(abspath $(CONFIG_BUILD_DIR)/ysyx_26030103_gsim)
 GSIM_HARNESS := $(abspath $(CSRC_DIR)/gsim/main.cpp)
 GSIM_OBJ_DIR := $(abspath $(CONFIG_BUILD_DIR)/gsim_obj)
+# gsim 侧只需要这两个共享模块（镜像打包与复位拍数）；AbiRegisterNames/
+# CsrSnapshotFields 只有 Verilator harness 消费，不给 gsim 编译。
+GSIM_MODULE_SRCS := $(abspath $(CSRC_DIR)/sim/ImageWords.ixx) \
+	$(abspath $(CSRC_DIR)/sim/ResetSequencer.ixx)
+GSIM_MODULE_DIR := $(GSIM_OBJ_DIR)/modules
+GSIM_MODULE_FLAGS := -fprebuilt-module-path=$(GSIM_MODULE_DIR) \
+	-Wno-reserved-module-identifier
 GSIM_CONFIG_STAMP := $(abspath $(CONFIG_BUILD_DIR)/gsim_config.stamp)
 GSIM_SCALA_SOURCES := $(shell find src -type f -name "*.scala" 2>/dev/null | sort)
 
@@ -99,7 +106,7 @@ GSIM_DEFINES := -DNPC_GSIM_CACHE_PADDING=$(GSIM_CACHE_PADDING) \
 GSIM_BASE_CXXFLAGS := -std=$(GSIM_CXX_STD) $(GSIM_OPT_FLAG) \
 	$(GSIM_RUNTIME_FLAGS) $(GSIM_STDLIB_FLAG) $(GSIM_DEFINES) -isystem $(GSIM_DIR)
 # GSIM生成的C++不保证warning-clean，警告选项只作用于harness
-GSIM_HARNESS_CXXFLAGS := $(GSIM_BASE_CXXFLAGS) $(GSIM_WARN_FLAGS)
+GSIM_HARNESS_CXXFLAGS := $(GSIM_BASE_CXXFLAGS) $(GSIM_WARN_FLAGS) $(GSIM_MODULE_FLAGS)
 GSIM_MODEL_CXXFLAGS := $(GSIM_BASE_CXXFLAGS)
 GSIM_LDFLAGS := $(GSIM_RUNTIME_FLAGS) $(GSIM_STDLIB_FLAG) $(GSIM_LD_FLAG)
 ifeq ($(CONFIG_LIB_HARDENING),y)
@@ -137,7 +144,7 @@ nvboard-direct-unsupported:
 	@echo "错误：NVBoard 只能绑定 ysyxSoCFull 的外设引脚；direct-NPC 顶层没有可绑定的 GPIO/VGA/UART 引脚。请使用 SIM_TOP=soc。" >&2
 	@exit 2
 endif
-# C++ 侧的配置入口是生成的 npc.config 模块。C++ 源码不再消费任何
+# C++ 侧的配置入口是生成的 npc.NPCConfig 模块。C++ 源码不再消费任何
 # CONFIG_* 编译宏，模块由 .config 派生，构建命令只需区分目标顶层。
 COMMON_INCFLAGS = $(addprefix -I, $(abspath $(CSRC_DIR)) $(abspath $(CSRC_DIR)/sdb) $(abspath $(CSRC_DIR)/sdb/command) $(abspath $(CSRC_DIR)/tools/expressions) $(abspath $(CSRC_DIR)/trace) $(abspath $(OBJ_DIR)))
 CC_OPT ?= -O3

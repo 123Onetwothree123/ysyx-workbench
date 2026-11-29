@@ -1,7 +1,7 @@
 module;
 module npc.trace.disasm;
 
-import npc.config;
+import npc.NPCConfig;
 static csh handle{};
 static bool initialized{false};
 void init_disasm()

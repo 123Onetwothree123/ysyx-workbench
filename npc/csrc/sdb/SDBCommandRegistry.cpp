@@ -1,5 +1,5 @@
 module npc.sdb.SDBCommandRegistry;
-import npc.config;
+import npc.NPCConfig;
 import npc.Output;
 import npc.SimulationContext;
 import npc.sdb.SDBCommandUsage;

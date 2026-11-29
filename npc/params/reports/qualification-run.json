@@ -3849,7 +3849,7 @@
     " M npc/support/qualified/rv32imac-linux@1.json",
     " M npc/support/qualified/rv64gc-linux@1.json",
     " M npc/tools/ParamGen/gen_kconfig.py",
-    "?? npc/params/generated/npc_config_defaults.h",
+    "?? npc/params/generated/NPCConfigDefaults.h",
     "?? npc/tools/ParamGen/check_defaults_consistency.py"
   ],
   "git_head": "875e77b30fdd5676867ece431d4f7bd0dd497536",
@@ -4344,7 +4344,7 @@
     "include/config/x/initial/fast.h": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "include/config/xlen.h": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "include/generated/autoconf.h": "3a64a3ae89619ec8855dfee4acdc85553a3794a111e8f9bc94a2011f3713c171",
-    "include/generated/npc_config.json": "ce2ef871c93738ca92f83927dfb719b959fa083facf3444d5e3d45700705ae75"
+    "include/generated/NPCConfigFlat.json": "ce2ef871c93738ca92f83927dfb719b959fa083facf3444d5e3d45700705ae75"
   },
   "repo_config_before": {
     ".config": "35b159ebdd1ddd2608ec5f25a737c9d9b8ccce4996c278dff577cad38b6b7960",
@@ -4809,13 +4809,13 @@
     "include/config/x/initial/fast.h": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "include/config/xlen.h": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "include/generated/autoconf.h": "3a64a3ae89619ec8855dfee4acdc85553a3794a111e8f9bc94a2011f3713c171",
-    "include/generated/npc_config.json": "ce2ef871c93738ca92f83927dfb719b959fa083facf3444d5e3d45700705ae75"
+    "include/generated/NPCConfigFlat.json": "ce2ef871c93738ca92f83927dfb719b959fa083facf3444d5e3d45700705ae75"
   },
   "repo_config_untouched": true,
   "schema": 1,
   "stages": {
     "L0": "Kconfig + kconfig_contract (defconfig and generated config)",
-    "L1": "npc_config_gen (typed/effective/scala/module)",
+    "L1": "NPCConfigGenerator (typed/effective/scala/module)",
     "L2": "Chisel elaboration via mill",
     "L3/L4": "not run (no full Verilator build, no simulation)"
   },

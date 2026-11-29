@@ -4,7 +4,7 @@ module npc.difftest.difftest;
 import ysyx_26030103_Platform;
 import std;
 import npc.Output;
-import npc.config;
+import npc.NPCConfig;
 import npc.difftest.DifftestCPUState;
 import npc.difftest.report;
 import :detail;

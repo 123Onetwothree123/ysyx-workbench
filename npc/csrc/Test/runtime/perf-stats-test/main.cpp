@@ -1,6 +1,6 @@
 import std;
 import npc.DicArchCounterStats;
-import npc.config;
+import npc.NPCConfig;
 import npc.NPCSimResult;
 import npc.PerfCounterDescriptors;
 
@@ -204,46 +204,46 @@ int main(int argc, char **argv)
         for (std::size_t index{0}; index < npc::CounterDescriptorCount; ++index)
         {
             const auto &descriptor{npc::CounterDescriptors[index]};
-            check(!descriptor.name.empty(), "descriptor name must not be empty");
-            check(names.insert(descriptor.name).second,
+            check(!descriptor.Name.empty(), "descriptor name must not be empty");
+            check(names.insert(descriptor.Name).second,
                   "descriptor names must be unique");
-            check(descriptor.field != nullptr,
+            check(descriptor.Field != nullptr,
                   "descriptor field pointer must not be null");
             for (std::size_t other{0}; other < index; ++other)
             {
-                check(npc::CounterDescriptors[other].field != descriptor.field,
+                check(npc::CounterDescriptors[other].Field != descriptor.Field,
                       "descriptor fields must be unique");
             }
-            switch (descriptor.reporting)
+            switch (descriptor.Reporting)
             {
-            case npc::CounterReporting::TextAndCsv:
-                check(descriptor.print_group != npc::PrintGroup::None &&
-                          !descriptor.print_label.empty() &&
-                          !descriptor.csv_label.empty(),
-                      "TextAndCsv descriptor must declare both routes");
+            case npc::CounterReporting::TextAndCSV:
+                check(descriptor.Group != npc::PrintGroup::None &&
+                          !descriptor.PrintLabel.empty() &&
+                          !descriptor.CSVLabel.empty(),
+                      "TextAndCSV descriptor must declare both routes");
                 break;
             case npc::CounterReporting::TextOnly:
-                check(descriptor.print_group != npc::PrintGroup::None &&
-                          !descriptor.print_label.empty() &&
-                          descriptor.csv_label.empty(),
+                check(descriptor.Group != npc::PrintGroup::None &&
+                          !descriptor.PrintLabel.empty() &&
+                          descriptor.CSVLabel.empty(),
                       "TextOnly descriptor must declare only the text route");
                 break;
             case npc::CounterReporting::InternalOnly:
-                check(descriptor.print_group == npc::PrintGroup::None &&
-                          descriptor.print_label.empty() &&
-                          descriptor.csv_label.empty(),
+                check(descriptor.Group == npc::PrintGroup::None &&
+                          descriptor.PrintLabel.empty() &&
+                          descriptor.CSVLabel.empty(),
                       "InternalOnly descriptor must not declare an output route");
                 break;
             }
-            if (!descriptor.csv_label.empty())
-                ++expected_csv_labels[descriptor.csv_label];
+            if (!descriptor.CSVLabel.empty())
+                ++expected_csv_labels[descriptor.CSVLabel];
         }
 
         // 读满所有计数器，触发派生行、条件行和 cache 行。
         DicArchCounterStats full{};
         for (std::size_t index{0}; index < npc::CounterDescriptorCount; ++index)
         {
-            full.*npc::CounterDescriptors[index].field = index + 7;
+            full.*npc::CounterDescriptors[index].Field = index + 7;
         }
         const auto report{
             npc::FormatDicArchCounterStatistics(full, 1000, 500)};
@@ -281,21 +281,21 @@ int main(int argc, char **argv)
         for (std::size_t index{0}; index < npc::CounterDescriptorCount; ++index)
         {
             const auto &descriptor{npc::CounterDescriptors[index]};
-            if (descriptor.reporting == npc::CounterReporting::InternalOnly)
+            if (descriptor.Reporting == npc::CounterReporting::InternalOnly)
                 continue;
             const bool feature_off{
                 (!npc::HasICache &&
-                 descriptor.print_group == npc::PrintGroup::ICache) ||
+                 descriptor.Group == npc::PrintGroup::ICache) ||
                 (!npc::HasDCache &&
-                 descriptor.print_group == npc::PrintGroup::DCache) ||
+                 descriptor.Group == npc::PrintGroup::DCache) ||
                 (!npc::HasM &&
-                 descriptor.name.starts_with("mdu_"))};
+                 descriptor.Name.starts_with("mdu_"))};
             if (!feature_off)
             {
                 check(report.printed[index],
                       std::format(
                           "descriptor '{}' is sampled but never printed",
-                          descriptor.name));
+                          descriptor.Name));
             }
         }
 

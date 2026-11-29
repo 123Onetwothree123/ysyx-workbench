@@ -6,7 +6,7 @@ import scala.collection.mutable
 
 /** NPC 构建期配置读取器。
   *
-  * `npc_config_gen --typed-json` 生成嵌套 typed JSON，Kconfig 扁平 JSON 仍可
+  * `NPCConfigGenerator --typed-json` 生成嵌套 typed JSON，Kconfig 扁平 JSON 仍可
   * 直接读取；typed getter 用点分路径（如 `config.int("isa.xlen", 32)`）。`flat`
   * 优先用生成器内嵌的扁平视图，否则从 typed 树反向投影，供 `MMUProfile.fromEnv`
   * 等仍按扁平键读取的组件使用；旧 flat JSON 也能通过别名映射继续访问。
@@ -15,10 +15,10 @@ object ysyx_26030103_JsonConfig {
   val EnvironmentKey = "NPC_CONFIG_JSON"
   val FallbackEnvironmentKey = "NPC_CONFIG_EFFECTIVE_JSON"
   val DefaultPaths: Seq[String] =
-    Seq("build/generated/npc_config.typed.json",
-        "npc/build/generated/npc_config.typed.json",
-        "build/generated/npc_config.effective.json",
-        "npc/build/generated/npc_config.effective.json")
+    Seq("build/generated/NPCConfigTyped.json",
+        "npc/build/generated/NPCConfigTyped.json",
+        "build/generated/NPCConfigEffective.json",
+        "npc/build/generated/NPCConfigEffective.json")
 
   sealed trait JsonValue
   object JsonValue {

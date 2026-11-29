@@ -2,7 +2,7 @@
 """Cross-check Kconfig schema defaults against the hand-written make defaults.
 
 ``gen_kconfig.py`` generates both the Kconfig tree and the shared C++
-``npc_config_defaults.h`` from ``npc/params/schema``.  A few defaults are also
+``NPCConfigDefaults.h`` from ``npc/params/schema``.  A few defaults are also
 spelled out in make because they must exist before a config has been loaded
 (``npc/Makefile`` and ``npc/scripts/platform.mk``).  This checker keeps those
 last copies honest:
@@ -306,7 +306,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         platform, "CLINT_BASE", [checker.schema_default("PMA_CLINT_BASE")]
     )
 
-    header = npc_dir / "params/generated/npc_config_defaults.h"
+    header = npc_dir / "params/generated/NPCConfigDefaults.h"
     checker.checks += 1
     if not header.is_file():
         checker.errors.append(

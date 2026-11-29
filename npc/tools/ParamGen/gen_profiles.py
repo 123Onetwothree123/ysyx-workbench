@@ -3,7 +3,7 @@
 
 The policy in ``PROFILE_SPECS`` is hand-written, but the *base values* are
 not: they are extracted from typed JSON generated from the named defconfig.
-Run the existing ``c_conf`` / ``npc_config_gen`` tools in an isolated work
+Run the existing ``c_conf`` / ``NPCConfigGenerator`` tools in an isolated work
 directory first (see ``classify_defconfigs.py``), then point this script at
 the typed JSON tree.
 
@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Optional, Sequence
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import mmu_geometry as mg
 import paramlib as p
 
 
@@ -50,11 +51,29 @@ def _predicate_no_mmu() -> Dict[str, Any]:
     }
 
 
-def _predicate_standard_mmu(
-    pte_format: str,
-    pte_size: int,
-    levels: List[int],
-) -> List[Dict[str, Any]]:
+def _predicate_standard_mmu(families: Sequence[str]) -> List[Dict[str, Any]]:
+    """Build the standard-MMU predicate from the shared geometry table.
+
+    A profile may accept more than one standard family (RV64 accepts Sv39
+    and Sv48).  All accepted families must agree on XLEN-independent fields
+    such as PTE size, page size and PTE format; only the level count may
+    differ, which is exactly what the predicate encodes.
+    """
+    geometries = [mg.geometry(family) for family in families]
+    if not geometries:
+        raise ValueError("standard MMU predicate needs at least one family")
+    pte_formats = {item.PTEFormat for item in geometries}
+    pte_sizes = {item.PTESize for item in geometries}
+    page_sizes = {item.PageSize for item in geometries}
+    levels = sorted({item.Levels for item in geometries})
+    if len(pte_formats) != 1 or len(pte_sizes) != 1 or len(page_sizes) != 1:
+        raise ValueError(
+            "accepted standard families must share PTE size, page size and "
+            f"PTE format: {geometries}"
+        )
+    pte_format = pte_formats.pop()
+    pte_size = pte_sizes.pop()
+    page_size = page_sizes.pop()
     return [
         {
             "id": "mmu",
@@ -68,8 +87,8 @@ def _predicate_standard_mmu(
         },
         {
             "id": "mmu-page-4k",
-            "description": "标准 profile 固定 4 KiB 页",
-            "expr": {"eq": {"path": "mmu.page_size_bytes", "value": 4096}},
+            "description": f"标准 profile 固定 {page_size // 1024} KiB 页",
+            "expr": {"eq": {"path": "mmu.page_size_bytes", "value": page_size}},
         },
         {
             "id": "mmu-pte-format",
@@ -89,6 +108,12 @@ def _predicate_standard_mmu(
             },
         },
     ]
+
+
+def _standard_levels_range(*families: str) -> Dict[str, int]:
+    """Integer range covering the accepted standard families' level counts."""
+    levels = [mg.geometry(family).Levels for family in families]
+    return {"min": min(levels), "max": max(levels)}
 
 
 def _predicate_no_sbi() -> Dict[str, Any]:
@@ -225,15 +250,13 @@ def _predicate_ram_at_least(size: int) -> Dict[str, Any]:
 
 def _linux_predicates(
     xlen: int,
-    pte_format: str,
-    pte_size: int,
-    levels: List[int],
+    families: Sequence[str],
     *,
     fd: bool = True,
 ) -> List[Dict[str, Any]]:
     return [
         _predicate_xlen(xlen),
-        *_predicate_standard_mmu(pte_format, pte_size, levels),
+        *_predicate_standard_mmu(families),
         _predicate_isa("s", True),
         _predicate_isa("u", True),
         _predicate_isa("f", fd),
@@ -366,7 +389,7 @@ PROFILE_SPECS: List[Dict[str, Any]] = [
         "defconfig": "npc/configs/rv32imac_linux_defconfig",
         "typed": "rv32imac_linux",
         "allow": _linux_allow(32, cache_range=CACHE_RANGE_LINUX),
-        "predicate": _linux_predicates(32, "riscv32", 4, [2], fd=False),
+        "predicate": _linux_predicates(32, ("sv32",), fd=False),
         "qualification": {
             "suites": ["linux-rv32", "opensbi-rv32", "sv32"],
             "manifest": "npc/support/qualified/rv32imac-linux@1.json",
@@ -394,7 +417,7 @@ PROFILE_SPECS: List[Dict[str, Any]] = [
             extra_bool=list(FPU_ALLOW_BOOL),
             extra_range=dict(FPU_ALLOW_RANGE),
         ),
-        "predicate": _linux_predicates(32, "riscv32", 4, [2]),
+        "predicate": _linux_predicates(32, ("sv32",)),
         "qualification": {
             "suites": ["linux-rv32", "opensbi-rv32", "sv32", "rv32d"],
             "manifest": "npc/support/qualified/rv32gc-linux@1.json",
@@ -419,11 +442,11 @@ PROFILE_SPECS: List[Dict[str, Any]] = [
         "allow": _linux_allow(
             64,
             cache_range=CACHE_RANGE_LINUX,
-            levels_range={"min": 3, "max": 4},
+            levels_range=_standard_levels_range("sv39", "sv48"),
             extra_bool=[*FPU_ALLOW_BOOL, "SBI_PMU_ENABLE"],
             extra_range=dict(FPU_ALLOW_RANGE),
         ),
-        "predicate": _linux_predicates(64, "riscv64", 8, [3, 4]),
+        "predicate": _linux_predicates(64, ("sv39", "sv48")),
         "qualification": {
             "suites": ["linux-boot", "opensbi", "sv39", "nanos-lite"],
             "manifest": "npc/support/qualified/rv64gc-linux@1.json",

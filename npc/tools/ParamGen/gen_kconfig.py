@@ -45,7 +45,7 @@ TYPE_KEYWORDS = {"bool", "tristate", "int", "hex", "string"}
 Y = "y"
 DEFAULT_SOURCE_PREFIX = "params/generated"
 SCHEMA_AUTHORITY = "npc/params/schema/schema.json"
-DEFAULTS_HEADER_NAME = "npc_config_defaults.h"
+DEFAULTS_HEADER_NAME = "NPCConfigDefaults.h"
 
 # Defaults consumed by the C++ tools (NPCConfigGEN, KconfigContract and
 # BuildTools).  The header is generated from the same schema as Kconfig so a
@@ -482,7 +482,7 @@ def _is_numeric_symbol(expr: Any) -> bool:
     )
 
 
-def _collect_expr_refs(expr: Any, refs: List[str]) -> None:
+def _collect_expr_references(expr: Any, references: List[str]) -> None:
     """Collect free symbol names referenced by a schema condition."""
     if not isinstance(expr, dict):
         return
@@ -490,17 +490,17 @@ def _collect_expr_refs(expr: Any, refs: List[str]) -> None:
     if op == "symbol":
         name = str(expr.get("name", ""))
         if _integer_literal(name) is None:
-            refs.append(name)
+            references.append(name)
     elif op == "not":
-        _collect_expr_refs(expr.get("arg"), refs)
+        _collect_expr_references(expr.get("arg"), references)
     elif op in ("and", "or"):
-        for arg in expr.get("args", []):
-            _collect_expr_refs(arg, refs)
+        for argument in expr.get("args", []):
+            _collect_expr_references(argument, references)
     elif op == "eq":
         for side in ("left", "right"):
             value = expr.get(side)
             if isinstance(value, dict) and not _is_numeric_symbol(value):
-                _collect_expr_refs(value, refs)
+                _collect_expr_references(value, references)
 
 
 def _render_condition(expr: Any) -> str:
@@ -522,7 +522,7 @@ def _render_condition(expr: Any) -> str:
         literal = _integer_literal(name)
         if literal is not None:
             return str(literal)
-        return f"({name.lower()} != 0)"
+        return f"({_cpp_default_name(name)} != 0)"
     if op == "not":
         return f"(!{_render_condition(expr.get('arg'))})"
     if op == "and":
@@ -553,7 +553,7 @@ def _render_operand(expr: Any) -> str:
     if op == "symbol":
         name = str(expr.get("name"))
         literal = _integer_literal(name)
-        return str(literal) if literal is not None else name.lower()
+        return str(literal) if literal is not None else _cpp_default_name(name)
     return _render_condition(expr)
 
 
@@ -564,7 +564,7 @@ def _render_default_value(item: Dict[str, Any]) -> str:
         literal = _integer_literal(value)
         if literal is not None:
             return f"{hex(literal)}LL" if value.lower().startswith("0x") else f"{literal}LL"
-        return f"({value.lower()})"
+        return f"({_cpp_default_name(value)})"
     if value == "y":
         return "1LL"
     if value == "n":
@@ -575,8 +575,44 @@ def _render_default_value(item: Dict[str, Any]) -> str:
     return f"({value})"
 
 
+# Words that must stay upper-case (or have a compound spelling) when a
+# Kconfig symbol is projected into a C++ identifier.  Everything else uses
+# UpperCamel capitalization.  This keeps abbreviations such as RAM/MMU/XLEN
+# all-caps while still producing readable stems like "Linux" and "Address".
+_CPP_DEFAULT_WORDS: Dict[str, str] = {
+    "ADDR": "Address",
+    "UBOOT": "UBoot",
+    "NPC": "NPC",
+    "RAM": "RAM",
+    "SBI": "SBI",
+    "FW": "FW",
+    "FDT": "FDT",
+    "EFI": "EFI",
+    "PMA": "PMA",
+    "SOC": "SOC",
+    "CLINT": "CLINT",
+    "SRAM": "SRAM",
+    "UART": "UART",
+    "SPI": "SPI",
+    "GPIO": "GPIO",
+    "VGA": "VGA",
+    "MROM": "MROM",
+    "PSRAM": "PSRAM",
+    "SDRAM": "SDRAM",
+    "MMIO": "MMIO",
+    "MEM": "MEM",
+    "CHIPLINK": "CHIPLINK",
+    "PLIC": "PLIC",
+    "FPGA": "FPGA",
+    "XLEN": "XLEN",
+}
+
+
 def _cpp_default_name(symbol: str) -> str:
-    return "".join(part.capitalize() for part in symbol.lower().split("_"))
+    return "".join(
+        _CPP_DEFAULT_WORDS.get(part.upper(), part.capitalize())
+        for part in symbol.split("_")
+    )
 
 
 def build_defaults_header(schema: Dict[str, Any]) -> str:
@@ -614,20 +650,20 @@ def build_defaults_header(schema: Dict[str, Any]) -> str:
             raise GenerationError(
                 f"defaults header parameter has no defaults: {symbol}"
             )
-        refs: List[str] = []
+        references: List[str] = []
         if len(defaults) > 1:
             for item in defaults:
-                _collect_expr_refs(item.get("condition_expr"), refs)
+                _collect_expr_references(item.get("condition_expr"), references)
         for item in defaults:
             if item.get("kind") == "symbol":
                 value = str(item.get("value"))
                 if _integer_literal(value) is None and value not in ("y", "n"):
-                    refs.append(value)
-        params: List[str] = []
-        for ref in refs:
-            name = ref.lower()
-            if name not in params:
-                params.append(name)
+                    references.append(value)
+        argument_names: List[str] = []
+        for reference in references:
+            name = _cpp_default_name(reference)
+            if name not in argument_names:
+                argument_names.append(name)
         lines.append(f"// {symbol}")
         if len(defaults) == 1:
             lines.append(f"//   default {defaults[0].get('value')} (tool fallback)")
@@ -638,7 +674,7 @@ def build_defaults_header(schema: Dict[str, Any]) -> str:
                     f"//   default {item.get('value')}"
                     + (f" if {condition}" if condition and condition != Y else "")
                 )
-        signature = ", ".join(f"long long {name}" for name in params)
+        signature = ", ".join(f"long long {name}" for name in argument_names)
         lines.append(
             f"inline constexpr long long {_cpp_default_name(symbol)}"
             f"({signature})"

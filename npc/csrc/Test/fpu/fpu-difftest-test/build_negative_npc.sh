@@ -2,7 +2,7 @@
 # 构建 RISCV_F=n / RISCV_D=n 的 direct-NPC，供 negative 探针使用。
 #
 # 不切换 npc/.config：F/D/FPU 后端通过 make 命令行覆盖，配置投影只写入
-# 独立 BUILD_DIR。但 csrc/generated/npc_config.ixx 的路径在 NPC Makefile
+# 独立 BUILD_DIR。但 csrc/generated/NPCConfigModule.ixx 的路径在 NPC Makefile
 # 里是固定的源码路径，构建仍会改写它，因此构建前后必须快照/恢复
 # .config、include/config、include/generated、csrc/generated、src/generated。
 # trap 保证构建失败或收到信号时也恢复，避免污染用户配置。
@@ -92,7 +92,7 @@ make -C "$NPC_DIR" \
 
 [[ -x "$NEG_BIN" ]] || fail "构建结束但二进制不存在或不可执行：$NEG_BIN"
 
-EFFECTIVE_JSON="$NEG_BUILD_DIR/generated/npc_config.effective.json"
+EFFECTIVE_JSON="$NEG_BUILD_DIR/generated/NPCConfigEffective.json"
 [[ -f "$EFFECTIVE_JSON" ]] || fail "缺少配置投影：$EFFECTIVE_JSON"
 grep -Eq '"RISCV_F"[[:space:]]*:[[:space:]]*"n"' "$EFFECTIVE_JSON" ||
     fail "负向构建没有关闭 RISCV_F：$EFFECTIVE_JSON"

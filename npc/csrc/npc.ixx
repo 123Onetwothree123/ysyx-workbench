@@ -1,5 +1,5 @@
 export module npc;
-export import npc.config;
+export import npc.NPCConfig;
 export import npc.Output;
 export import npc.SimulationContext;
 export import npc.log;

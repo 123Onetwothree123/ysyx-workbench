@@ -11,28 +11,28 @@ namespace npc::config_defaults {
 
 // NPC_RAM_BASE
 //   default 0x80000000 (tool fallback)
-inline constexpr long long NpcRamBase()
+inline constexpr long long NPCRAMBase()
 {
     return 0x80000000LL;
 }
 
 // NPC_RAM_SIZE
 //   default 0x04000000 (tool fallback)
-inline constexpr long long NpcRamSize()
+inline constexpr long long NPCRAMSize()
 {
     return 0x4000000LL;
 }
 
 // SBI_FW_BASE
 //   default NPC_RAM_BASE (tool fallback)
-inline constexpr long long SbiFwBase(long long npc_ram_base)
+inline constexpr long long SBIFWBase(long long NPCRAMBase)
 {
-    return (npc_ram_base);
+    return (NPCRAMBase);
 }
 
 // SBI_FW_SIZE
 //   default 0x00200000 (tool fallback)
-inline constexpr long long SbiFwSize()
+inline constexpr long long SBIFWSize()
 {
     return 0x200000LL;
 }
@@ -40,9 +40,9 @@ inline constexpr long long SbiFwSize()
 // SBI_NEXT_ADDR
 //   default 0x80400000 if XLEN = 32
 //   default 0x80200000
-inline constexpr long long SbiNextAddr(long long xlen)
+inline constexpr long long SBINextAddress(long long XLEN)
 {
-    if ((xlen == 32)) {
+    if ((XLEN == 32)) {
         return 0x80400000LL;
     }
     return 0x80200000LL;
@@ -50,168 +50,168 @@ inline constexpr long long SbiNextAddr(long long xlen)
 
 // SBI_FDT_ADDR
 //   default 0x80f00000 (tool fallback)
-inline constexpr long long SbiFdtAddr()
+inline constexpr long long SBIFDTAddress()
 {
     return 0x80f00000LL;
 }
 
 // LINUX_INITRAMFS_ADDR
 //   default 0x82000000 (tool fallback)
-inline constexpr long long LinuxInitramfsAddr()
+inline constexpr long long LinuxInitramfsAddress()
 {
     return 0x82000000LL;
 }
 
 // NPC_UBOOT_EFI_APP_ADDR
 //   default 0x80600000 (tool fallback)
-inline constexpr long long NpcUbootEfiAppAddr()
+inline constexpr long long NPCUBootEFIAppAddress()
 {
     return 0x80600000LL;
 }
 
 // NPC_UBOOT_INITRAMFS_ADDR
 //   default 0x80800000 (tool fallback)
-inline constexpr long long NpcUbootInitramfsAddr()
+inline constexpr long long NPCUBootInitramfsAddress()
 {
     return 0x80800000LL;
 }
 
 // NPC_UBOOT_KERNEL_ADDR
 //   default 0x81000000 (tool fallback)
-inline constexpr long long NpcUbootKernelAddr()
+inline constexpr long long NPCUBootKernelAddress()
 {
     return 0x81000000LL;
 }
 
 // PMA_SOC_RESET_ADDR
 //   default PMA_MROM_BASE (tool fallback)
-inline constexpr long long PmaSocResetAddr(long long pma_mrom_base)
+inline constexpr long long PMASOCResetAddress(long long PMAMROMBase)
 {
-    return (pma_mrom_base);
+    return (PMAMROMBase);
 }
 
 // PMA_CLINT_BASE
 //   default 0x02000000 (tool fallback)
-inline constexpr long long PmaClintBase()
+inline constexpr long long PMACLINTBase()
 {
     return 0x2000000LL;
 }
 
 // PMA_CLINT_SIZE
 //   default 0x00010000 (tool fallback)
-inline constexpr long long PmaClintSize()
+inline constexpr long long PMACLINTSize()
 {
     return 0x10000LL;
 }
 
 // PMA_SRAM_BASE
 //   default 0x0f000000 (tool fallback)
-inline constexpr long long PmaSramBase()
+inline constexpr long long PMASRAMBase()
 {
     return 0xf000000LL;
 }
 
 // PMA_SRAM_SIZE
 //   default 0x00008000 (tool fallback)
-inline constexpr long long PmaSramSize()
+inline constexpr long long PMASRAMSize()
 {
     return 0x8000LL;
 }
 
 // PMA_UART_BASE
 //   default 0x10000000 (tool fallback)
-inline constexpr long long PmaUartBase()
+inline constexpr long long PMAUARTBase()
 {
     return 0x10000000LL;
 }
 
 // PMA_UART_SIZE
 //   default 0x00001000 (tool fallback)
-inline constexpr long long PmaUartSize()
+inline constexpr long long PMAUARTSize()
 {
     return 0x1000LL;
 }
 
 // PMA_SPI_BASE
 //   default 0x10001000 (tool fallback)
-inline constexpr long long PmaSpiBase()
+inline constexpr long long PMASPIBase()
 {
     return 0x10001000LL;
 }
 
 // PMA_SPI_SIZE
 //   default 0x00001000 (tool fallback)
-inline constexpr long long PmaSpiSize()
+inline constexpr long long PMASPISize()
 {
     return 0x1000LL;
 }
 
 // PMA_GPIO_BASE
 //   default 0x10002000 (tool fallback)
-inline constexpr long long PmaGpioBase()
+inline constexpr long long PMAGPIOBase()
 {
     return 0x10002000LL;
 }
 
 // PMA_GPIO_SIZE
 //   default 0x00000010 (tool fallback)
-inline constexpr long long PmaGpioSize()
+inline constexpr long long PMAGPIOSize()
 {
     return 0x10LL;
 }
 
 // PMA_KEYBOARD_BASE
 //   default 0x10011000 (tool fallback)
-inline constexpr long long PmaKeyboardBase()
+inline constexpr long long PMAKeyboardBase()
 {
     return 0x10011000LL;
 }
 
 // PMA_KEYBOARD_SIZE
 //   default 0x00000008 (tool fallback)
-inline constexpr long long PmaKeyboardSize()
+inline constexpr long long PMAKeyboardSize()
 {
     return 0x8LL;
 }
 
 // PMA_VGA_BASE
 //   default 0x21000000 (tool fallback)
-inline constexpr long long PmaVgaBase()
+inline constexpr long long PMAVGABase()
 {
     return 0x21000000LL;
 }
 
 // PMA_VGA_SIZE
 //   default 0x00200000 (tool fallback)
-inline constexpr long long PmaVgaSize()
+inline constexpr long long PMAVGASize()
 {
     return 0x200000LL;
 }
 
 // PMA_MROM_BASE
 //   default 0x20000000 (tool fallback)
-inline constexpr long long PmaMromBase()
+inline constexpr long long PMAMROMBase()
 {
     return 0x20000000LL;
 }
 
 // PMA_MROM_SIZE
 //   default 0x00001000 (tool fallback)
-inline constexpr long long PmaMromSize()
+inline constexpr long long PMAMROMSize()
 {
     return 0x1000LL;
 }
 
 // PMA_FLASH_BASE
 //   default 0x30000000 (tool fallback)
-inline constexpr long long PmaFlashBase()
+inline constexpr long long PMAFlashBase()
 {
     return 0x30000000LL;
 }
 
 // PMA_FLASH_SIZE
 //   default 0x10000000 (tool fallback)
-inline constexpr long long PmaFlashSize()
+inline constexpr long long PMAFlashSize()
 {
     return 0x10000000LL;
 }
@@ -219,12 +219,12 @@ inline constexpr long long PmaFlashSize()
 // PMA_PSRAM_BASE
 //   default 0xb0000000 if SOC_MEMORY_MAP_LINUX && !NPC_MODE_FPGA_ONLY
 //   default 0x80000000 if !NPC_MODE_FPGA_ONLY
-inline constexpr long long PmaPsramBase(long long soc_memory_map_linux, long long npc_mode_fpga_only)
+inline constexpr long long PMAPSRAMBase(long long SOCMemoryMapLinux, long long NPCModeFPGAOnly)
 {
-    if (((soc_memory_map_linux != 0) && (!(npc_mode_fpga_only != 0)))) {
+    if (((SOCMemoryMapLinux != 0) && (!(NPCModeFPGAOnly != 0)))) {
         return 0xb0000000LL;
     }
-    if ((!(npc_mode_fpga_only != 0))) {
+    if ((!(NPCModeFPGAOnly != 0))) {
         return 0x80000000LL;
     }
     return 0x80000000LL;
@@ -232,7 +232,7 @@ inline constexpr long long PmaPsramBase(long long soc_memory_map_linux, long lon
 
 // PMA_PSRAM_SIZE
 //   default 0x00400000 (tool fallback)
-inline constexpr long long PmaPsramSize()
+inline constexpr long long PMAPSRAMSize()
 {
     return 0x400000LL;
 }
@@ -240,12 +240,12 @@ inline constexpr long long PmaPsramSize()
 // PMA_SDRAM_BASE
 //   default 0x80000000 if SOC_MEMORY_MAP_LINUX && !NPC_MODE_FPGA_ONLY
 //   default 0xa0000000 if !NPC_MODE_FPGA_ONLY
-inline constexpr long long PmaSdramBase(long long soc_memory_map_linux, long long npc_mode_fpga_only)
+inline constexpr long long PMASDRAMBase(long long SOCMemoryMapLinux, long long NPCModeFPGAOnly)
 {
-    if (((soc_memory_map_linux != 0) && (!(npc_mode_fpga_only != 0)))) {
+    if (((SOCMemoryMapLinux != 0) && (!(NPCModeFPGAOnly != 0)))) {
         return 0x80000000LL;
     }
-    if ((!(npc_mode_fpga_only != 0))) {
+    if ((!(NPCModeFPGAOnly != 0))) {
         return 0xa0000000LL;
     }
     return 0xa0000000LL;
@@ -254,12 +254,12 @@ inline constexpr long long PmaSdramBase(long long soc_memory_map_linux, long lon
 // PMA_SDRAM_SIZE
 //   default 0x08000000 if SOC_MEMORY_MAP_LINUX && !NPC_MODE_FPGA_ONLY
 //   default 0x02000000 if !NPC_MODE_FPGA_ONLY
-inline constexpr long long PmaSdramSize(long long soc_memory_map_linux, long long npc_mode_fpga_only)
+inline constexpr long long PMASDRAMSize(long long SOCMemoryMapLinux, long long NPCModeFPGAOnly)
 {
-    if (((soc_memory_map_linux != 0) && (!(npc_mode_fpga_only != 0)))) {
+    if (((SOCMemoryMapLinux != 0) && (!(NPCModeFPGAOnly != 0)))) {
         return 0x8000000LL;
     }
-    if ((!(npc_mode_fpga_only != 0))) {
+    if ((!(NPCModeFPGAOnly != 0))) {
         return 0x2000000LL;
     }
     return 0x2000000LL;
@@ -267,49 +267,49 @@ inline constexpr long long PmaSdramSize(long long soc_memory_map_linux, long lon
 
 // PMA_CHIPLINK_MMIO_BASE
 //   default 0x40000000 (tool fallback)
-inline constexpr long long PmaChiplinkMmioBase()
+inline constexpr long long PMACHIPLINKMMIOBase()
 {
     return 0x40000000LL;
 }
 
 // PMA_CHIPLINK_MMIO_SIZE
 //   default 0x40000000 (tool fallback)
-inline constexpr long long PmaChiplinkMmioSize()
+inline constexpr long long PMACHIPLINKMMIOSize()
 {
     return 0x40000000LL;
 }
 
 // PMA_CHIPLINK_MEM_BASE
 //   default 0xc0000000 (tool fallback)
-inline constexpr long long PmaChiplinkMemBase()
+inline constexpr long long PMACHIPLINKMEMBase()
 {
     return 0xc0000000LL;
 }
 
 // PMA_CHIPLINK_MEM_SIZE
 //   default 0x40000000 (tool fallback)
-inline constexpr long long PmaChiplinkMemSize()
+inline constexpr long long PMACHIPLINKMEMSize()
 {
     return 0x40000000LL;
 }
 
 // PLIC_BASE
 //   default 0x0c000000 (tool fallback)
-inline constexpr long long PlicBase()
+inline constexpr long long PLICBase()
 {
     return 0xc000000LL;
 }
 
 // PLIC_SIZE
 //   default 0x00300000 (tool fallback)
-inline constexpr long long PlicSize()
+inline constexpr long long PLICSize()
 {
     return 0x300000LL;
 }
 
 // PLIC_SOURCES
 //   default 32 (tool fallback)
-inline constexpr long long PlicSources()
+inline constexpr long long PLICSources()
 {
     return 32LL;
 }

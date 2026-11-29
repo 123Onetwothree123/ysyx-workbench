@@ -1,6 +1,7 @@
 module;
-#include "npc_config_defaults.h"
+#include "NPCConfigDefaults.h"
 module npc.kconfig_contract;
+import npc.MMUGeometry;
 import std;
 constexpr long long kMaxMmuLevels = 8;
 constexpr long long kPageSizeMin = 4;
@@ -9,6 +10,7 @@ constexpr long long kPageTableSizeMin = 8;
 constexpr long long kSatpPpnBits = 44;
 namespace npc::kconfig_contract {
 namespace defaults = config_defaults;
+namespace MMU = npc::MMUGeometry;
 bool standard_pte_layout(const Config& values, long long pte_bits) {
   const long long ppn_high = pte_bits == 32 ? 31 : 53;
   return as_int(values, "MMU_PTE_VALID_BIT", 0) == 0 &&
@@ -34,36 +36,34 @@ std::string linux_mmu_type(const Config& values, long long xlen) {
   if (geometry != "standard") {
     return {};
   }
-  const long long levels = as_int(values, "MMU_LEVELS", xlen == 64 ? 3 : 2);
-  const long long page_size = as_int(values, "MMU_PAGE_SIZE_BYTES", 4096);
-  const long long table_size =
-      as_int(values, "MMU_PAGE_TABLE_SIZE_BYTES", 4096);
-  const std::string pte_format = lower_ascii(strip(derived_choice_string(
+  // The canonical family table lives in tools/common/MMUGeometry.ixx so the
+  // DTB path and this contract cannot drift.  validate_config() still checks
+  // every field independently and reports the mismatching Kconfig symbol.
+  const auto DefaultGeometry =
+      MMU::DefaultGeometry(static_cast<std::uint64_t>(xlen));
+  const long long Levels = as_int(
+      values, "MMU_LEVELS", static_cast<long long>(DefaultGeometry.Levels));
+  const long long PageSize =
+      as_int(values, "MMU_PAGE_SIZE_BYTES",
+             static_cast<long long>(DefaultGeometry.PageSize));
+  const long long TableSize =
+      as_int(values, "MMU_PAGE_TABLE_SIZE_BYTES",
+             static_cast<long long>(DefaultGeometry.PageTableSize));
+  const long long PTESize =
+      as_int(values, "MMU_PTE_SIZE_BYTES",
+             static_cast<long long>(DefaultGeometry.PTESize));
+  const std::string PTEFormat = lower_ascii(strip(derived_choice_string(
       values, "MMU_PTE_FORMAT",
       {{"MMU_PTE_CUSTOM", "custom"},
        {"MMU_PTE_RISCV64", "riscv64"},
        {"MMU_PTE_RISCV32", "riscv32"}},
-      xlen == 64 ? "riscv64" : "riscv32")));
-  if (xlen == 32) {
-    const long long pte_size = as_int(values, "MMU_PTE_SIZE_BYTES", 4);
-    if (levels == 2 && page_size == 4096 && table_size == 4096 &&
-        pte_size == 4 && pte_format == "riscv32") {
-      return "riscv,sv32";
-    }
-    return {};
-  }
-  const long long pte_size = as_int(values, "MMU_PTE_SIZE_BYTES", 8);
-  if (page_size != 4096 || table_size != 4096 || pte_size != 8 ||
-      pte_format != "riscv64") {
-    return {};
-  }
-  if (levels == 3) {
-    return "riscv,sv39";
-  }
-  if (levels == 4) {
-    return "riscv,sv48";
-  }
-  return {};
+      std::string{DefaultGeometry.PTEFormat})));
+  return MMU::MMUTypeString(
+      MMU::Geometry{static_cast<std::uint64_t>(xlen),
+                    static_cast<std::uint64_t>(Levels),
+                    static_cast<std::uint64_t>(PTESize),
+                    static_cast<std::uint64_t>(PageSize),
+                    static_cast<std::uint64_t>(TableSize), PTEFormat});
 }
 std::string hex_no_prefix(long long value) {
   if (value < 0) {
@@ -100,22 +100,22 @@ std::vector<std::string> validate_soc_rtl(
   };
   const SocAddressExpectation expectations[] = {
       {"UART", "PMA_UART_BASE", "PMA_UART_SIZE", "uartBase", "uartSize",
-       defaults::PmaUartBase(), defaults::PmaUartSize()},
+       defaults::PMAUARTBase(), defaults::PMAUARTSize()},
       {"GPIO", "PMA_GPIO_BASE", "PMA_GPIO_SIZE", "gpioBase", "gpioSize",
-       defaults::PmaGpioBase(), defaults::PmaGpioSize()},
+       defaults::PMAGPIOBase(), defaults::PMAGPIOSize()},
       {"KEYBOARD", "PMA_KEYBOARD_BASE", "PMA_KEYBOARD_SIZE", "keyboardBase",
-       "keyboardSize", defaults::PmaKeyboardBase(),
-       defaults::PmaKeyboardSize()},
+       "keyboardSize", defaults::PMAKeyboardBase(),
+       defaults::PMAKeyboardSize()},
       {"VGA", "PMA_VGA_BASE", "PMA_VGA_SIZE", "vgaBase", "vgaSize",
-       defaults::PmaVgaBase(), defaults::PmaVgaSize()},
+       defaults::PMAVGABase(), defaults::PMAVGASize()},
       {"SRAM", "PMA_SRAM_BASE", "PMA_SRAM_SIZE", "sramBase", "sramSize",
-       defaults::PmaSramBase(), defaults::PmaSramSize()},
+       defaults::PMASRAMBase(), defaults::PMASRAMSize()},
       {"CHIPLINK_MMIO", "PMA_CHIPLINK_MMIO_BASE", "PMA_CHIPLINK_MMIO_SIZE",
        "chiplinkMmioBase", "chiplinkMmioSize",
-       defaults::PmaChiplinkMmioBase(), defaults::PmaChiplinkMmioSize()},
+       defaults::PMACHIPLINKMMIOBase(), defaults::PMACHIPLINKMMIOSize()},
       {"CHIPLINK_MEM", "PMA_CHIPLINK_MEM_BASE", "PMA_CHIPLINK_MEM_SIZE",
        "chiplinkMemBase", "chiplinkMemSize",
-       defaults::PmaChiplinkMemBase(), defaults::PmaChiplinkMemSize()},
+       defaults::PMACHIPLINKMEMBase(), defaults::PMACHIPLINKMEMSize()},
   };
   for (const auto& expectation : expectations) {
     const auto base = addresses.find(expectation.rtlBase);
@@ -215,9 +215,9 @@ std::vector<std::string> validate_config(const Config& values,
   }
   const bool fpga_only = as_bool(values, "NPC_MODE_FPGA_ONLY", false);
   const long long ram_size =
-      as_int(values, "NPC_RAM_SIZE", defaults::NpcRamSize());
+      as_int(values, "NPC_RAM_SIZE", defaults::NPCRAMSize());
   const long long ram_base =
-      as_int(values, "NPC_RAM_BASE", defaults::NpcRamBase());
+      as_int(values, "NPC_RAM_BASE", defaults::NPCRAMBase());
   if (ram_base < 0 || ram_base % 4 != 0) {
     err("NPC_RAM_BASE=" + hex0x(ram_base) + " 必须非负且按 4 字节对齐");
   }
@@ -604,32 +604,75 @@ std::vector<std::string> validate_config(const Config& values,
     err("MMU_PTE_FORMAT='" + pte_format +
         "' 非法：只允许 riscv32/riscv64/custom");
   }
+  // Independent standard-geometry validation.  The canonical tuples come
+  // from MMUGeometry.ixx, but every Kconfig field is still compared on its own
+  // so a mismatch names the symbol that must change instead of only saying
+  // "geometry is not standard".
+  if (has_mmu && xlen == 32 && geometry == "standard") {
+    if (levels != static_cast<long long>(MMU::kSv32.Levels)) {
+      err("RV32 STANDARD 的 MMU_LEVELS=" + std::to_string(levels) +
+          " 非法：只允许 " + std::to_string(MMU::kSv32.Levels) + "(Sv32)");
+    }
+    if (pte_size != static_cast<long long>(MMU::kSv32.PTESize)) {
+      err("RV32 STANDARD 要求 MMU_PTE_SIZE_BYTES=" +
+          std::to_string(MMU::kSv32.PTESize));
+    }
+    if (page_size != static_cast<long long>(MMU::kSv32.PageSize)) {
+      err("RV32 STANDARD 要求 MMU_PAGE_SIZE_BYTES=" +
+          std::to_string(MMU::kSv32.PageSize));
+    }
+    if (table_size !=
+        static_cast<long long>(MMU::kSv32.PageTableSize)) {
+      err("RV32 STANDARD 要求 MMU_PAGE_TABLE_SIZE_BYTES=" +
+          std::to_string(MMU::kSv32.PageTableSize));
+    }
+    if (pte_format != std::string{MMU::kSv32.PTEFormat}) {
+      err("RV32 STANDARD 要求 MMU_PTE_FORMAT=" +
+          std::string{MMU::kSv32.PTEFormat});
+    }
+    if (pte_size == static_cast<long long>(MMU::kSv32.PTESize) &&
+        !standard_pte_layout(values, 32)) {
+      err("RV32 STANDARD 要求标准 32-bit PTE 字段布局");
+    }
+  }
   if (has_mmu && xlen == 64 && geometry == "standard") {
-    if (levels != 3 && levels != 4) {
+    // Sv39 and Sv48 share PTE size, page size, table size and PTE format.
+    if (levels != static_cast<long long>(MMU::kSv39.Levels) &&
+        levels != static_cast<long long>(MMU::kSv48.Levels)) {
       err("RV64 STANDARD 的 MMU_LEVELS=" + std::to_string(levels) +
-          " 非法：只允许 3(Sv39) 或 4(Sv48)；非标准级数请显式选择 "
+          " 非法：只允许 " + std::to_string(MMU::kSv39.Levels) +
+          "(Sv39) 或 " + std::to_string(MMU::kSv48.Levels) +
+          "(Sv48)；非标准级数请显式选择 "
           "MMU_GEOMETRY_CUSTOM");
     }
-    if (pte_size != 8) {
-      err("RV64 STANDARD 要求 MMU_PTE_SIZE_BYTES=8");
+    if (pte_size != static_cast<long long>(MMU::kSv39.PTESize)) {
+      err("RV64 STANDARD 要求 MMU_PTE_SIZE_BYTES=" +
+          std::to_string(MMU::kSv39.PTESize));
     }
-    if (page_size != 4096) {
-      err("RV64 STANDARD 要求 MMU_PAGE_SIZE_BYTES=4096");
+    if (page_size != static_cast<long long>(MMU::kSv39.PageSize)) {
+      err("RV64 STANDARD 要求 MMU_PAGE_SIZE_BYTES=" +
+          std::to_string(MMU::kSv39.PageSize));
     }
-    if (table_size != 4096) {
-      err("RV64 STANDARD 要求 MMU_PAGE_TABLE_SIZE_BYTES=4096");
+    if (table_size !=
+        static_cast<long long>(MMU::kSv39.PageTableSize)) {
+      err("RV64 STANDARD 要求 MMU_PAGE_TABLE_SIZE_BYTES=" +
+          std::to_string(MMU::kSv39.PageTableSize));
     }
-    if (pte_format != "riscv64") {
-      err("RV64 STANDARD 要求 MMU_PTE_FORMAT=riscv64");
+    if (pte_format != std::string{MMU::kSv39.PTEFormat}) {
+      err("RV64 STANDARD 要求 MMU_PTE_FORMAT=" +
+          std::string{MMU::kSv39.PTEFormat});
     }
-    if (page_size == 4096 && table_size == 4096 && pte_size == 8) {
+    if (page_size == static_cast<long long>(MMU::kSv39.PageSize) &&
+        table_size == static_cast<long long>(MMU::kSv39.PageTableSize) &&
+        pte_size == static_cast<long long>(MMU::kSv39.PTESize)) {
       const long long address_bits = 12 + levels * 9;
       if (address_bits != 39 && address_bits != 48) {
         err("RV64 STANDARD 几何算出 " + std::to_string(address_bits) +
             " 位 VA，只支持 39(Sv39)/48(Sv48)");
       }
     }
-    if (pte_size == 8 && !standard_pte_layout(values, 64)) {
+    if (pte_size == static_cast<long long>(MMU::kSv39.PTESize) &&
+        !standard_pte_layout(values, 64)) {
       err("RV64 STANDARD 要求标准 64-bit PTE 字段布局");
     }
   }
@@ -750,11 +793,11 @@ std::vector<std::string> validate_config(const Config& values,
       err("SBI_ENABLE=y 但未选择 SBI 实现（SBI_IMPL_OPENSBI/RUSTSBI）");
     }
     const long long base =
-        as_int(values, "SBI_FW_BASE", defaults::SbiFwBase(ram_base));
+        as_int(values, "SBI_FW_BASE", defaults::SBIFWBase(ram_base));
     const long long size =
-        as_int(values, "SBI_FW_SIZE", defaults::SbiFwSize());
+        as_int(values, "SBI_FW_SIZE", defaults::SBIFWSize());
     const long long next_addr =
-        as_int(values, "SBI_NEXT_ADDR", defaults::SbiNextAddr(xlen));
+        as_int(values, "SBI_NEXT_ADDR", defaults::SBINextAddress(xlen));
     if (base <= 0 || base % 4096 != 0) {
       err("SBI_FW_BASE=" + hex0x(base) + " 必须是正的 4 KiB 对齐地址");
     }
@@ -777,7 +820,7 @@ std::vector<std::string> validate_config(const Config& values,
     }
     if (as_bool(values, "SBI_FDT_ENABLE", false)) {
       const long long fdt_addr =
-          as_int(values, "SBI_FDT_ADDR", defaults::SbiFdtAddr());
+          as_int(values, "SBI_FDT_ADDR", defaults::SBIFDTAddress());
       const std::string fdt_path =
           as_str(values, "SBI_FDT_PATH", "dts/npc.dts");
       if (fdt_path.empty()) {
@@ -843,14 +886,14 @@ std::vector<std::string> validate_config(const Config& values,
       err("LINUX_BOOT_ENABLE=y 但 LINUX_IMAGE_PATH 为空");
     }
     const long long next_addr =
-        as_int(values, "SBI_NEXT_ADDR", defaults::SbiNextAddr(xlen));
+        as_int(values, "SBI_NEXT_ADDR", defaults::SBINextAddress(xlen));
     const long long fdt_addr =
-        as_int(values, "SBI_FDT_ADDR", defaults::SbiFdtAddr());
+        as_int(values, "SBI_FDT_ADDR", defaults::SBIFDTAddress());
     constexpr long long fdt_reserve = 0x10000;
     const long long fw_base =
-        as_int(values, "SBI_FW_BASE", defaults::SbiFwBase(ram_base));
+        as_int(values, "SBI_FW_BASE", defaults::SBIFWBase(ram_base));
     const long long fw_size =
-        as_int(values, "SBI_FW_SIZE", defaults::SbiFwSize());
+        as_int(values, "SBI_FW_SIZE", defaults::SBIFWSize());
     const long long fw_end = fw_base + fw_size;
     const std::string mmu_type = linux_mmu_type(values, xlen);
     if (mmu_type.empty()) {
@@ -864,7 +907,7 @@ std::vector<std::string> validate_config(const Config& values,
         err("LINUX_INITRAMFS_ENABLE=y 但 LINUX_INITRAMFS_PATH 为空");
       }
       const long long initrd_addr =
-          as_int(values, "LINUX_INITRAMFS_ADDR", defaults::LinuxInitramfsAddr());
+          as_int(values, "LINUX_INITRAMFS_ADDR", defaults::LinuxInitramfsAddress());
       if (initrd_addr % 4096 != 0) {
         err("LINUX_INITRAMFS_ADDR=" + hex0x(initrd_addr) + " 必须按 "
             "4 KiB 对齐");
@@ -897,14 +940,14 @@ std::vector<std::string> validate_config(const Config& values,
       err("NPC_UBOOT_ENABLE=y 需要 SBI_FDT_ENABLE=y（U-Boot 需要 a1=DTB）");
     }
     const long long next_addr =
-        as_int(values, "SBI_NEXT_ADDR", defaults::SbiNextAddr(xlen));
+        as_int(values, "SBI_NEXT_ADDR", defaults::SBINextAddress(xlen));
     const long long fdt_addr =
-        as_int(values, "SBI_FDT_ADDR", defaults::SbiFdtAddr());
+        as_int(values, "SBI_FDT_ADDR", defaults::SBIFDTAddress());
     constexpr long long fdt_reserve = 0x10000;
     const std::vector<std::pair<std::string, long long>> uboot_payloads = {
-        {"NPC_UBOOT_EFI_APP_ADDR", defaults::NpcUbootEfiAppAddr()},
-        {"NPC_UBOOT_INITRAMFS_ADDR", defaults::NpcUbootInitramfsAddr()},
-        {"NPC_UBOOT_KERNEL_ADDR", defaults::NpcUbootKernelAddr()},
+        {"NPC_UBOOT_EFI_APP_ADDR", defaults::NPCUBootEFIAppAddress()},
+        {"NPC_UBOOT_INITRAMFS_ADDR", defaults::NPCUBootInitramfsAddress()},
+        {"NPC_UBOOT_KERNEL_ADDR", defaults::NPCUBootKernelAddress()},
     };
     long long previous_end = next_addr + 0x1000;
     for (const auto& [symbol, fallback] : uboot_payloads) {
@@ -1106,37 +1149,37 @@ std::vector<std::string> validate_config(const Config& values,
     const bool linux_map =
         as_bool(values, "SOC_MEMORY_MAP_LINUX", false);
     const long long mrom_base =
-        as_int(values, "PMA_MROM_BASE", defaults::PmaMromBase());
+        as_int(values, "PMA_MROM_BASE", defaults::PMAMROMBase());
     const PmaRange pmaRanges[] = {
         {"CLINT", "PMA_CLINT_BASE", "PMA_CLINT_SIZE",
-         defaults::PmaClintBase(), defaults::PmaClintSize(), false},
-        {"SRAM", "PMA_SRAM_BASE", "PMA_SRAM_SIZE", defaults::PmaSramBase(),
-         defaults::PmaSramSize(), true},
-        {"UART", "PMA_UART_BASE", "PMA_UART_SIZE", defaults::PmaUartBase(),
-         defaults::PmaUartSize(), false},
-        {"SPI", "PMA_SPI_BASE", "PMA_SPI_SIZE", defaults::PmaSpiBase(),
-         defaults::PmaSpiSize(), false},
-        {"GPIO", "PMA_GPIO_BASE", "PMA_GPIO_SIZE", defaults::PmaGpioBase(),
-         defaults::PmaGpioSize(), false},
+         defaults::PMACLINTBase(), defaults::PMACLINTSize(), false},
+        {"SRAM", "PMA_SRAM_BASE", "PMA_SRAM_SIZE", defaults::PMASRAMBase(),
+         defaults::PMASRAMSize(), true},
+        {"UART", "PMA_UART_BASE", "PMA_UART_SIZE", defaults::PMAUARTBase(),
+         defaults::PMAUARTSize(), false},
+        {"SPI", "PMA_SPI_BASE", "PMA_SPI_SIZE", defaults::PMASPIBase(),
+         defaults::PMASPISize(), false},
+        {"GPIO", "PMA_GPIO_BASE", "PMA_GPIO_SIZE", defaults::PMAGPIOBase(),
+         defaults::PMAGPIOSize(), false},
         {"KEYBOARD", "PMA_KEYBOARD_BASE", "PMA_KEYBOARD_SIZE",
-         defaults::PmaKeyboardBase(), defaults::PmaKeyboardSize(), false},
-        {"VGA", "PMA_VGA_BASE", "PMA_VGA_SIZE", defaults::PmaVgaBase(),
-         defaults::PmaVgaSize(), false},
+         defaults::PMAKeyboardBase(), defaults::PMAKeyboardSize(), false},
+        {"VGA", "PMA_VGA_BASE", "PMA_VGA_SIZE", defaults::PMAVGABase(),
+         defaults::PMAVGASize(), false},
         {"MROM", "PMA_MROM_BASE", "PMA_MROM_SIZE", mrom_base,
-         defaults::PmaMromSize(), true},
+         defaults::PMAMROMSize(), true},
         {"FLASH", "PMA_FLASH_BASE", "PMA_FLASH_SIZE",
-         defaults::PmaFlashBase(), defaults::PmaFlashSize(), true},
+         defaults::PMAFlashBase(), defaults::PMAFlashSize(), true},
         {"PSRAM", "PMA_PSRAM_BASE", "PMA_PSRAM_SIZE",
-         defaults::PmaPsramBase(linux_map, fpga_only),
-         defaults::PmaPsramSize(), true},
+         defaults::PMAPSRAMBase(linux_map, fpga_only),
+         defaults::PMAPSRAMSize(), true},
         {"SDRAM", "PMA_SDRAM_BASE", "PMA_SDRAM_SIZE",
-         defaults::PmaSdramBase(linux_map, fpga_only),
-         defaults::PmaSdramSize(linux_map, fpga_only), true},
+         defaults::PMASDRAMBase(linux_map, fpga_only),
+         defaults::PMASDRAMSize(linux_map, fpga_only), true},
         {"CHIPLINK_MMIO", "PMA_CHIPLINK_MMIO_BASE", "PMA_CHIPLINK_MMIO_SIZE",
-         defaults::PmaChiplinkMmioBase(), defaults::PmaChiplinkMmioSize(),
+         defaults::PMACHIPLINKMMIOBase(), defaults::PMACHIPLINKMMIOSize(),
          false},
         {"CHIPLINK_MEM", "PMA_CHIPLINK_MEM_BASE", "PMA_CHIPLINK_MEM_SIZE",
-         defaults::PmaChiplinkMemBase(), defaults::PmaChiplinkMemSize(), true},
+         defaults::PMACHIPLINKMEMBase(), defaults::PMACHIPLINKMEMSize(), true},
     };
     struct CheckedPma {
       const char *name;
@@ -1174,7 +1217,7 @@ std::vector<std::string> validate_config(const Config& values,
       }
     }
     const long long resetAddr = as_int(
-        values, "PMA_SOC_RESET_ADDR", defaults::PmaSocResetAddr(mrom_base));
+        values, "PMA_SOC_RESET_ADDR", defaults::PMASOCResetAddress(mrom_base));
     bool resetInExecutable = false;
     for (const auto &range : checkedPma) {
       if (range.executable &&

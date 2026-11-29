@@ -8,7 +8,7 @@
       "effective_hash": "0713ee86c0be17880a2b972e4221732e9d7da97519519ed543d5526e42f8bde6",
       "evidence": {
         "l0_kconfig_contract": "pass",
-        "l1_npc_config_gen": "pass",
+        "l1_NPCConfigGenerator": "pass",
         "l2_chisel_elaboration": "pass",
         "scope": "l0-l2"
       },
@@ -61,7 +61,7 @@
     "selection": "all-defconfigs",
     "stages": [
       "L0 Kconfig + contract",
-      "L1 npc_config_gen",
+      "L1 NPCConfigGenerator",
       "L2 Chisel elaboration"
     ]
   },

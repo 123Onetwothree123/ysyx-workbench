@@ -27,7 +27,7 @@ KCONFIG_SCHEMA_PARTS := $(wildcard $(KCONFIG_SCHEMA_PARTS_DIR)/*.json)
 KCONFIG_GENERATOR := $(NPC_HOME)/tools/ParamGen/gen_kconfig.py
 KCONFIG_GENERATED_DIR := $(NPC_HOME)/params/generated
 KCONFIG_GENERATED := $(KCONFIG_GENERATED_DIR)/Kconfig
-KCONFIG_DEFAULTS_HEADER := $(KCONFIG_GENERATED_DIR)/npc_config_defaults.h
+KCONFIG_DEFAULTS_HEADER := $(KCONFIG_GENERATED_DIR)/NPCConfigDefaults.h
 DEFAULTS_CONSISTENCY_CHECK := $(NPC_HOME)/tools/ParamGen/check_defaults_consistency.py
 KCONFIG_GEN_STAMP := $(KCONFIG_GENERATED_DIR)/.generated.stamp
 KCONFIG_GEN_DEPS := $(KCONFIG_SCHEMA) $(KCONFIG_SCHEMA_PARTS) \
@@ -38,7 +38,7 @@ KCONFIG_GEN_CMD = python3 "$(KCONFIG_GENERATOR)" \
 	--schema "$(KCONFIG_SCHEMA)" --out "$(KCONFIG_GENERATED)"
 CONFIG_CONTRACT := $(NPC_HOME)/tools/build/kconfig_contract
 rm-distclean += include/generated include/config csrc/generated \
-	tools/build/npc_config_gen tools/build/kconfig_contract \
+	tools/build/NPCConfigGenerator tools/build/kconfig_contract \
 	tools/build/linux_boot_test tools/build/pack_uboot_image \
 	tools/build/audit_rootfs_elf tools/build/build_dtb \
 	tools/build/pack_linux_image tools/build/NPCConfigGEN tools/build/BuildTools tools/build/KconfigContract tools/build/LinuxBootTest \
@@ -205,11 +205,11 @@ distclean: clean
 # 配置生成、Kconfig 契约与生成物依赖
 # ============================================================================
 # Kconfig 是唯一配置解析器：c_conf --syncconfig 直接生成
-# include/generated/npc_config.json。C++ 构建期小工具再把 JSON 投影成
-# 编译期模块 npc.config；运行时不解析 JSON，因为 XLen/数组大小/if
+# include/generated/NPCConfigFlat.json。C++ 构建期小工具再把 JSON 投影成
+# 编译期模块 npc.NPCConfig；运行时不解析 JSON，因为 XLen/数组大小/if
 # constexpr 都必须是编译期常量。
-# autoconf.h 与 npc_config.json 由同一次 syncconfig 写出，必须作为 grouped
-# target 一起判定：c_conf 先写 autoconf.h、最后写 npc_config.json，若拆成
+# autoconf.h 与 NPCConfigFlat.json 由同一次 syncconfig 写出，必须作为 grouped
+# target 一起判定：c_conf 先写 autoconf.h、最后写 NPCConfigFlat.json，若拆成
 # 普通规则，autoconf.h 会永远比 JSON 旧而每次 make 重跑。
 $(NPC_CONFIG_JSON) $(NPC_CONFIG_AUTOCONF) &: .config $(CONF) $(NPC_CONFIG_STAMP) $(KCONFIG_GEN_STAMP) | kconfig-generated-check
 	$(CONF) -s --syncconfig $(Kconfig)
@@ -249,15 +249,15 @@ config-projection-dir:
 
 # 投影副本：内容相同时不刷新 mtime；hash/签名未知时 config-hash-require
 # 会在复制前失败，不会把 staging 写进 unconfigured 目录。
-$(CONFIG_PROJECTION_DIR)/npc_config.typed.json: $(NPC_CONFIG_TYPED_STAGE) | config-hash-require config-projection-dir
+$(CONFIG_PROJECTION_DIR)/NPCConfigTyped.json: $(NPC_CONFIG_TYPED_STAGE) | config-hash-require config-projection-dir
 	@mkdir -p "$(@D)"
 	@if test -f "$@" && cmp -s "$(NPC_CONFIG_TYPED_STAGE)" "$@"; then :; else cp -f "$(NPC_CONFIG_TYPED_STAGE)" "$@"; fi
 
-$(CONFIG_PROJECTION_DIR)/npc_config.effective.json: $(NPC_CONFIG_EFFECTIVE_STAGE) | config-hash-require config-projection-dir
+$(CONFIG_PROJECTION_DIR)/NPCConfigEffective.json: $(NPC_CONFIG_EFFECTIVE_STAGE) | config-hash-require config-projection-dir
 	@mkdir -p "$(@D)"
 	@if test -f "$@" && cmp -s "$(NPC_CONFIG_EFFECTIVE_STAGE)" "$@"; then :; else cp -f "$(NPC_CONFIG_EFFECTIVE_STAGE)" "$@"; fi
 
-$(CONFIG_PROJECTION_DIR)/npc_config.ixx: $(NPC_CONFIG_MODULE_STAGE) | config-hash-require config-projection-dir
+$(CONFIG_PROJECTION_DIR)/NPCConfigModule.ixx: $(NPC_CONFIG_MODULE_STAGE) | config-hash-require config-projection-dir
 	@mkdir -p "$(@D)"
 	@if test -f "$@" && cmp -s "$(NPC_CONFIG_MODULE_STAGE)" "$@"; then :; else cp -f "$(NPC_CONFIG_MODULE_STAGE)" "$@"; fi
 
@@ -328,7 +328,7 @@ ifeq ($(NPC_SOC_CONTRACT),1)
 KCONFIG_CONTRACT_SOC_FLAG := --soc-rtl
 endif
 
-# 契约检查同时消费 .config 与 npc_config_gen 的 typed JSON flat：
+# 契约检查同时消费 .config 与 NPCConfigGenerator 的 typed JSON flat：
 # .config 代表请求值，typed JSON 代表生成器实际交给 RTL/C++ 的生效值。
 # typed JSON 是普通依赖，配置或生成器变化时会先更新它再检查。
 # BIN/BIN_NPC/verilog/gsim/synth 用 order-only 依赖本目标：每次构建前都会
@@ -350,6 +350,6 @@ kconfig-contract-tool: $(KCONFIG_CONTRACT_BIN)
 .PHONY: kconfig-contract-check kconfig-contract-tool
 
 # Kconfig 入口与生成树参与依赖：schema/生成器变化时 stamp 更新，强制重新
-# syncconfig，不能继续使用旧的 npc_config.json/.config 投影。
+# syncconfig，不能继续使用旧的 NPCConfigFlat.json/.config 投影。
 $(NPC_CONFIG_JSON): $(NPC_HOME)/Kconfig $(KCONFIG_GENERATED)
 npc-config: $(CONF)

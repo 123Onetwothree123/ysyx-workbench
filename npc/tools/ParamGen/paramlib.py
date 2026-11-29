@@ -8,7 +8,7 @@ vendored under ``vendor/`` for the schema snapshot generator.
 Design notes
 ------------
 * An *effective hash* is computed over a canonical projection of the
-  ``npc_config_gen --typed-json`` output.  Build-only, boot-only, FPGA-only,
+  ``NPCConfigGenerator --typed-json`` output.  Build-only, boot-only, FPGA-only,
   path, timestamp, version and schema metadata are removed before hashing.
 * Profile base/allow checks operate on the semantic *flat* parameter map.
   Only parameters that have a Kconfig prompt (primary parameters) are
@@ -1562,7 +1562,7 @@ def generate_typed_config(
     npc_dir = npc_dir.resolve()
     conf_bin = (conf_bin or npc_dir / "tools/build/c_conf").resolve()
     config_gen_bin = (
-        config_gen_bin or npc_dir / "tools/build/npc_config_gen"
+        config_gen_bin or npc_dir / "tools/build/NPCConfigGenerator"
     ).resolve()
     for binary in (conf_bin, config_gen_bin):
         if not binary.exists():
@@ -1577,7 +1577,7 @@ def generate_typed_config(
         [
             str(config_gen_bin),
             "--config-json",
-            str(workdir / "include/generated/npc_config.json"),
+            str(workdir / "include/generated/NPCConfigFlat.json"),
             "--typed-json",
             str(workdir / "typed.json"),
         ],

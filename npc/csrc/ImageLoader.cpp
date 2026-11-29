@@ -3,7 +3,7 @@ module;
 module npc.ImageLoader;
 import ysyx_26030103_Platform;
 import npc.Output;
-import npc.config;
+import npc.NPCConfig;
 import npc.SimulationContext;
 
 // CACHE_PADDING 仅 direct-NPC 生效，ResetPC 同步加 padding。

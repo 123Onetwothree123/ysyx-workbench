@@ -1,7 +1,7 @@
 module;
 module npc.DebugStateMirror;
 import std;
-import npc.config;
+import npc.NPCConfig;
 namespace npc
 {
 void DebugStateMirror::SetGPR(std::uint32_t index, XWord value)

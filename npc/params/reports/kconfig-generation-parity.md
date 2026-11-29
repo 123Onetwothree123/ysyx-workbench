@@ -25,7 +25,7 @@
 1. 用 `gen_schema.py` 解析切换后的 `npc/Kconfig`，比较符号/choice 语义字段；`file`/`line`/`order`/`tier` 等迁移元数据以及 `and` 结合顺序不再作为权威输入；
 2. 连续两次运行 `gen_kconfig.py`，比较全部生成文件字节；
 3. 用 Kconfiglib 分别解析入口 Kconfig 与生成 Kconfig（用 schema `mainmenu` 对齐路径），比较符号表、choice 组、菜单/comment 树和空配置默认值；
-4. 在独立 `/tmp` workdir 中，对 20 个 defconfig 分别用当前与生成的 Kconfig 运行真实 `c_conf --defconfig` / `c_conf --syncconfig`，再由 `npc_config_gen --typed-json` 生成 typed JSON，计算 ParamGen effective hash 并比较。
+4. 在独立 `/tmp` workdir 中，对 20 个 defconfig 分别用当前与生成的 Kconfig 运行真实 `c_conf --defconfig` / `c_conf --syncconfig`，再由 `NPCConfigGenerator --typed-json` 生成 typed JSON，计算 ParamGen effective hash 并比较。
 
 ## 3. Schema 字段扩展
 

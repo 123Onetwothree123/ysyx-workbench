@@ -1,5 +1,5 @@
 module;
-#include "npc_config_defaults.h"
+#include "NPCConfigDefaults.h"
 module npc.configgen;
 import std;
 namespace npc::configgen {
@@ -18,10 +18,10 @@ void addPlatform(TypedFields &root, const Config &values,
     TypedFields platform;
     addField(platform, "ram_size",
              TypedJson::integer(
-                 flatInt(values, "NPC_RAM_SIZE", defaults::NpcRamSize())));
+                 flatInt(values, "NPC_RAM_SIZE", defaults::NPCRAMSize())));
     addField(platform, "ram_base",
              TypedJson::integer(
-                 flatInt(values, "NPC_RAM_BASE", defaults::NpcRamBase())));
+                 flatInt(values, "NPC_RAM_BASE", defaults::NPCRAMBase())));
     addField(platform, "icache_drain_timeout",
              TypedJson::integer(
                  flatInt(values, "ICACHE_DRAIN_TIMEOUT", 1023)));
@@ -80,41 +80,41 @@ void addPma(TypedFields &root, const Config &values)
                  TypedJson::integer(flatInt(values, key, fallback)));
     };
     add("soc_reset_addr", "PMA_SOC_RESET_ADDR",
-        defaults::PmaSocResetAddr(
-            flatInt(values, "PMA_MROM_BASE", defaults::PmaMromBase())));
-    add("clint_base", "PMA_CLINT_BASE", defaults::PmaClintBase());
-    add("clint_size", "PMA_CLINT_SIZE", defaults::PmaClintSize());
-    add("sram_base", "PMA_SRAM_BASE", defaults::PmaSramBase());
-    add("sram_size", "PMA_SRAM_SIZE", defaults::PmaSramSize());
-    add("uart_base", "PMA_UART_BASE", defaults::PmaUartBase());
-    add("uart_size", "PMA_UART_SIZE", defaults::PmaUartSize());
-    add("spi_base", "PMA_SPI_BASE", defaults::PmaSpiBase());
-    add("spi_size", "PMA_SPI_SIZE", defaults::PmaSpiSize());
-    add("gpio_base", "PMA_GPIO_BASE", defaults::PmaGpioBase());
-    add("gpio_size", "PMA_GPIO_SIZE", defaults::PmaGpioSize());
-    add("keyboard_base", "PMA_KEYBOARD_BASE", defaults::PmaKeyboardBase());
-    add("keyboard_size", "PMA_KEYBOARD_SIZE", defaults::PmaKeyboardSize());
-    add("vga_base", "PMA_VGA_BASE", defaults::PmaVgaBase());
-    add("vga_size", "PMA_VGA_SIZE", defaults::PmaVgaSize());
-    add("mrom_base", "PMA_MROM_BASE", defaults::PmaMromBase());
-    add("mrom_size", "PMA_MROM_SIZE", defaults::PmaMromSize());
-    add("flash_base", "PMA_FLASH_BASE", defaults::PmaFlashBase());
-    add("flash_size", "PMA_FLASH_SIZE", defaults::PmaFlashSize());
+        defaults::PMASOCResetAddress(
+            flatInt(values, "PMA_MROM_BASE", defaults::PMAMROMBase())));
+    add("clint_base", "PMA_CLINT_BASE", defaults::PMACLINTBase());
+    add("clint_size", "PMA_CLINT_SIZE", defaults::PMACLINTSize());
+    add("sram_base", "PMA_SRAM_BASE", defaults::PMASRAMBase());
+    add("sram_size", "PMA_SRAM_SIZE", defaults::PMASRAMSize());
+    add("uart_base", "PMA_UART_BASE", defaults::PMAUARTBase());
+    add("uart_size", "PMA_UART_SIZE", defaults::PMAUARTSize());
+    add("spi_base", "PMA_SPI_BASE", defaults::PMASPIBase());
+    add("spi_size", "PMA_SPI_SIZE", defaults::PMASPISize());
+    add("gpio_base", "PMA_GPIO_BASE", defaults::PMAGPIOBase());
+    add("gpio_size", "PMA_GPIO_SIZE", defaults::PMAGPIOSize());
+    add("keyboard_base", "PMA_KEYBOARD_BASE", defaults::PMAKeyboardBase());
+    add("keyboard_size", "PMA_KEYBOARD_SIZE", defaults::PMAKeyboardSize());
+    add("vga_base", "PMA_VGA_BASE", defaults::PMAVGABase());
+    add("vga_size", "PMA_VGA_SIZE", defaults::PMAVGASize());
+    add("mrom_base", "PMA_MROM_BASE", defaults::PMAMROMBase());
+    add("mrom_size", "PMA_MROM_SIZE", defaults::PMAMROMSize());
+    add("flash_base", "PMA_FLASH_BASE", defaults::PMAFlashBase());
+    add("flash_size", "PMA_FLASH_SIZE", defaults::PMAFlashSize());
     add("psram_base", "PMA_PSRAM_BASE",
-        defaults::PmaPsramBase(linuxMap, fpgaOnly));
-    add("psram_size", "PMA_PSRAM_SIZE", defaults::PmaPsramSize());
+        defaults::PMAPSRAMBase(linuxMap, fpgaOnly));
+    add("psram_size", "PMA_PSRAM_SIZE", defaults::PMAPSRAMSize());
     add("sdram_base", "PMA_SDRAM_BASE",
-        defaults::PmaSdramBase(linuxMap, fpgaOnly));
+        defaults::PMASDRAMBase(linuxMap, fpgaOnly));
     add("sdram_size", "PMA_SDRAM_SIZE",
-        defaults::PmaSdramSize(linuxMap, fpgaOnly));
+        defaults::PMASDRAMSize(linuxMap, fpgaOnly));
     add("chiplink_mmio_base", "PMA_CHIPLINK_MMIO_BASE",
-        defaults::PmaChiplinkMmioBase());
+        defaults::PMACHIPLINKMMIOBase());
     add("chiplink_mmio_size", "PMA_CHIPLINK_MMIO_SIZE",
-        defaults::PmaChiplinkMmioSize());
+        defaults::PMACHIPLINKMMIOSize());
     add("chiplink_mem_base", "PMA_CHIPLINK_MEM_BASE",
-        defaults::PmaChiplinkMemBase());
+        defaults::PMACHIPLINKMEMBase());
     add("chiplink_mem_size", "PMA_CHIPLINK_MEM_SIZE",
-        defaults::PmaChiplinkMemSize());
+        defaults::PMACHIPLINKMEMSize());
     addField(root, "PMA", TypedJson::object(std::move(PMA)));
 }
 void addSoc(TypedFields &root, const Config &values, long long xlen,
@@ -202,16 +202,16 @@ void addBoot(TypedFields &root, const Config &values)
     addField(boot, "sbi_fw_base",
              TypedJson::string(flatString(
                  values, "SBI_FW_BASE",
-                 hexString(defaults::SbiFwBase(
-                     flatInt(values, "NPC_RAM_BASE", defaults::NpcRamBase()))))));
+                 hexString(defaults::SBIFWBase(
+                     flatInt(values, "NPC_RAM_BASE", defaults::NPCRAMBase()))))));
     addField(boot, "sbi_fw_size",
              TypedJson::string(
                  flatString(values, "SBI_FW_SIZE",
-                            hexString(defaults::SbiFwSize()))));
+                            hexString(defaults::SBIFWSize()))));
     addField(boot, "sbi_next_addr",
              TypedJson::string(
                  flatString(values, "SBI_NEXT_ADDR",
-                            hexString(defaults::SbiNextAddr(xlen)))));
+                            hexString(defaults::SBINextAddress(xlen)))));
     addField(boot, "sbi_build_jobs",
              TypedJson::integer(flatInt(values, "SBI_BUILD_JOBS", 0)));
     addField(boot, "sbi_fdt_enable",
@@ -222,7 +222,7 @@ void addBoot(TypedFields &root, const Config &values)
     addField(boot, "sbi_fdt_addr",
              TypedJson::string(
                  flatString(values, "SBI_FDT_ADDR",
-                            hexString(defaults::SbiFdtAddr()))));
+                            hexString(defaults::SBIFDTAddress()))));
     addField(boot, "linux_boot_enable",
              TypedJson::boolean(flatBool(values, "LINUX_BOOT_ENABLE")));
     addField(boot, "linux_image_path",
@@ -234,7 +234,7 @@ void addBoot(TypedFields &root, const Config &values)
     addField(boot, "linux_initramfs_addr",
              TypedJson::string(
                  flatString(values, "LINUX_INITRAMFS_ADDR",
-                            hexString(defaults::LinuxInitramfsAddr()))));
+                            hexString(defaults::LinuxInitramfsAddress()))));
     addField(boot, "linux_bootargs",
              TypedJson::string(flatString(values, "LINUX_BOOTARGS")));
     addField(root, "boot", TypedJson::object(std::move(boot)));

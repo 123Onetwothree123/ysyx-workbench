@@ -26,7 +26,7 @@ SOC_SCALA := $(shell find $(SOC_DIR)/src -type f -name '*.scala' | sort)
 PERIP_VSRCS := $(shell find $(SOC_DIR)/perip -type f -name '*.v' | sort)
 SOC_RTL := $(SOC_DIR)/build/ysyxSoCFull.v
 NPC_CONFIG_BUILD := $(BUILD_DIR)/npc-config
-SOC_CONFIG_JSON := $(NPC_CONFIG_BUILD)/generated/npc_config.typed.json
+SOC_CONFIG_JSON := $(NPC_CONFIG_BUILD)/generated/NPCConfigTyped.json
 RTL_STAMP := $(RTL_DIR)/.generated
 TEST_BIN := $(BIN_DIR)/uart_soc_irq_test
 IMAGE := $(BUILD_DIR)/main.bin
@@ -56,7 +56,7 @@ CONFIG_ARGS := \
 # 会继承 -n 只打印命令。
 $(SOC_CONFIG_JSON): Makefile
 	+env -u MAKEFLAGS $(MAKE) -C $(NPC_DIR) BUILD_DIR=$(abspath $(NPC_CONFIG_BUILD)) \
-	  NPC_CONFIG_MODULE=$(abspath $(NPC_CONFIG_BUILD))/generated/npc_config.ixx \
+	  NPC_CONFIG_MODULE=$(abspath $(NPC_CONFIG_BUILD))/generated/NPCConfigModule.ixx \
 	  NPC_CONFIG_SCALA_DEFAULTS=$(abspath $(NPC_CONFIG_BUILD))/generated/ConfigDefaults.scala \
 	  $(CONFIG_ARGS) npc-config
 

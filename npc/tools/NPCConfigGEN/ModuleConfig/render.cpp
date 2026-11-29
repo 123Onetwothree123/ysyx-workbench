@@ -1,5 +1,5 @@
 module;
-#include "npc_config_defaults.h"
+#include "NPCConfigDefaults.h"
 module npc.configgen;
 import std;
 namespace npc::configgen {
@@ -43,7 +43,7 @@ std::string renderModule(const std::map<std::string, std::string> &values,
         return asBool(values, key);
     };
     std::ostringstream out;
-    out << "export module npc.config;\n\n";
+    out << "export module npc.NPCConfig;\n\n";
     out << "import std;\n\n";
     out << "export namespace npc\n{\n";
     out << "inline constexpr unsigned XLen{" << xlen << "};\n";
@@ -61,21 +61,21 @@ std::string renderModule(const std::map<std::string, std::string> &values,
     out << "    return static_cast<Unsigned>(Value) <= static_cast<Unsigned>(std::numeric_limits<XWord>::max());\n";
     out << "}\n\n";
     const long long NpcRAMSize =
-        asInt(values, "NPC_RAM_SIZE", defaults::NpcRamSize());
+        asInt(values, "NPC_RAM_SIZE", defaults::NPCRAMSize());
     const long long NpcRAMBase =
-        asInt(values, "NPC_RAM_BASE", defaults::NpcRamBase());
+        asInt(values, "NPC_RAM_BASE", defaults::NPCRAMBase());
     const long long cachePadding = asInt(values, "CACHE_PADDING", 0);
     const long long pmaMromBase =
-        asInt(values, "PMA_MROM_BASE", defaults::PmaMromBase());
+        asInt(values, "PMA_MROM_BASE", defaults::PMAMROMBase());
     const long long pmaMromSize =
-        asInt(values, "PMA_MROM_SIZE", defaults::PmaMromSize());
+        asInt(values, "PMA_MROM_SIZE", defaults::PMAMROMSize());
     const long long pmaFlashBase =
-        asInt(values, "PMA_FLASH_BASE", defaults::PmaFlashBase());
+        asInt(values, "PMA_FLASH_BASE", defaults::PMAFlashBase());
     const long long pmaFlashSize =
-        asInt(values, "PMA_FLASH_SIZE", defaults::PmaFlashSize());
+        asInt(values, "PMA_FLASH_SIZE", defaults::PMAFlashSize());
     const long long pmaSocResetAddr =
         asInt(values, "PMA_SOC_RESET_ADDR",
-              defaults::PmaSocResetAddr(pmaMromBase));
+              defaults::PMASOCResetAddress(pmaMromBase));
     out << "inline constexpr std::uint64_t SocMBase{0x" << std::hex
         << pmaMromBase << "ULL};\n";
     out << "inline constexpr std::uint64_t SocMSize{0x" << std::hex
@@ -95,43 +95,43 @@ std::string renderModule(const std::map<std::string, std::string> &values,
     };
     const bool linuxMap = asBool(values, "SOC_MEMORY_MAP_LINUX");
     const bool fpgaOnly = asBool(values, "NPC_MODE_FPGA_ONLY");
-    pmaConst("PmaCLINTBase", "PMA_CLINT_BASE", defaults::PmaClintBase());
-    pmaConst("PmaCLINTSize", "PMA_CLINT_SIZE", defaults::PmaClintSize());
-    pmaConst("PmaSramBase", "PMA_SRAM_BASE", defaults::PmaSramBase());
-    pmaConst("PmaSramSize", "PMA_SRAM_SIZE", defaults::PmaSramSize());
-    pmaConst("PmaUartBase", "PMA_UART_BASE", defaults::PmaUartBase());
-    pmaConst("PmaUartSize", "PMA_UART_SIZE", defaults::PmaUartSize());
-    pmaConst("PmaSpiBase", "PMA_SPI_BASE", defaults::PmaSpiBase());
-    pmaConst("PmaSpiSize", "PMA_SPI_SIZE", defaults::PmaSpiSize());
-    pmaConst("PmaGpioBase", "PMA_GPIO_BASE", defaults::PmaGpioBase());
-    pmaConst("PmaGpioSize", "PMA_GPIO_SIZE", defaults::PmaGpioSize());
+    pmaConst("PmaCLINTBase", "PMA_CLINT_BASE", defaults::PMACLINTBase());
+    pmaConst("PmaCLINTSize", "PMA_CLINT_SIZE", defaults::PMACLINTSize());
+    pmaConst("PmaSramBase", "PMA_SRAM_BASE", defaults::PMASRAMBase());
+    pmaConst("PmaSramSize", "PMA_SRAM_SIZE", defaults::PMASRAMSize());
+    pmaConst("PmaUartBase", "PMA_UART_BASE", defaults::PMAUARTBase());
+    pmaConst("PmaUartSize", "PMA_UART_SIZE", defaults::PMAUARTSize());
+    pmaConst("PmaSpiBase", "PMA_SPI_BASE", defaults::PMASPIBase());
+    pmaConst("PmaSpiSize", "PMA_SPI_SIZE", defaults::PMASPISize());
+    pmaConst("PmaGpioBase", "PMA_GPIO_BASE", defaults::PMAGPIOBase());
+    pmaConst("PmaGpioSize", "PMA_GPIO_SIZE", defaults::PMAGPIOSize());
     pmaConst("PmaKeyboardBase", "PMA_KEYBOARD_BASE",
-             defaults::PmaKeyboardBase());
+             defaults::PMAKeyboardBase());
     pmaConst("PmaKeyboardSize", "PMA_KEYBOARD_SIZE",
-             defaults::PmaKeyboardSize());
-    pmaConst("PmaVgaBase", "PMA_VGA_BASE", defaults::PmaVgaBase());
-    pmaConst("PmaVgaSize", "PMA_VGA_SIZE", defaults::PmaVgaSize());
+             defaults::PMAKeyboardSize());
+    pmaConst("PmaVgaBase", "PMA_VGA_BASE", defaults::PMAVGABase());
+    pmaConst("PmaVgaSize", "PMA_VGA_SIZE", defaults::PMAVGASize());
     pmaConst("PmaMromBase", "PMA_MROM_BASE", pmaMromBase);
     pmaConst("PmaMromSize", "PMA_MROM_SIZE", pmaMromSize);
     pmaConst("PmaFlashBase", "PMA_FLASH_BASE", pmaFlashBase);
     pmaConst("PmaFlashSize", "PMA_FLASH_SIZE", pmaFlashSize);
     pmaConst("PmaPsramBase", "PMA_PSRAM_BASE",
-             defaults::PmaPsramBase(linuxMap, fpgaOnly));
-    pmaConst("PmaPsramSize", "PMA_PSRAM_SIZE", defaults::PmaPsramSize());
+             defaults::PMAPSRAMBase(linuxMap, fpgaOnly));
+    pmaConst("PmaPsramSize", "PMA_PSRAM_SIZE", defaults::PMAPSRAMSize());
     pmaConst("PmaSdramBase", "PMA_SDRAM_BASE",
-             defaults::PmaSdramBase(linuxMap, fpgaOnly));
+             defaults::PMASDRAMBase(linuxMap, fpgaOnly));
     pmaConst("PmaSdramSize", "PMA_SDRAM_SIZE",
-             defaults::PmaSdramSize(linuxMap, fpgaOnly));
+             defaults::PMASDRAMSize(linuxMap, fpgaOnly));
     pmaConst("PmaChipLinkMmioBase", "PMA_CHIPLINK_MMIO_BASE",
-             defaults::PmaChiplinkMmioBase());
+             defaults::PMACHIPLINKMMIOBase());
     pmaConst("PmaChipLinkMmioSize", "PMA_CHIPLINK_MMIO_SIZE",
-             defaults::PmaChiplinkMmioSize());
+             defaults::PMACHIPLINKMMIOSize());
     pmaConst("PmaChipLinkMemBase", "PMA_CHIPLINK_MEM_BASE",
-             defaults::PmaChiplinkMemBase());
+             defaults::PMACHIPLINKMEMBase());
     pmaConst("PmaChipLinkMemSize", "PMA_CHIPLINK_MEM_SIZE",
-             defaults::PmaChiplinkMemSize());
+             defaults::PMACHIPLINKMEMSize());
     pmaConst("PmaSocResetAddr", "PMA_SOC_RESET_ADDR",
-             defaults::PmaSocResetAddr(pmaMromBase));
+             defaults::PMASOCResetAddress(pmaMromBase));
     out << "inline constexpr std::uint64_t NpcMBase{0x" << std::hex
         << NpcRAMBase << "ULL};\n";
     out << "inline constexpr std::uint64_t NpcMSize{0x" << std::hex << NpcRAMSize
@@ -236,10 +236,10 @@ std::string renderScalaDefaults(const std::map<std::string, std::string> &values
             << asInt(values, key, fallback) << "L\n";
         out << std::dec;
     };
-    emitVal("PLICBase", "PLIC_BASE", defaults::PlicBase());
-    emitVal("PLICSize", "PLIC_SIZE", defaults::PlicSize());
-    emitVal("NpcRamBase", "NPC_RAM_BASE", defaults::NpcRamBase());
-    emitVal("NpcRamSize", "NPC_RAM_SIZE", defaults::NpcRamSize());
+    emitVal("PLICBase", "PLIC_BASE", defaults::PLICBase());
+    emitVal("PLICSize", "PLIC_SIZE", defaults::PLICSize());
+    emitVal("NpcRamBase", "NPC_RAM_BASE", defaults::NPCRAMBase());
+    emitVal("NpcRamSize", "NPC_RAM_SIZE", defaults::NPCRAMSize());
     out << "  val Pma: ysyx_26030103_PMAOptions = "
            "ysyx_26030103_PMAOptions(\n";
     const auto emitField = [&](const char *name, const char *key,
@@ -251,44 +251,44 @@ std::string renderScalaDefaults(const std::map<std::string, std::string> &values
     const bool linuxMap = asBool(values, "SOC_MEMORY_MAP_LINUX");
     const bool fpgaOnly = asBool(values, "NPC_MODE_FPGA_ONLY");
     const long long scalaMromBase =
-        asInt(values, "PMA_MROM_BASE", defaults::PmaMromBase());
-    emitField("CLINTBase", "PMA_CLINT_BASE", defaults::PmaClintBase());
-    emitField("CLINTSize", "PMA_CLINT_SIZE", defaults::PmaClintSize());
-    emitField("sramBase", "PMA_SRAM_BASE", defaults::PmaSramBase());
-    emitField("sramSize", "PMA_SRAM_SIZE", defaults::PmaSramSize());
-    emitField("UARTBase", "PMA_UART_BASE", defaults::PmaUartBase());
-    emitField("UARTSize", "PMA_UART_SIZE", defaults::PmaUartSize());
-    emitField("SPIBase", "PMA_SPI_BASE", defaults::PmaSpiBase());
-    emitField("SPISize", "PMA_SPI_SIZE", defaults::PmaSpiSize());
-    emitField("GPIOBase", "PMA_GPIO_BASE", defaults::PmaGpioBase());
-    emitField("GPIOSize", "PMA_GPIO_SIZE", defaults::PmaGpioSize());
+        asInt(values, "PMA_MROM_BASE", defaults::PMAMROMBase());
+    emitField("CLINTBase", "PMA_CLINT_BASE", defaults::PMACLINTBase());
+    emitField("CLINTSize", "PMA_CLINT_SIZE", defaults::PMACLINTSize());
+    emitField("sramBase", "PMA_SRAM_BASE", defaults::PMASRAMBase());
+    emitField("sramSize", "PMA_SRAM_SIZE", defaults::PMASRAMSize());
+    emitField("UARTBase", "PMA_UART_BASE", defaults::PMAUARTBase());
+    emitField("UARTSize", "PMA_UART_SIZE", defaults::PMAUARTSize());
+    emitField("SPIBase", "PMA_SPI_BASE", defaults::PMASPIBase());
+    emitField("SPISize", "PMA_SPI_SIZE", defaults::PMASPISize());
+    emitField("GPIOBase", "PMA_GPIO_BASE", defaults::PMAGPIOBase());
+    emitField("GPIOSize", "PMA_GPIO_SIZE", defaults::PMAGPIOSize());
     emitField("keyboardBase", "PMA_KEYBOARD_BASE",
-              defaults::PmaKeyboardBase());
+              defaults::PMAKeyboardBase());
     emitField("keyboardSize", "PMA_KEYBOARD_SIZE",
-              defaults::PmaKeyboardSize());
-    emitField("VGABase", "PMA_VGA_BASE", defaults::PmaVgaBase());
-    emitField("VGASize", "PMA_VGA_SIZE", defaults::PmaVgaSize());
+              defaults::PMAKeyboardSize());
+    emitField("VGABase", "PMA_VGA_BASE", defaults::PMAVGABase());
+    emitField("VGASize", "PMA_VGA_SIZE", defaults::PMAVGASize());
     emitField("mromBase", "PMA_MROM_BASE", scalaMromBase);
-    emitField("mromSize", "PMA_MROM_SIZE", defaults::PmaMromSize());
-    emitField("flashBase", "PMA_FLASH_BASE", defaults::PmaFlashBase());
-    emitField("flashSize", "PMA_FLASH_SIZE", defaults::PmaFlashSize());
+    emitField("mromSize", "PMA_MROM_SIZE", defaults::PMAMROMSize());
+    emitField("flashBase", "PMA_FLASH_BASE", defaults::PMAFlashBase());
+    emitField("flashSize", "PMA_FLASH_SIZE", defaults::PMAFlashSize());
     emitField("psramBase", "PMA_PSRAM_BASE",
-              defaults::PmaPsramBase(linuxMap, fpgaOnly));
-    emitField("psramSize", "PMA_PSRAM_SIZE", defaults::PmaPsramSize());
+              defaults::PMAPSRAMBase(linuxMap, fpgaOnly));
+    emitField("psramSize", "PMA_PSRAM_SIZE", defaults::PMAPSRAMSize());
     emitField("sdramBase", "PMA_SDRAM_BASE",
-              defaults::PmaSdramBase(linuxMap, fpgaOnly));
+              defaults::PMASDRAMBase(linuxMap, fpgaOnly));
     emitField("sdramSize", "PMA_SDRAM_SIZE",
-              defaults::PmaSdramSize(linuxMap, fpgaOnly));
+              defaults::PMASDRAMSize(linuxMap, fpgaOnly));
     emitField("ChipLinkMMIOBase", "PMA_CHIPLINK_MMIO_BASE",
-              defaults::PmaChiplinkMmioBase());
+              defaults::PMACHIPLINKMMIOBase());
     emitField("ChipLinkMMIOSize", "PMA_CHIPLINK_MMIO_SIZE",
-              defaults::PmaChiplinkMmioSize());
+              defaults::PMACHIPLINKMMIOSize());
     emitField("chipLinkMemBase", "PMA_CHIPLINK_MEM_BASE",
-              defaults::PmaChiplinkMemBase());
+              defaults::PMACHIPLINKMEMBase());
     emitField("chipLinkMemSize", "PMA_CHIPLINK_MEM_SIZE",
-              defaults::PmaChiplinkMemSize());
+              defaults::PMACHIPLINKMEMSize());
     emitField("SOCResetAddress", "PMA_SOC_RESET_ADDR",
-              defaults::PmaSocResetAddr(scalaMromBase));
+              defaults::PMASOCResetAddress(scalaMromBase));
     out << "    NpcRAMBase = NpcRamBase\n";
     out << "  )\n";
     const auto emitInt = [&](const char *name, const char *key,
@@ -372,7 +372,7 @@ std::string renderScalaDefaults(const std::map<std::string, std::string> &values
     emitInt("MMUUtlbMissQueueEntries", "MMU_UTLB_MISS_QUEUE_ENTRIES", 8);
     emitInt("MMUGlobalMissQueueEntries", "MMU_GLOBAL_MISS_QUEUE_ENTRIES", 8);
     emitInt("MMURefillPorts", "MMU_TLB_REFILL_PORTS", 1);
-    emitInt("MMUPLICSources", "PLIC_SOURCES", defaults::PlicSources());
+    emitInt("MMUPLICSources", "PLIC_SOURCES", defaults::PLICSources());
     emitInt("MMUPLICPriorityBits", "PLIC_PRIORITY_BITS", 3);
     emitInt("MMUPLICMaxPriority", "PLIC_MAX_PRIORITY", 7);
     emitInt("MMUPMPEntries", "PMP_ENTRIES", 16);

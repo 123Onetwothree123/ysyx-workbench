@@ -1,6 +1,7 @@
 module npc.difftest.difftest;
 import std;
-import npc.config;
+import npc.CSRSnapshot;
+import npc.NPCConfig;
 import npc.difftest.DifftestCPUState;
 import npc.difftest.report;
 import npc.NPCTrap;
@@ -44,24 +45,12 @@ namespace npc::difftest::detail
 
     DifftestCSRState ReadDUTRetireCSR(DUT &dut)
     {
-        const auto state{dut.ReadRetireCSR()};
-        return {
-            .mstatus = state.mstatus,
-            .mtvec = state.mtvec,
-            .mepc = state.mepc,
-            .mcause = state.mcause,
-        };
+        return dut.ReadRetireCSR();
     }
 
     DifftestCSRState ReadDUTTrapCSR(DUT &dut)
     {
-        const auto state{dut.ReadTrapCSR()};
-        return {
-            .mstatus = state.mstatus,
-            .mtvec = state.mtvec,
-            .mepc = state.mepc,
-            .mcause = state.mcause,
-        };
+        return dut.ReadTrapCSR();
     }
 
     DifftestCSRState ReadReferenceCSR()
@@ -74,10 +63,7 @@ namespace npc::difftest::detail
     bool CheckCSR(const DifftestCSRState &reference,
                   const DifftestCSRState &dut)
     {
-        return reference.mstatus == dut.mstatus &&
-               reference.mtvec == dut.mtvec &&
-               reference.mepc == dut.mepc &&
-               reference.mcause == dut.mcause;
+        return reference == dut;
     }
 
     constexpr bool RangeContains(npc::XWord address,
@@ -135,15 +121,30 @@ namespace npc::difftest::detail
         return result;
     }
 
+    // REF/DUT 的 CSR 快照成员 -> 报告结构成员。字段顺序由
+    // npc::CSR::CoreFields 决定，这里只补两边同名成员的对应关系。
+    using CoreWord = decltype(npc::CSR::CoreState::mstatus);
+    struct CoreToReport
+    {
+        CoreWord npc::CSR::CoreState::*Ref;
+        std::uint64_t npc::difftest::ReportCSRState::*Report;
+    };
+    constexpr CoreToReport CoreToReportFields[]{
+        {&npc::CSR::CoreState::mstatus, &npc::difftest::ReportCSRState::Mstatus},
+        {&npc::CSR::CoreState::mtvec, &npc::difftest::ReportCSRState::Mtvec},
+        {&npc::CSR::CoreState::mepc, &npc::difftest::ReportCSRState::Mepc},
+        {&npc::CSR::CoreState::mcause, &npc::difftest::ReportCSRState::Mcause},
+    };
+
     npc::difftest::ReportCSRState MakeReportCSRState(
         const DifftestCSRState &state)
     {
-        return {
-            .Mstatus = state.mstatus,
-            .Mtvec = state.mtvec,
-            .Mepc = state.mepc,
-            .Mcause = state.mcause,
-        };
+        npc::difftest::ReportCSRState result{};
+        for (const auto &field : CoreToReportFields)
+        {
+            result.*field.Report = state.*field.Ref;
+        }
+        return result;
     }
 
     npc::difftest::ReportFPState MakeReportFPState(

@@ -352,7 +352,7 @@ run_config_errors() {
         shift 3
         local -a config_args=("$@")
         local build_dir="$root/build-$name"
-        local typed_json="$build_dir/generated/npc_config.typed.json"
+        local typed_json="$build_dir/generated/NPCConfigTyped.json"
         local log="$logdir/config-${name}.log"
         local status=0
         : >"$log"

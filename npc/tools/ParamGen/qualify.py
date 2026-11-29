@@ -7,7 +7,7 @@ L0  Kconfig + contract
     * ``kconfig_contract --config <defconfig>`` (requested values)
     * ``c_conf --defconfig`` + ``c_conf --syncconfig`` in an isolated workdir
     * ``kconfig_contract --config .config --typed-json typed.json``
-L1  ``npc_config_gen``
+L1  ``NPCConfigGenerator``
     * typed JSON, effective JSON, Scala defaults and the C++ module projection
 L2  Chisel elaboration
     * ``mill -i runMain ysyx_26030103_Elaborate --target-dir <case>/elaborate``
@@ -294,7 +294,7 @@ def run_case_l0_l1(
 
     contract = npc_dir / "tools/build/kconfig_contract"
     conf = npc_dir / "tools/build/c_conf"
-    config_gen = npc_dir / "tools/build/npc_config_gen"
+    config_gen = npc_dir / "tools/build/NPCConfigGenerator"
     for binary in (contract, conf, config_gen):
         if not binary.is_file():
             raise p.ParamError(f"required tool not found: {binary}")
@@ -311,7 +311,7 @@ def run_case_l0_l1(
                 [
                     str(config_gen),
                     "--config-json",
-                    "<case>/include/generated/npc_config.json",
+                    "<case>/include/generated/NPCConfigFlat.json",
                     "--typed-json",
                     "<case>/typed.json",
                 ]
@@ -344,7 +344,7 @@ def run_case_l0_l1(
             [
                 str(config_gen),
                 "--config-json",
-                str(case_dir / "include/generated/npc_config.json"),
+                str(case_dir / "include/generated/NPCConfigFlat.json"),
                 "--typed-json",
                 str(typed_path),
                 "--effective-json",
@@ -352,7 +352,7 @@ def run_case_l0_l1(
                 "--scala-defaults",
                 str(case_dir / "scala-defaults.scala"),
                 "--output",
-                str(case_dir / "npc.config.ixx"),
+                str(case_dir / "NPCConfigModule.ixx"),
             ],
             case_dir,
         ),
@@ -465,7 +465,7 @@ def manifest_entry(
     )
     evidence = {
         "l0_kconfig_contract": "pass",
-        "l1_npc_config_gen": "pass",
+        "l1_NPCConfigGenerator": "pass",
         "l2_chisel_elaboration": "pass",
         "scope": evidence_scope,
     }
@@ -561,7 +561,7 @@ def update_manifest(
             "selected_defconfigs": sorted(selected_names),
             "stages": [
                 "L0 Kconfig + contract",
-                "L1 npc_config_gen",
+                "L1 NPCConfigGenerator",
                 "L2 Chisel elaboration",
             ],
             "note": "L3 full Verilator build and L4 simulation are not part of this manifest.",
@@ -750,7 +750,7 @@ def write_run_report(
         "profiles": [f"{profile['id']}@{profile['version']}" for profile, _ in profiles],
         "stages": {
             "L0": "Kconfig + kconfig_contract (defconfig and generated config)",
-            "L1": "npc_config_gen (typed/effective/scala/module)",
+            "L1": "NPCConfigGenerator (typed/effective/scala/module)",
             "L2": "Chisel elaboration via mill",
             "L3/L4": "not run (no full Verilator build, no simulation)",
         },

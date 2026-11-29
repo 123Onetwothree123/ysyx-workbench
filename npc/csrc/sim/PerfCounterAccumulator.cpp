@@ -1,7 +1,7 @@
 module;
 module npc.PerfCounterAccumulator;
 import std;
-import npc.config;
+import npc.NPCConfig;
 import npc.DicArchCounterStats;
 import npc.PerfCounterDescriptors;
 namespace npc
@@ -14,20 +14,20 @@ void PerfCounterAccumulator::Sample(const PerfSignals &signals)
 {
     for (const auto &descriptor : CounterDescriptors)
     {
-        if (descriptor.enabled &&
-            descriptor.sample_kind == CounterSampleKind::Signal)
+        if (descriptor.Enabled &&
+            descriptor.SampleKind == CounterSampleKind::Signal)
         {
-            stats_.*descriptor.field += descriptor.sample(signals);
+            stats_.*descriptor.Field += descriptor.Sample(signals);
         }
     }
     // 事件分类按单计数器开关合取；开关和 event_bit 来自同一张表。
     unsigned event_mask = 0;
     for (const auto &descriptor : CounterDescriptors)
     {
-        if (descriptor.enabled &&
-            descriptor.sample_kind == CounterSampleKind::EventClassified)
+        if (descriptor.Enabled &&
+            descriptor.SampleKind == CounterSampleKind::EventClassified)
         {
-            event_mask |= descriptor.event_bit;
+            event_mask |= descriptor.EventBit;
         }
     }
     RecordExecutionEvent(stats_, signals.exu_event_kind, event_mask);

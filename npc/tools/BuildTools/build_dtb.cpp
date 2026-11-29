@@ -5,14 +5,16 @@
 // interpretation, address validation, ISA/MMU derivation and output metadata
 // live here.
 
-#include "npc_config_defaults.h"
+#include "NPCConfigDefaults.h"
 
 import npc.buildtools;
+import npc.MMUGeometry;
 import std;
 
 namespace {
 
 namespace defaults = npc::config_defaults;
+namespace MMU = npc::MMUGeometry;
 using namespace npc::linux_image;
 
 constexpr std::uint64_t kDefaultFdtReserve = 0x00010000;
@@ -92,31 +94,15 @@ std::string mmuTypeFor(const Layout &layout, const std::string &geometryMode,
     if (geometryMode != "standard")
         return {};
 
-    if (layout.xlen == 32) {
-        if (layout.mmuLevels == 2 && layout.mmuPageSize == 4096 &&
-            layout.mmuPteSize == 4 && layout.mmuPageTableSize == 4096 &&
-            pteFormat == "riscv32") {
-            valid = true;
-            standard = true;
-            return "riscv,sv32";
-        }
+    const auto StandardMMU = MMU::StandardMMU::From(
+        MMU::Geometry{layout.xlen, layout.mmuLevels, layout.mmuPteSize,
+                      layout.mmuPageSize, layout.mmuPageTableSize, pteFormat});
+    if (!StandardMMU)
         return {};
-    }
 
-    if (layout.mmuPageSize == 4096 && layout.mmuPteSize == 8 &&
-        layout.mmuPageTableSize == 4096 && pteFormat == "riscv64") {
-        if (layout.mmuLevels == 3) {
-            valid = true;
-            standard = true;
-            return "riscv,sv39";
-        }
-        if (layout.mmuLevels == 4) {
-            valid = true;
-            standard = true;
-            return "riscv,sv48";
-        }
-    }
-    return {};
+    valid = true;
+    standard = true;
+    return std::string{StandardMMU->TypeString()};
 }
 
 } // namespace
@@ -135,8 +121,12 @@ int main(int argc, char **argv)
 
         const std::string xlenValue =
             envOrConfig("SBI_XLEN", config, "CONFIG_XLEN", "64");
-        const std::uint64_t xlenForDefaults =
+        const std::uint64_t XLENForDefaults =
             parseU64(xlenValue, "XLEN");
+        // Missing MMU fields follow the XLEN default family: RV32 -> Sv32,
+        // RV64 -> Sv39.  A partial config must not silently inherit RV64
+        // geometry when XLEN=32.
+        const auto DefaultGeometry = MMU::DefaultGeometry(XLENForDefaults);
 
         const std::string fdtPathValue =
             envOrConfig("SBI_FDT_PATH", config, "CONFIG_SBI_FDT_PATH",
@@ -144,20 +134,20 @@ int main(int argc, char **argv)
         const std::string fdtAddrValue =
             envOrConfig("SBI_FDT_ADDR", config, "CONFIG_SBI_FDT_ADDR",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::SbiFdtAddr())));
+                            defaults::SBIFDTAddress())));
         const std::string fwBaseValue =
             envOrConfig("SBI_FW_BASE", config, "CONFIG_SBI_FW_BASE",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::SbiFwBase(defaults::NpcRamBase()))));
+                            defaults::SBIFWBase(defaults::NPCRAMBase()))));
         const std::string fwSizeValue =
             envOrConfig("SBI_FW_SIZE", config, "CONFIG_SBI_FW_SIZE",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::SbiFwSize())));
+                            defaults::SBIFWSize())));
         const std::string nextAddrValue =
             envOrConfig("SBI_NEXT_ADDR", config, "CONFIG_SBI_NEXT_ADDR",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::SbiNextAddr(
-                                static_cast<long long>(xlenForDefaults)))));
+                            defaults::SBINextAddress(
+                                static_cast<long long>(XLENForDefaults)))));
         const std::string fdtOutDir =
             envDefault("SBI_FDT_OUT_DIR",
                      (fs::path{npcHome} / "build" / "dtb").string());
@@ -168,38 +158,38 @@ int main(int argc, char **argv)
         const std::string ramBaseValue =
             envOrConfig("NPC_RAM_BASE", config, "CONFIG_NPC_RAM_BASE",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::NpcRamBase())));
+                            defaults::NPCRAMBase())));
         const std::string ramSizeValue =
             envOrConfig("NPC_RAM_SIZE", config, "CONFIG_NPC_RAM_SIZE",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::NpcRamSize())));
+                            defaults::NPCRAMSize())));
         const std::string plicBaseValue =
             envOrConfig("PLIC_BASE", config, "CONFIG_PLIC_BASE",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::PlicBase())));
+                            defaults::PLICBase())));
         const std::string plicSizeValue =
             envOrConfig("PLIC_SIZE", config, "CONFIG_PLIC_SIZE",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::PlicSize())));
+                            defaults::PLICSize())));
         const std::string plicSourcesValue =
             envOrConfig("PLIC_SOURCES", config, "CONFIG_PLIC_SOURCES",
-                        std::to_string(defaults::PlicSources()));
+                        std::to_string(defaults::PLICSources()));
         const std::string uartBaseValue =
             envOrConfig("UART_BASE", config, "CONFIG_PMA_UART_BASE",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::PmaUartBase())));
+                            defaults::PMAUARTBase())));
         const std::string uartSizeValue =
             envOrConfig("PMA_UART_SIZE", config, "CONFIG_PMA_UART_SIZE",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::PmaUartSize())));
+                            defaults::PMAUARTSize())));
         const std::string clintBaseValue =
             envOrConfig("CLINT_BASE", config, "CONFIG_PMA_CLINT_BASE",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::PmaClintBase())));
+                            defaults::PMACLINTBase())));
         const std::string clintSizeValue =
             envOrConfig("PMA_CLINT_SIZE", config, "CONFIG_PMA_CLINT_SIZE",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::PmaClintSize())));
+                            defaults::PMACLINTSize())));
 
         const std::string riscvM =
             requireYN("SBI_RISCV_M",
@@ -235,15 +225,17 @@ int main(int argc, char **argv)
                                       true));
         const std::string mmuLevelsValue =
             envOrConfig("SBI_MMU_LEVELS", config, "CONFIG_MMU_LEVELS",
-                        xlenForDefaults == 32 ? "2" : "3");
+                        std::to_string(DefaultGeometry.Levels));
         const std::string mmuPageSizeValue = envOrConfig(
-            "SBI_MMU_PAGE_SIZE", config, "CONFIG_MMU_PAGE_SIZE_BYTES", "4096");
+            "SBI_MMU_PAGE_SIZE", config, "CONFIG_MMU_PAGE_SIZE_BYTES",
+            std::to_string(DefaultGeometry.PageSize));
         const std::string mmuPteSizeValue = envOrConfig(
             "SBI_MMU_PTE_SIZE", config, "CONFIG_MMU_PTE_SIZE_BYTES",
-            xlenForDefaults == 32 ? "4" : "8");
+            std::to_string(DefaultGeometry.PTESize));
         const std::string mmuPageTableSizeValue =
             envOrConfig("SBI_MMU_PAGE_TABLE_SIZE", config,
-                        "CONFIG_MMU_PAGE_TABLE_SIZE_BYTES", "4096");
+                        "CONFIG_MMU_PAGE_TABLE_SIZE_BYTES",
+                        std::to_string(DefaultGeometry.PageTableSize));
         std::string mmuGeometryMode =
             envOrConfig("SBI_MMU_GEOMETRY_MODE", config,
                         "CONFIG_MMU_GEOMETRY_MODE", "");
@@ -263,8 +255,7 @@ int main(int argc, char **argv)
             else if (config.boolean("CONFIG_MMU_PTE_RISCV32", false))
                 mmuPteFormat = "riscv32";
             else
-                mmuPteFormat =
-                    xlenForDefaults == 64 ? "riscv64" : "riscv32";
+                mmuPteFormat = std::string{DefaultGeometry.PTEFormat};
         }
 
         const std::string pmuEnabledValue =
@@ -289,7 +280,7 @@ int main(int argc, char **argv)
             envOrConfig("SBI_INITRAMFS_ADDR", config,
                         "CONFIG_LINUX_INITRAMFS_ADDR",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::LinuxInitramfsAddr())));
+                            defaults::LinuxInitramfsAddress())));
         const std::string bootargs =
             envOrConfig("SBI_BOOTARGS", config, "CONFIG_LINUX_BOOTARGS",
                         "console=ttyS0,115200 earlycon=sbi");

@@ -1,7 +1,7 @@
 module;
 module npc.PerfCounterDescriptors;
 import std;
-import npc.config;
+import npc.NPCConfig;
 import npc.DicArchCounterStats;
 
 namespace npc
@@ -25,7 +25,7 @@ struct Builder
 
     [[nodiscard]] static std::string_view Label(std::size_t Stats::*field)
     {
-        return CounterDescriptorFor(field).print_label;
+        return CounterDescriptorFor(field).PrintLabel;
     }
 
     void Line(std::string line) { report.lines.push_back(std::move(line)); }
@@ -41,9 +41,9 @@ struct Builder
     // 单字段或多字段共用一行，字段值以 " / " 分隔。多字段行沿用基线的
     // 合并标签（例如 "BTB命中/缺失"），单字段行使用 descriptor 的标签。
     template <typename... Members>
-    void Counters(std::string_view line_label, Members... members)
+    void Counters(std::string_view LineLabel, Members... MemberList)
     {
-        std::string line{line_label};
+        std::string line{LineLabel};
         line += ": ";
         bool first{true};
         const auto append = [&](std::size_t value) {
@@ -52,46 +52,46 @@ struct Builder
             first = false;
             line += std::to_string(value);
         };
-        (append(Value(members)), ...);
+        (append(Value(MemberList)), ...);
         Line(std::move(line));
     }
 
     void CycleShare(
-        std::string_view line_label,
+        std::string_view LineLabel,
         std::size_t Stats::*field,
-        std::size_t total_cycles)
+        std::size_t TotalCycles)
     {
         const auto value{Value(field)};
         Line(std::format(
             "{}: {} 周期, 占比 {:.1f}%",
-            line_label,
+            LineLabel,
             value,
             100.0 * static_cast<double>(value) /
-                static_cast<double>(total_cycles)));
+                static_cast<double>(TotalCycles)));
     }
 
     void CycleShareOfTotal(
-        std::string_view line_label,
+        std::string_view LineLabel,
         std::size_t Stats::*field,
-        std::size_t total_cycles)
+        std::size_t TotalCycles)
     {
         const auto value{Value(field)};
         Line(std::format(
             "{}: {} 周期, 占总周期 {:.1f}%",
-            line_label,
+            LineLabel,
             value,
             100.0 * static_cast<double>(value) /
-                static_cast<double>(total_cycles)));
+                static_cast<double>(TotalCycles)));
     }
 
     void PercentOf(
-        std::string_view line_label,
+        std::string_view LineLabel,
         std::size_t Stats::*field,
         double denominator)
     {
         Line(std::format(
             "{}: {:.1f}%",
-            line_label,
+            LineLabel,
             100.0 * static_cast<double>(Value(field)) / denominator));
     }
 };
@@ -99,12 +99,12 @@ struct Builder
 
 DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
     const DicArchCounterStats &stats,
-    std::size_t total_cycles,
-    std::size_t retired_instructions)
+    std::size_t TotalCycles,
+    std::size_t RetiredInstructions)
 {
     Builder b{stats, {}};
     b.Group(PrintGroup::ReportTitle);
-    b.Line(std::format("退休指令: {}", retired_instructions));
+    b.Line(std::format("退休指令: {}", RetiredInstructions));
     b.Counters(b.Label(&Stats::instruction_fetch), &Stats::instruction_fetch);
     b.Counters(b.Label(&Stats::execution_complete), &Stats::execution_complete);
     b.Counters(b.Label(&Stats::load_data), &Stats::load_data);
@@ -132,8 +132,8 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
     b.Counters(b.Label(&Stats::jal_operation), &Stats::jal_operation);
     b.Counters(b.Label(&Stats::jalr_operation), &Stats::jalr_operation);
     b.Line(std::format("  其中 条件分支: {}", ConditionalBranchCount(stats)));
-    const auto classified_instructions{ClassifiedInstructionCount(stats)};
-    b.Line(std::format("已分类EXU操作合计: {}", classified_instructions));
+    const auto ClassifiedInstructions{ClassifiedInstructionCount(stats)};
+    b.Line(std::format("已分类EXU操作合计: {}", ClassifiedInstructions));
     b.Line("  注: 该口径不含halt/fence/异常等未分类操作，不应与推测IFU取指强求相等");
     if constexpr (npc::HasM)
     {
@@ -154,14 +154,14 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
             b.Line("  注: 以上是队列占用/吞吐指标，流水化MDU下不等于单条指令延迟");
         }
     }
-    const auto load_store_sum{
+    const auto LoadStoreSum{
         b.Value(&Stats::load_data) + b.Value(&Stats::store_data)};
-    b.Line(std::format("LSU完成操作合计: {}", load_store_sum));
+    b.Line(std::format("LSU完成操作合计: {}", LoadStoreSum));
     b.Blank();
     b.Group(PrintGroup::Ratio);
-    if (classified_instructions > 0)
+    if (ClassifiedInstructions > 0)
     {
-        const auto total{static_cast<double>(classified_instructions)};
+        const auto total{static_cast<double>(ClassifiedInstructions)};
         b.PercentOf(CounterShareLabel(&Stats::arithmetic_operation),
                     &Stats::arithmetic_operation, total);
         if constexpr (npc::HasM)
@@ -185,44 +185,44 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
                     &Stats::branch_operation, total);
     }
     b.Blank();
-    b.Group(PrintGroup::Ifu);
-    if (total_cycles > 0)
+    b.Group(PrintGroup::IFU);
+    if (TotalCycles > 0)
     {
         b.CycleShare(b.Label(&Stats::instruction_fetch_stall_pipeline),
-                     &Stats::instruction_fetch_stall_pipeline, total_cycles);
+                     &Stats::instruction_fetch_stall_pipeline, TotalCycles);
         b.CycleShare(b.Label(&Stats::instruction_fetch_stall_axi),
-                     &Stats::instruction_fetch_stall_axi, total_cycles);
+                     &Stats::instruction_fetch_stall_axi, TotalCycles);
         b.CycleShare(b.Label(&Stats::instruction_fetch_stall_ar),
-                     &Stats::instruction_fetch_stall_ar, total_cycles);
+                     &Stats::instruction_fetch_stall_ar, TotalCycles);
         b.CycleShare(b.Label(&Stats::instruction_fetch_stall_r),
-                     &Stats::instruction_fetch_stall_r, total_cycles);
+                     &Stats::instruction_fetch_stall_r, TotalCycles);
         b.Line(std::format(
             "{}: {} 次", b.Label(&Stats::instruction_fetch_stall_redirect),
             b.Value(&Stats::instruction_fetch_stall_redirect)));
         b.CycleShare(b.Label(&Stats::instruction_fetch_stall_idle),
-                     &Stats::instruction_fetch_stall_idle, total_cycles);
+                     &Stats::instruction_fetch_stall_idle, TotalCycles);
     }
     b.Blank();
-    b.Group(PrintGroup::Exu);
-    if (total_cycles > 0)
+    b.Group(PrintGroup::EXU);
+    if (TotalCycles > 0)
     {
         b.CycleShare(b.Label(&Stats::exu_stall_lsu), &Stats::exu_stall_lsu,
-                     total_cycles);
+                     TotalCycles);
         b.CycleShare(b.Label(&Stats::exu_idle_noinput),
-                     &Stats::exu_idle_noinput, total_cycles);
+                     &Stats::exu_idle_noinput, TotalCycles);
         b.CycleShare(b.Label(&Stats::mem_waitslot), &Stats::mem_waitslot,
-                     total_cycles);
+                     TotalCycles);
     }
     b.Blank();
-    b.Group(PrintGroup::Idu);
-    if (total_cycles > 0)
+    b.Group(PrintGroup::IDU);
+    if (TotalCycles > 0)
     {
         b.CycleShare(b.Label(&Stats::idu_stall_raw), &Stats::idu_stall_raw,
-                     total_cycles);
+                     TotalCycles);
         b.CycleShare(b.Label(&Stats::idu_stall_raw_loaduse),
-                     &Stats::idu_stall_raw_loaduse, total_cycles);
+                     &Stats::idu_stall_raw_loaduse, TotalCycles);
         b.CycleShare(b.Label(&Stats::idu_stall_raw_alu),
-                     &Stats::idu_stall_raw_alu, total_cycles);
+                     &Stats::idu_stall_raw_alu, TotalCycles);
     }
     b.Blank();
     b.Group(PrintGroup::Trap);
@@ -243,7 +243,7 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
         &Stats::redirect_fence_i, &Stats::redirect_trap,
         &Stats::redirect_mret);
     b.Blank();
-    b.Group(PrintGroup::MmuTlb);
+    b.Group(PrintGroup::MMUTLB);
     b.Counters("  ITLB命中/缺失", &Stats::itlb_hit, &Stats::itlb_miss);
     b.Counters("  DTLB命中/缺失", &Stats::dtlb_hit, &Stats::dtlb_miss);
     b.Counters("  TLB回填/冲刷", &Stats::tlb_refill, &Stats::tlb_flush);
@@ -254,7 +254,7 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
         "  超级页/ASID命中", &Stats::tlb_superpage_hit,
         &Stats::tlb_asid_hit);
     b.Blank();
-    b.Group(PrintGroup::Fpu);
+    b.Group(PrintGroup::FPU);
     b.Counters("  请求/完成", &Stats::fpu_req, &Stats::fpu_done);
     b.Counters(
         "  忙碌/等待周期", &Stats::fpu_active_cycle, &Stats::fpu_stall_cycle);
@@ -262,7 +262,7 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
         "  DIV/SQRT、FMA、fflags异常", &Stats::fpu_divsqrt, &Stats::fpu_fma,
         &Stats::fpu_exception);
     b.Blank();
-    b.Group(PrintGroup::Axi);
+    b.Group(PrintGroup::AXI);
     b.Counters(
         "  AR/AW/R/W/B", &Stats::axi_ar, &Stats::axi_aw, &Stats::axi_r,
         &Stats::axi_w, &Stats::axi_b);
@@ -309,15 +309,15 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
     b.Blank();
     b.Group(PrintGroup::WriteBuffer);
     b.Counters("  无空位/排空", &Stats::wbuf_full, &Stats::wbuf_drain);
-    if (total_cycles > 0)
+    if (TotalCycles > 0)
     {
         b.Line(std::format(
             "  平均占用: {:.2f} 项",
             static_cast<double>(b.Value(&Stats::wbuf_occupancy_cycle)) /
-                static_cast<double>(total_cycles)));
+                static_cast<double>(TotalCycles)));
     }
     b.Blank();
-    b.Group(PrintGroup::CsrMdu);
+    b.Group(PrintGroup::CSRMDU);
     b.Counters("CSR 读写", &Stats::csr_read, &Stats::csr_write);
     b.Counters(b.Label(&Stats::csr_illegal), &Stats::csr_illegal);
     b.Line(std::format(
@@ -327,9 +327,9 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
         "MDU 除法实际迭代位数/提前结束", &Stats::div_iterations,
         &Stats::div_early_out);
     b.Group(PrintGroup::QueueBubble);
-    if (total_cycles > 0)
+    if (TotalCycles > 0)
     {
-        const auto total{static_cast<double>(total_cycles)};
+        const auto total{static_cast<double>(TotalCycles)};
         b.PercentOf(b.Label(&Stats::issue_occupancy_cycle),
                     &Stats::issue_occupancy_cycle, total);
         b.PercentOf(b.Label(&Stats::retire_occupancy_cycle),
@@ -338,13 +338,13 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
                     total);
     }
     b.Blank();
-    b.Group(PrintGroup::LsuFsm);
-    if (load_store_sum > 0)
+    b.Group(PrintGroup::LSUFSM);
+    if (LoadStoreSum > 0)
     {
         b.Line(std::format(
             "平均FSM占用: {:.2f} 周期/完成操作",
             static_cast<double>(b.Value(&Stats::load_store_unit_active_cycle)) /
-                static_cast<double>(load_store_sum)));
+                static_cast<double>(LoadStoreSum)));
     }
     if (stats.load_data > 0)
     {
@@ -363,18 +363,18 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
             stats.store_data));
     }
     b.Blank();
-    b.Group(PrintGroup::LsuState);
-    if (total_cycles > 0)
+    b.Group(PrintGroup::LSUState);
+    if (TotalCycles > 0)
     {
-        const auto total{static_cast<double>(total_cycles)};
+        const auto total{static_cast<double>(TotalCycles)};
         b.CycleShareOfTotal(b.Label(&Stats::lsu_stall_read_ar),
-                          &Stats::lsu_stall_read_ar, total_cycles);
+                          &Stats::lsu_stall_read_ar, TotalCycles);
         b.CycleShareOfTotal(b.Label(&Stats::lsu_stall_read_r),
-                          &Stats::lsu_stall_read_r, total_cycles);
+                          &Stats::lsu_stall_read_r, TotalCycles);
         b.CycleShareOfTotal(b.Label(&Stats::lsu_stall_write_req),
-                          &Stats::lsu_stall_write_req, total_cycles);
+                          &Stats::lsu_stall_write_req, TotalCycles);
         b.CycleShareOfTotal(b.Label(&Stats::lsu_stall_write_b),
-                          &Stats::lsu_stall_write_b, total_cycles);
+                          &Stats::lsu_stall_write_b, TotalCycles);
         (void)total;
     }
     b.Blank();
@@ -383,21 +383,21 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
         b.Group(PrintGroup::ICache);
         b.Line(std::format("  命中: {} 次", b.Value(&Stats::icache_hit)));
         b.Line(std::format("  缺失: {} 次", b.Value(&Stats::icache_miss)));
-        const auto icache{EstimateCachePerformance(
+        const auto ICacheStats{EstimateCachePerformance(
             stats.icache_hit, stats.icache_miss,
             stats.instruction_fetch_stall_ar +
                 stats.instruction_fetch_stall_r)};
-        if (icache.access_count > 0)
+        if (ICacheStats.access_count > 0)
         {
-            b.Line(std::format("  命中率: {:.1f}%", 100.0 * icache.hit_rate));
+            b.Line(std::format("  命中率: {:.1f}%", 100.0 * ICacheStats.hit_rate));
             if (stats.icache_miss > 0)
             {
                 b.Line(std::format(
                     "  refill平均服务周期: {:.1f}",
-                    icache.miss_service_cycle));
+                    ICacheStats.miss_service_cycle));
             }
             b.Line(std::format(
-                "  AMAT估算(hit基线=1): {:.1f} 周期", icache.amat));
+                "  AMAT估算(hit基线=1): {:.1f} 周期", ICacheStats.amat));
         }
     }
     if constexpr (npc::HasDCache)
@@ -406,13 +406,13 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
         b.Line(std::format("  load命中: {} 次", b.Value(&Stats::dcache_hit)));
         b.Line(std::format(
             "  可缓存load缺失: {} 次", b.Value(&Stats::dcache_miss)));
-        const auto dcache{EstimateCachePerformance(
+        const auto DCacheStats{EstimateCachePerformance(
             stats.dcache_hit, stats.dcache_miss,
             stats.dcache_refill_req_cycle + stats.dcache_refill_resp_cycle)};
-        if (dcache.access_count > 0)
+        if (DCacheStats.access_count > 0)
         {
             b.Line(std::format(
-                "  load命中率: {:.1f}%", 100.0 * dcache.hit_rate));
+                "  load命中率: {:.1f}%", 100.0 * DCacheStats.hit_rate));
             b.Line(std::format(
                 "  refill AR状态: {} 周期",
                 b.Value(&Stats::dcache_refill_req_cycle)));
@@ -423,10 +423,10 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
             {
                 b.Line(std::format(
                     "  每个可缓存miss的refill服务周期: {:.1f}",
-                    dcache.miss_service_cycle));
+                    DCacheStats.miss_service_cycle));
             }
             b.Line(std::format(
-                "  AMAT估算(hit基线=1): {:.1f} 周期", dcache.amat));
+                "  AMAT估算(hit基线=1): {:.1f} 周期", DCacheStats.amat));
         }
     }
     return std::move(b.report);

@@ -8,9 +8,12 @@ module;
 void nvboard_update(void);
 #endif
 module npc.DUT;
+import npc.ImageWords;
+import npc.ResetSequencer;
+import npc.CSRSnapshot;
 import ysyx_26030103_Platform;
 import npc.Output;
-import npc.config;
+import npc.NPCConfig;
 import npc.trace.itrace;
 import npc.trace.disasm;
 import npc.trace.mtrace;
@@ -67,6 +70,44 @@ npc::XWord DebugWord(const Top &, std::uint32_t Low, std::uint32_t High)
         return static_cast<npc::XWord>(Low);
     }
 }
+// CSR 快照字段 -> RTL 调试端口。字段的名字/顺序由 npc::CSR::CoreFields
+// 唯一决定，这里只补端口映射；两张表按下标对齐，长度在编译期检查。
+struct CoreDebugPorts
+{
+    npc::XWord (*Retire)(const TargetTop &);
+    npc::XWord (*Trap)(const TargetTop &);
+};
+
+constexpr CoreDebugPorts CoreDebugPortTable[]{
+    {+[](const TargetTop &top) {
+         return DebugWord(top, top.debug_csr_mstatus, top.debug_csr_mstatus_hi);
+     },
+     +[](const TargetTop &top) {
+         return DebugWord(top, top.debug_trap_mstatus, top.debug_trap_mstatus_hi);
+     }},
+    {+[](const TargetTop &top) {
+         return DebugWord(top, top.debug_csr_mtvec, top.debug_csr_mtvec_hi);
+     },
+     +[](const TargetTop &top) {
+         return DebugWord(top, top.debug_trap_mtvec, top.debug_trap_mtvec_hi);
+     }},
+    {+[](const TargetTop &top) {
+         return DebugWord(top, top.debug_csr_mepc, top.debug_csr_mepc_hi);
+     },
+     +[](const TargetTop &top) {
+         return DebugWord(top, top.debug_trap_mepc, top.debug_trap_mepc_hi);
+     }},
+    {+[](const TargetTop &top) {
+         return DebugWord(top, top.debug_csr_mcause, top.debug_csr_mcause_hi);
+     },
+     +[](const TargetTop &top) {
+         return DebugWord(top, top.debug_trap_mcause, top.debug_trap_mcause_hi);
+     }},
+};
+
+static_assert(std::size(CoreDebugPortTable) == std::size(npc::CSR::CoreFields),
+              "CSR 字段表与调试端口表必须一一对应");
+
 // 旧 RTL 缺浮点/tval 端口时降级而不阻断构建。
 template <typename Top>
 inline constexpr bool HasFPDebugPorts = requires(const Top &top) {
@@ -180,42 +221,43 @@ void DUT::InitializeMemory(std::span<const std::uint8_t> image)
 #ifdef VRISCV32E_NPC
     // 与 RTL AXIRAM/PMA 共用 Kconfig 的 MSize。
     constexpr std::size_t RamBytes{npc::MSize};
-    // 只清零镜像加 64KiB 边距，避免初始化整个 RAM。
-    constexpr std::size_t ZeroMarginBytes{64U * 1024U};
     // direct-NPC的host写口宽度跟随SoC字宽；最后一个不完整word补零后
-    // 仍要写入，避免镜像尾部残留在旧内容上
+    // 仍要写入，避免镜像尾部残留在旧内容上。
     constexpr std::size_t WordBytes{sizeof(npc::SocXWord)};
-    if (!ysyx_26030103::ImageFitsWindow(image.size(), 0, RamBytes))
+    // 镜像后的 64 KiB 余量清零，避免残留上次运行内容；余量本身
+    // 不要求落在 RAM 内。
+    constexpr std::size_t ZeroMarginBytes{64U * 1024U};
+    const npc::image::Layout layout{
+        .RAMBase = npc::MBase,
+        .RAMSize = RamBytes,
+        .ImageBase = npc::MBase,
+        .CachePaddingBytes = 0,
+        .ZeroMarginBytes = ZeroMarginBytes,
+        .WordWidth = WordBytes,
+    };
+    // 先校验再动 RTL：镜像超 RAM 时不允许 DUT 被部分初始化。
+    if (const auto error{npc::image::ValidateImage(image.size(), layout)};
+        !error.empty())
     {
-        throw std::length_error{
-            std::format("direct-NPC 镜像 {} 字节超出 RAM {} 字节", image.size(), RamBytes)};
+        throw std::length_error{std::format("direct-NPC {}", error)};
     }
 
-    // 镜像后的余量清零，避免残留上次运行内容。
     dut->reset = 1;
     dut->ram_init_valid = 1;
-    const std::size_t initBytes{
-        std::min(RamBytes, image.size() + ZeroMarginBytes)};
-    const std::size_t wordCount{(initBytes + WordBytes - 1U) / WordBytes};
-    for (std::size_t wordIndex{0}; wordIndex < wordCount; ++wordIndex)
-    {
-        npc::SocXWord word{0};
-        const auto byteBase{wordIndex * WordBytes};
-        for (std::size_t byteIndex{0}; byteIndex < WordBytes; ++byteIndex)
-        {
-            const auto imageIndex{byteBase + byteIndex};
-            if (imageIndex < image.size())
-            {
-                word |= static_cast<npc::SocXWord>(image[imageIndex]) << (byteIndex * 8U);
-            }
-        }
-        dut->ram_init_index = static_cast<std::uint32_t>(wordIndex);
-        dut->ram_init_data = word;
-        Tick();
-    }
+    const auto error{npc::image::PackImageWords<npc::SocXWord>(
+        image.data(), image.size(), layout,
+        [this](std::uint64_t wordIndex, npc::SocXWord word) {
+            dut->ram_init_index = static_cast<std::uint32_t>(wordIndex);
+            dut->ram_init_data = word;
+            Tick();
+        })};
     dut->clock = 0;
     dut->ram_init_valid = 0;
     dut->eval();
+    if (!error.empty())
+    {
+        throw std::length_error{std::format("direct-NPC {}", error)};
+    }
 #else
     static_cast<void>(image);
 #endif
@@ -363,7 +405,8 @@ void DUT::reset()
     uart.Reset();
 #endif
     // 同步复位需时钟沿；cpu_reset_chain 10 级，保持须明显超过 10 拍。
-    for (int i = 0; i < 20; ++i)
+    // 与 GSIM harness 共用同一拍数，避免两个入口再次漂移。
+    for (std::size_t i{0}; i < npc::sim::ResetCycles; ++i)
     {
         Tick();
     }
@@ -903,21 +946,23 @@ npc::XWord DUT::ReadTrapTarget() const
 }
 DUT::RetireCSRState DUT::ReadRetireCSR() const
 {
-    return {
-        .mstatus = DebugWord(*dut, dut->debug_csr_mstatus, dut->debug_csr_mstatus_hi),
-        .mtvec = DebugWord(*dut, dut->debug_csr_mtvec, dut->debug_csr_mtvec_hi),
-        .mepc = DebugWord(*dut, dut->debug_csr_mepc, dut->debug_csr_mepc_hi),
-        .mcause = DebugWord(*dut, dut->debug_csr_mcause, dut->debug_csr_mcause_hi),
-    };
+    RetireCSRState State{};
+    for (std::size_t Index{0}; Index < std::size(npc::CSR::CoreFields); ++Index)
+    {
+        State.*npc::CSR::CoreFields[Index].Member =
+            CoreDebugPortTable[Index].Retire(*dut);
+    }
+    return State;
 }
 DUT::TrapCSRState DUT::ReadTrapCSR() const
 {
-    return {
-        .mstatus = DebugWord(*dut, dut->debug_trap_mstatus, dut->debug_trap_mstatus_hi),
-        .mtvec = DebugWord(*dut, dut->debug_trap_mtvec, dut->debug_trap_mtvec_hi),
-        .mepc = DebugWord(*dut, dut->debug_trap_mepc, dut->debug_trap_mepc_hi),
-        .mcause = DebugWord(*dut, dut->debug_trap_mcause, dut->debug_trap_mcause_hi),
-    };
+    TrapCSRState State{};
+    for (std::size_t Index{0}; Index < std::size(npc::CSR::CoreFields); ++Index)
+    {
+        State.*npc::CSR::CoreFields[Index].Member =
+            CoreDebugPortTable[Index].Trap(*dut);
+    }
+    return State;
 }
 bool DUT::HasTrapTvalDebugState() const noexcept
 {

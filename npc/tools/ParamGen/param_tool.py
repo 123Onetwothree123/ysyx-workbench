@@ -135,7 +135,7 @@ def build_parser() -> argparse.ArgumentParser:
     schema.set_defaults(func=cmd_schema)
 
     hash_cmd = sub.add_parser("hash", help="compute the canonical effective hash")
-    hash_cmd.add_argument("--typed", required=True, help="npc_config_gen typed JSON")
+    hash_cmd.add_argument("--typed", required=True, help="NPCConfigGenerator typed JSON")
     hash_cmd.add_argument("--schema", help="schema manifest or legacy snapshot (default npc/params/schema/schema.json)")
     hash_cmd.add_argument("--out", help="write canonical JSON document")
     hash_cmd.add_argument("--json", action="store_true", help="print the canonical document")

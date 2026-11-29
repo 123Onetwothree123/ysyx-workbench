@@ -2,7 +2,7 @@ module npc.kconfig_contract;
 import std;
 namespace npc::kconfig_contract {
 namespace {
-// 只解析 typed JSON 顶层的 "flat" 对象。flat 是 npc_config_gen 写出的
+// 只解析 typed JSON 顶层的 "flat" 对象。flat 是 NPCConfigGenerator 写出的
 // 扁平生效值投影；其余嵌套结构不是配置契约的输入，直接跳过。
 class TypedJsonReader {
 public:
@@ -274,7 +274,7 @@ bool values_equivalent(const Value& requested, const Value& effective) {
   }
   return display_value(requested) == display_value(effective);
 }
-// 白名单：这些符号由 npc_config_gen 按其它配置项归一化/派生，允许
+// 白名单：这些符号由 NPCConfigGenerator 按其它配置项归一化/派生，允许
 // .config 与 typed JSON flat 的文本不同。其它字段一旦不同就报错。
 //   ITRACE：ITRACE_WRITE_FILE=y 时生成器强制打开 ITRACE。
 //   ICACHE/DCACHE：CACHE_ENABLE=n 时生成器统一写成 "0"。

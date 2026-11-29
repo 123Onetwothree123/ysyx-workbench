@@ -5,8 +5,8 @@
 # 接受 32/64，不再把 direct-NPC 强制投影为 32。
 SHELL := /bin/bash
 NPC_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../../..)
-NPC_CONFIG_GEN := $(NPC_DIR)/tools/build/npc_config_gen
-EFFECTIVE_JSON := $(NPC_DIR)/build/generated/npc_config.effective.json
+NPC_CONFIG_GEN := $(NPC_DIR)/tools/build/NPCConfigGenerator
+EFFECTIVE_JSON := $(NPC_DIR)/build/generated/NPCConfigEffective.json
 
 .PHONY: test test-internal clean
 

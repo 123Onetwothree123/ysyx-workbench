@@ -3,36 +3,41 @@
 #include <am.h>
 #include <klib.h>
 
+#include "../../peripheral/common/mem_test.hpp"
+
 static constexpr uint32_t TEST_LEN = 4096;
 
-template <typename T>
-static bool test_width(uintptr_t begin, uint32_t length, const char *name) {
-  volatile T *mem = reinterpret_cast<volatile T *>(begin);
-  uint32_t count = length / sizeof(T);
-  for (uint32_t i = 0; i < count; i++) {
-    mem[i] = static_cast<T>(begin + i * sizeof(T));
+static const char *WidthName(std::size_t width) {
+  switch (width) {
+  case 1:
+    return "u8";
+  case 2:
+    return "u16";
+  case 4:
+    return "u32";
+  case 8:
+    return "u64";
+  default:
+    return "?";
   }
-  for (uint32_t i = 0; i < count; i++) {
-    T expected = static_cast<T>(begin + i * sizeof(T));
-    T actual = mem[i];
-    if (actual != expected) {
-      printf("[%s] FAIL at 0x%08x: expect 0x%x, got 0x%x\n", name,
-             (unsigned)(begin + i * sizeof(T)), (unsigned)expected, (unsigned)actual);
-      return false;
-    }
+}
+
+// 复用 mem_test.hpp 的走查算法，但保留本测试逐宽度的 PASS/FAIL 日志。
+static void LogStep(const npc_test::MemTestStep &step) {
+  const char *name = WidthName(step.Width);
+  if (step.Passed) {
+    printf("[%s] PASS (%u bytes)\n", name, (unsigned)step.Bytes);
+  } else {
+    printf("[%s] FAIL at 0x%08x: expect 0x%x, got 0x%x\n", name,
+           (unsigned)step.Address, (unsigned)step.Expected,
+           (unsigned)step.Actual);
   }
-  printf("[%s] PASS (%u bytes)\n", name, (unsigned)(count * sizeof(T)));
-  return true;
 }
 
 int main() {
   uintptr_t begin = reinterpret_cast<uintptr_t>(heap.start);
   printf("mem-test-4k: begin=0x%08x len=0x%x\n", (unsigned)begin, (unsigned)TEST_LEN);
-  bool ok = true;
-  ok &= test_width<uint8_t>(begin, TEST_LEN, "u8");
-  ok &= test_width<uint16_t>(begin, TEST_LEN, "u16");
-  ok &= test_width<uint32_t>(begin, TEST_LEN, "u32");
-  ok &= test_width<uint64_t>(begin, TEST_LEN, "u64");
-  printf(ok ? "MEM TEST 4K PASS\n" : "MEM TEST 4K FAIL\n");
-  return ok ? 0 : 1;
+  const auto result = npc_test::mem_test(begin, TEST_LEN, LogStep);
+  printf(result ? "MEM TEST 4K PASS\n" : "MEM TEST 4K FAIL\n");
+  return result ? 0 : 1;
 }

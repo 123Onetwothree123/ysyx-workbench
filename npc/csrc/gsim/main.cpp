@@ -12,9 +12,13 @@
 #include <unistd.h>
 
 #include <deque>
+#include <string>
 #include <vector>
 
 #include "riscv32e_npc_SimTop.h"
+
+import npc.ImageWords;
+import npc.ResetSequencer;
 
 namespace {
 
@@ -38,7 +42,6 @@ constexpr std::size_t CachePaddingBytes =
 static_assert(CachePaddingBytes % WordBytes == 0,
               "GSIM要求CACHE_PADDING按SoC RAM字宽对齐，"
               "否则镜像无法按字写入ram_init");
-constexpr std::size_t CachePaddingWords = CachePaddingBytes / WordBytes;
 constexpr std::uint64_t RamBytes =
     static_cast<std::uint64_t>(NPC_GSIM_RAM_BYTES);
 
@@ -72,28 +75,33 @@ void Step(Sriscv32e_npc_SimTop &dut, std::uint64_t count = 1) {
   }
 }
 
-void LoadImage(Sriscv32e_npc_SimTop &dut,
-               const std::vector<std::uint8_t> &image) {
-  const std::size_t wordCount = (image.size() + WordBytes - 1) / WordBytes;
-  for (std::size_t wordIndex = 0; wordIndex < wordCount; ++wordIndex) {
-    RamWord word = 0;
-    for (std::size_t byteIndex = 0; byteIndex < WordBytes; ++byteIndex) {
-      const std::size_t imageIndex = wordIndex * WordBytes + byteIndex;
-      if (imageIndex < image.size()) {
-        word |= static_cast<RamWord>(image[imageIndex])
-                << (byteIndex * 8U);
-      }
-    }
-    // 镜像整体后移padding，复位PC由RTL同步加padding
-    dut.set_ram_init_index(
-        static_cast<std::uint32_t>(CachePaddingWords + wordIndex));
-    dut.set_ram_init_data(word);
-    dut.set_ram_init_valid(1);
-    dut.step();
-  }
+npc::image::Layout ImageLayout()
+{
+  return {
+      .RAMBase = 0,
+      .RAMSize = RamBytes,
+      .ImageBase = 0,
+      .CachePaddingBytes = CachePaddingBytes,
+      .ZeroMarginBytes = 0,
+      .WordWidth = WordBytes,
+  };
+}
+
+std::string LoadImage(Sriscv32e_npc_SimTop &dut,
+                      const std::vector<std::uint8_t> &image) {
+  // 镜像整体后移padding，复位PC由RTL同步加padding。
+  const auto error{npc::image::PackImageWords<RamWord>(
+      image.data(), image.size(), ImageLayout(),
+      [&dut](std::uint64_t wordIndex, RamWord word) {
+        dut.set_ram_init_index(static_cast<std::uint32_t>(wordIndex));
+        dut.set_ram_init_data(word);
+        dut.set_ram_init_valid(1);
+        dut.step();
+      })};
   dut.set_ram_init_valid(0);
   dut.set_ram_init_index(0);
   dut.set_ram_init_data(0);
+  return error;
 }
 
 void PumpStdin(std::deque<std::uint8_t> &pending) {
@@ -126,13 +134,9 @@ int main(int argc, char **argv) {
     maxCycles = std::strtoull(argv[2], nullptr, 0);
   }
   const std::vector<std::uint8_t> image = ReadImage(argv[1]);
-  if (RamBytes != 0 &&
-      (CachePaddingBytes > RamBytes ||
-       image.size() > RamBytes - CachePaddingBytes)) {
-    std::fprintf(stderr,
-                 "镜像过大：%zu 字节 + %zu 字节填充，超过 RAM %llu 字节\n",
-                 image.size(), CachePaddingBytes,
-                 static_cast<unsigned long long>(RamBytes));
+  if (const auto error{npc::image::ValidateImage(image.size(), ImageLayout())};
+      !error.empty()) {
+    std::fprintf(stderr, "镜像加载失败：%s\n", error.c_str());
     return 2;
   }
 
@@ -146,8 +150,12 @@ int main(int argc, char **argv) {
   dut->set_uart_rx_data(0);
   dut->set_debug_gpr_raddr(GprA0Index);
 
-  LoadImage(*dut, image);
-  Step(*dut, 10);
+  if (const auto error{LoadImage(*dut, image)}; !error.empty()) {
+    std::fprintf(stderr, "镜像加载失败：%s\n", error.c_str());
+    delete dut;
+    return 2;
+  }
+  Step(*dut, npc::sim::ResetCycles);
   dut->set_reset(0);
 
   std::deque<std::uint8_t> uartPending;

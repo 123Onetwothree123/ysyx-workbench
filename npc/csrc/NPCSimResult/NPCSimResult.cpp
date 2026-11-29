@@ -1,6 +1,6 @@
 module npc.NPCSimResult;
 import std;
-import npc.config;
+import npc.NPCConfig;
 import npc.PerfCounterDescriptors;
 
 namespace
@@ -219,9 +219,9 @@ void NPCSimResult::Save(
     const auto counter = [&stats](std::size_t DicArchCounterStats::*field) {
         const auto &descriptor{npc::CounterDescriptorFor(field)};
         return CsvField{
-            descriptor.csv_label,
-            [&stats, field, format = descriptor.csv_format]() -> std::string {
-                if (format == npc::CounterCsvFormat::Fixed2)
+            descriptor.CSVLabel,
+            [&stats, field, format = descriptor.CSVFormat]() -> std::string {
+                if (format == npc::CounterCSVFormat::Fixed2)
                 {
                     return std::format(
                         "{:.2f}", static_cast<double>(stats.*field));

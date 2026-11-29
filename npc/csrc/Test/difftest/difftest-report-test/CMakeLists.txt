@@ -8,6 +8,7 @@ if(NOT CMAKE_GENERATOR MATCHES "Ninja")
     message(FATAL_ERROR "difftest_report_test requires the Ninja generator")
 endif()
 get_filename_component(DIFFTEST_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../difftest ABSOLUTE)
+get_filename_component(CSRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../.. ABSOLUTE)
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     file(GLOB std_candidates "/usr/include/c++/*/bits/std.cc")
     if(NOT std_candidates)
@@ -32,8 +33,10 @@ endif()
 add_executable(difftest-report-test main.cpp)
 target_sources(difftest-report-test PRIVATE
     FILE_SET CXX_MODULES
-    BASE_DIRS ${DIFFTEST_DIR} ${CMAKE_CURRENT_BINARY_DIR}
-    FILES ${DIFFTEST_DIR}/DifftestReport.ixx ${std_file}
+    BASE_DIRS ${CSRC_DIR} ${CMAKE_CURRENT_BINARY_DIR}
+    FILES ${DIFFTEST_DIR}/DifftestReport.ixx
+          ${CSRC_DIR}/sim/ABIRegisterNames.ixx
+          ${std_file}
 )
 target_compile_options(difftest-report-test PRIVATE ${std_flags} -Wall -Wextra -Werror -D_GLIBCXX_ASSERTIONS)
 target_link_options(difftest-report-test PRIVATE ${std_flags})

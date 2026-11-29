@@ -39,7 +39,7 @@
 
 build/
 include/config/
-include/generated/npc_config.json
+include/generated/NPCConfigFlat.json
 # C++ 配置模块生成目录（由 .config 派生，不纳入版本管理）
 /csrc/generated/
 

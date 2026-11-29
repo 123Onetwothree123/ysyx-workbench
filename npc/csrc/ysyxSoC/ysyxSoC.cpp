@@ -1,7 +1,7 @@
 module;
 module npc.ysyxSoC;
 import ysyx_26030103_Platform;
-import npc.config;
+import npc.NPCConfig;
 import npc.SimulationContext;
 static_assert(std::endian::native == std::endian::little, "NPC 仅支持小端主机");
 

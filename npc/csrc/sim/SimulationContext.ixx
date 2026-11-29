@@ -1,6 +1,6 @@
 export module npc.SimulationContext;
 import std;
-import npc.config;
+import npc.NPCConfig;
 import npc.Output;
 import npc.trace.ftrace;
 import npc.sdb.command.WatchpointPool;

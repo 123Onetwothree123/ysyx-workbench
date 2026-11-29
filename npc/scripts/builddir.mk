@@ -178,27 +178,27 @@ $(CONFIG_HASH_MK): $(NPC_CONFIG_TYPED_STAGE) $(NPC_CONFIG_EFFECTIVE_STAGE) \
 	mv -f "$$tmp" "$$dir/effective.json"; \
 	printf '%s\n' "$$hash" > "$$dir/effective.hash"; \
 	$(call npc_copy_if_changed,.config,$$config_dir/.config); \
-	$(call npc_copy_if_changed,$(NPC_CONFIG_JSON),$$config_dir/npc_config.json); \
+	$(call npc_copy_if_changed,$(NPC_CONFIG_JSON),$$config_dir/NPCConfigFlat.json); \
 	$(call npc_copy_if_changed,$(NPC_CONFIG_AUTOCONF),$$config_dir/autoconf.h); \
 	$(call npc_copy_if_changed,include/config/auto.conf,$$config_dir/auto.conf); \
-	$(call npc_copy_if_changed,$(NPC_CONFIG_EFFECTIVE_STAGE),$$config_dir/npc_config.effective.json); \
-	$(call npc_copy_if_changed,$(NPC_CONFIG_TYPED_STAGE),$$config_dir/npc_config.typed.json); \
-	$(call npc_copy_if_changed,$(NPC_CONFIG_MODULE_STAGE),$$config_dir/npc_config.ixx); \
+	$(call npc_copy_if_changed,$(NPC_CONFIG_EFFECTIVE_STAGE),$$config_dir/NPCConfigEffective.json); \
+	$(call npc_copy_if_changed,$(NPC_CONFIG_TYPED_STAGE),$$config_dir/NPCConfigTyped.json); \
+	$(call npc_copy_if_changed,$(NPC_CONFIG_MODULE_STAGE),$$config_dir/NPCConfigModule.ixx); \
 	$(call npc_copy_if_changed,$(NPC_CONFIG_SCALA_DEFAULTS),$$config_dir/ysyx_26030103_ConfigDefaults.scala); \
 	mkdir -p "$(CSRC_DIR)/generated"; \
-	$(call npc_copy_if_changed,$$config_dir/npc_config.ixx,$(CSRC_DIR)/generated/npc_config.ixx); \
+	$(call npc_copy_if_changed,$$config_dir/NPCConfigModule.ixx,$(CSRC_DIR)/generated/NPCConfigModule.ixx); \
 	{ \
 		printf 'format=1\n'; \
 		printf 'config_hash=%s\n' "$$hash"; \
 		printf 'config_source=.config\n'; \
-		printf 'flat_source=include/generated/npc_config.json\n'; \
+		printf 'flat_source=include/generated/NPCConfigFlat.json\n'; \
 		printf 'typed_source=$(NPC_CONFIG_TYPED_STAGE)\n'; \
 		printf 'effective_source=$(NPC_CONFIG_EFFECTIVE_STAGE)\n'; \
 		printf 'autoconf_source=include/generated/autoconf.h\n'; \
 		printf 'auto_conf_source=include/config/auto.conf\n'; \
 		printf 'auto_conf_note=Kconfig output from .config; command-line CONFIG_* overrides appear only in effective/typed JSON\n'; \
 		printf 'cxx_module_source=$(NPC_CONFIG_MODULE_STAGE)\n'; \
-		printf 'cxx_module_compat=csrc/generated/npc_config.ixx (compatibility copy, not used by main build)\n'; \
+		printf 'cxx_module_compat=csrc/generated/NPCConfigModule.ixx (compatibility copy, not used by main build)\n'; \
 		printf 'scala_source=$(NPC_CONFIG_SCALA_DEFAULTS)\n'; \
 		printf 'scala_note=mill source root is npc/src; global file remains authoritative\n'; \
 		printf 'global_staging=build/generated (hash input; still shared by processes)\n'; \

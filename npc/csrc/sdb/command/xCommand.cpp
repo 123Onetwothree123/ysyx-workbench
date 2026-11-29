@@ -2,7 +2,7 @@ module;
 module npc.sdb.command.xCommand;
 import npc.SimulationContext;
 import npc.Output;
-import npc.config;
+import npc.NPCConfig;
 import npc.sdb.SDBCommandUtils;
 import npc.DUT;
 

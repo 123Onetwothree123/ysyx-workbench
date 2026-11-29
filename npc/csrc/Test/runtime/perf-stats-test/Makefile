@@ -12,7 +12,7 @@ DESCRIPTORS_MODULE_SRC := $(NPC_HOME)/csrc/sim/PerfCounterDescriptors.ixx
 DESCRIPTORS_IMPL_SRC := $(NPC_HOME)/csrc/sim/PerfCounterDescriptors.cpp
 RESULT_MODULE_SRC := $(NPC_HOME)/csrc/NPCSimResult/NPCSimResult.ixx
 RESULT_IMPL_SRC := $(NPC_HOME)/csrc/NPCSimResult/NPCSimResult.cpp
-NPC_CONFIG_JSON := $(NPC_HOME)/include/generated/npc_config.json
+NPC_CONFIG_JSON := $(NPC_HOME)/include/generated/NPCConfigFlat.json
 NPC_CONFIG_GEN_DIR := $(NPC_HOME)/tools/NPCConfigGEN
 NPC_CONFIG_GEN_SOURCES := $(wildcard $(NPC_CONFIG_GEN_DIR)/*.cpp) \
 	$(wildcard $(NPC_CONFIG_GEN_DIR)/JsonConfig/*.cpp) \
@@ -21,12 +21,12 @@ NPC_CONFIG_GEN_SOURCES := $(wildcard $(NPC_CONFIG_GEN_DIR)/*.cpp) \
 	$(wildcard $(NPC_CONFIG_GEN_DIR)/TypedConfig/*.cpp)
 NPC_CONFIG_GEN_MODULE := $(NPC_CONFIG_GEN_DIR)/npc.configgen.ixx
 NPC_CONFIG_GEN_CMAKE := $(NPC_CONFIG_GEN_DIR)/CMakeLists.txt
-NPC_CONFIG_GEN_BUILD_DIR := $(abspath $(BUILD_DIR)/npc_config_gen-cmake)
-NPC_CONFIG_GEN := $(BUILD_DIR)/npc_config_gen
+NPC_CONFIG_GEN_BUILD_DIR := $(abspath $(BUILD_DIR)/NPCConfigGenerator-cmake)
+NPC_CONFIG_GEN := $(BUILD_DIR)/NPCConfigGenerator
 NPC_CONFIG_GEN_BIN := $(NPC_CONFIG_GEN)
 include $(NPC_CONFIG_GEN_DIR)/build.mk
-NPC_CONFIG_MODULE_SRC := $(BUILD_DIR)/npc_config.ixx
-NPC_CONFIG_MODULE_OBJ := $(BUILD_DIR)/npc_config.ixx.o
+NPC_CONFIG_MODULE_SRC := $(BUILD_DIR)/NPCConfigModule.ixx
+NPC_CONFIG_MODULE_OBJ := $(BUILD_DIR)/NPCConfigModule.ixx.o
 METADATA_DIR := $(abspath $(BUILD_DIR)/custom-metadata)
 BUILD_METADATA_FILE := $(METADATA_DIR)/perf_build_metadata.txt
 SYNTH_FILE := $(METADATA_DIR)/synth.txt
@@ -200,7 +200,7 @@ $(NPC_CONFIG_MODULE_SRC): $(NPC_CONFIG_JSON) $(NPC_CONFIG_GEN) | $(BUILD_DIR)
 	  --output $@
 
 $(NPC_CONFIG_MODULE_OBJ): $(NPC_CONFIG_MODULE_SRC) $(BUILD_DIR)/std.o
-	cd $(BUILD_DIR) && $(CXX) $(CXXFLAGS) -x c++ -c $(abspath $<) -o npc_config.ixx.o
+	cd $(BUILD_DIR) && $(CXX) $(CXXFLAGS) -x c++ -c $(abspath $<) -o NPCConfigModule.ixx.o
 
 $(BUILD_DIR)/NPCSimResult.ixx.o: $(RESULT_MODULE_SRC) $(BUILD_DIR)/DicArchCounterStats.o $(NPC_CONFIG_MODULE_OBJ)
 	cd $(BUILD_DIR) && $(CXX) $(CXXFLAGS) -x c++ -c $(abspath $<) -o NPCSimResult.ixx.o

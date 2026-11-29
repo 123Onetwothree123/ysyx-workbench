@@ -4,7 +4,7 @@
 // This is the C++ implementation of the former shell body.  The shell entry
 // point remains as a compatibility wrapper for NEMU and direct callers.
 
-#include "npc_config_defaults.h"
+#include "NPCConfigDefaults.h"
 
 #include <unistd.h>
 
@@ -277,7 +277,7 @@ int main(int argc, char **argv)
             "LINUX_INITRAMFS_ADDR", "SBI_INITRAMFS_ADDR", config,
             "CONFIG_LINUX_INITRAMFS_ADDR",
             hexU64(static_cast<std::uint64_t>(
-                defaults::LinuxInitramfsAddr())));
+                defaults::LinuxInitramfsAddress())));
         const std::string linuxBootargs = fallbackEnv(
             "LINUX_BOOTARGS", "SBI_BOOTARGS", config,
             "CONFIG_LINUX_BOOTARGS", "console=ttyS0,115200 earlycon=sbi");
@@ -296,15 +296,15 @@ int main(int argc, char **argv)
         const std::string fwBaseValue =
             envOrConfig("SBI_FW_BASE", config, "CONFIG_SBI_FW_BASE",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::SbiFwBase(defaults::NpcRamBase()))));
+                            defaults::SBIFWBase(defaults::NPCRAMBase()))));
         const std::string fwSizeValue =
             envOrConfig("SBI_FW_SIZE", config, "CONFIG_SBI_FW_SIZE",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::SbiFwSize())));
+                            defaults::SBIFWSize())));
         const std::string nextAddrValue =
             envOrConfig("SBI_NEXT_ADDR", config, "CONFIG_SBI_NEXT_ADDR",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::SbiNextAddr(
+                            defaults::SBINextAddress(
                                 static_cast<long long>(xlenForDefaults)))));
         const std::string fdtEnable = requireYN(
             "SBI_FDT_ENABLE",
@@ -313,7 +313,7 @@ int main(int argc, char **argv)
         const std::string fdtAddrValue =
             envOrConfig("SBI_FDT_ADDR", config, "CONFIG_SBI_FDT_ADDR",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::SbiFdtAddr())));
+                            defaults::SBIFDTAddress())));
         const std::string fdtPathValue =
             envOrConfig("SBI_FDT_PATH", config, "CONFIG_SBI_FDT_PATH",
                         "dts/npc.dts");
@@ -324,11 +324,11 @@ int main(int argc, char **argv)
         const std::string ramBaseValue =
             envOrConfig("NPC_RAM_BASE", config, "CONFIG_NPC_RAM_BASE",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::NpcRamBase())));
+                            defaults::NPCRAMBase())));
         const std::string ramSizeValue =
             envOrConfig("NPC_RAM_SIZE", config, "CONFIG_NPC_RAM_SIZE",
                         hexU64(static_cast<std::uint64_t>(
-                            defaults::NpcRamSize())));
+                            defaults::NPCRAMSize())));
 
         if (linuxBootEnable != "y")
             throw std::runtime_error(

@@ -28,7 +28,7 @@ NPC_RTL := $(RTL_DIR)/ysyx_26030103.sv
 SOC_RTL := $(SOC_DIR)/build/ysyxSoCFull.v
 # 用本次 RV32 elaboration 的 typed JSON 生成 SoC，避免误用仓库本地
 # npc/.config（可能是 RV64）留下的旧配置。
-SOC_CONFIG_JSON := $(BUILD_DIR)/npc-config/generated/npc_config.typed.json
+SOC_CONFIG_JSON := $(BUILD_DIR)/npc-config/generated/NPCConfigTyped.json
 TEST_BIN := $(BIN_DIR)/fullsoc_fp_debug_test
 IMAGE := $(BUILD_DIR)/main.bin
 

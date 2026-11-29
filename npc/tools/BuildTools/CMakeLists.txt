@@ -23,12 +23,13 @@ foreach(tool IN LISTS NPC_BUILD_TOOLS)
     add_executable(${tool} ${tool}.cpp)
     target_sources(${tool} PRIVATE
         FILE_SET CXX_MODULES
-        BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}
-        FILES npc.buildtools.ixx
+        BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../common
+        FILES npc.buildtools.ixx ${CMAKE_CURRENT_SOURCE_DIR}/../common/MMUGeometry.ixx
     )
     npc_add_std_module(${tool})
     target_include_directories(${tool} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../../params/generated
+        ${CMAKE_CURRENT_SOURCE_DIR}/../common
     )
     target_compile_options(${tool} PRIVATE -Wall -Wextra)
     set_target_properties(${tool} PROPERTIES

@@ -94,12 +94,32 @@ gsim-config-check:
 
 # GSIM与Verilator共用direct-NPC SimTop，沿用同一32/64位SoC AXI检查
 gsim gsim-run: $(SIM_GUARD) npc-direct-soc-xlen-check gsim-config-check | kconfig-contract-check
+
+# 共享 .ixx 用 GSIM_CXX（默认 clang++）预编译成 PCM，再编译成 obj；
+# harness 用 -fprebuilt-module-path 导入。模块源是 PREREQ，改动会触发重建。
+gsim_module_name = $(shell sed -n 's/^export module \([^;]*\);.*/\1/p' $(1) | head -n1 | tr -d '[:space:]')
+gsim_module_pcm = $(GSIM_MODULE_DIR)/$(call gsim_module_name,$(1)).pcm
+gsim_module_obj = $(GSIM_MODULE_DIR)/$(call gsim_module_name,$(1)).o
+
+define GSIM_MODULE_RULE
+$(call gsim_module_pcm,$(1)): $(1) $(GSIM_CONFIG_STAMP)
+	@mkdir -p $(GSIM_MODULE_DIR)
+	@echo "  GSIM MODULE $(notdir $(1))"
+	$(GSIM_CXX) $(GSIM_BASE_CXXFLAGS) $(GSIM_MODULE_FLAGS) -x c++-module --precompile $(1) -o $(call gsim_module_pcm,$(1))
+
+$(call gsim_module_obj,$(1)): $(call gsim_module_pcm,$(1))
+	@echo "  GSIM MODULE OBJECT $(notdir $(1))"
+	$(GSIM_CXX) $(GSIM_BASE_CXXFLAGS) $(GSIM_MODULE_FLAGS) -c $(call gsim_module_pcm,$(1)) -o $(call gsim_module_obj,$(1))
+endef
+$(foreach src,$(GSIM_MODULE_SRCS),$(eval $(call GSIM_MODULE_RULE,$(src))))
+GSIM_MODULE_OBJS := $(foreach src,$(GSIM_MODULE_SRCS),$(call gsim_module_obj,$(src)))
+
 $(GSIM_MODEL): $(GSIM_CHIRRTL)
 	@rm -rf $(GSIM_DIR)
 	@mkdir -p $(GSIM_DIR)
 	$(GSIM_COMMAND) --dir $(GSIM_DIR) $(GSIM_THREADS_FLAG) $(GSIM_EXTRA_ARGS) $(GSIM_CHIRRTL)
 
-$(GSIM_BIN): $(GSIM_MODEL) $(GSIM_HARNESS) $(GSIM_CONFIG_STAMP) | config-hash-require
+$(GSIM_BIN): $(GSIM_MODEL) $(GSIM_HARNESS) $(GSIM_CONFIG_STAMP) $(GSIM_MODULE_OBJS) | config-hash-require
 	@mkdir -p $(GSIM_OBJ_DIR)
 	@echo "GSIM: 使用 $(GSIM_CXX) 编译（CONFIG_CC=$(or $(call unquote_config,$(CONFIG_CC)),未设置) 不适用于 GSIM）"
 	@echo "GSIM: harness CXXFLAGS=$(GSIM_HARNESS_CXXFLAGS)"
@@ -118,7 +138,7 @@ $(GSIM_BIN): $(GSIM_MODEL) $(GSIM_HARNESS) $(GSIM_CONFIG_STAMP) | config-hash-re
 				$(GSIM_CXX) $(GSIM_MODEL_CXXFLAGS) -c "$$src" -o "$(GSIM_OBJ_DIR)/model_$$base.o"; \
 			fi \
 		' sh; \
-		$(GSIM_CXX) $(GSIM_LDFLAGS) "$(GSIM_OBJ_DIR)"/*.o -o "$(GSIM_BIN)"
+		$(GSIM_CXX) $(GSIM_LDFLAGS) "$(GSIM_OBJ_DIR)"/*.o $(GSIM_MODULE_OBJS) -o "$(GSIM_BIN)"
 
 .PHONY: gsim gsim-run
 # 旧路径 build/ysyx_26030103_gsim 在 GSIM 构建成功后更新为 symlink；

@@ -464,7 +464,7 @@ class ysyx_26030103_LSU(
   val activeVa = addressOf(activeInstruction.VAddress)
   val activeSegCount = accessGranuleCount(
     activeVa, activeInstruction.WidthSelect, ChunkLog2)
-  val activePage1Va = Page1Va(activeVa, AddressWidth)
+  val activePage1Va = Page1VirtualAddress(activeVa, AddressWidth)
   val MisalignedSegmentVirtualAddress =
     ysyx_26030103_LSUSegment.SegmentAddress(
       activeVa, MisalignedSegmentIndex, ChunkLog2, AddressWidth)
@@ -481,7 +481,7 @@ class ysyx_26030103_LSU(
   val MisalignedSegmentReady = MisalignedBaseReady && (!MisalignedSegmentUsesPage1 || MisalignedPage1Ready)
   // 有第二页翻译结果就用它；无 MMU 时按连续物理页外推。
   val MisalignedSegmentPhysicalAddress =
-    ysyx_26030103_LSUSegment.SegmentPaddr(
+    ysyx_26030103_LSUSegment.SegmentPhysicalAddress(
       MisalignedBasePhysicalAddress,
       xlatePaReg,
       MisalignedPage1TranslationValid,
@@ -744,7 +744,7 @@ class ysyx_26030103_LSU(
   val wbHeadWidth = Mux(wbHeadWide, 3.U, wbHeadSize)
   val wbHeadSegVa = ysyx_26030103_LSUSegment.SegmentAddress(
     wbHeadVirtualAddress, wbSegIndex, ChunkLog2, AddressWidth)
-  val wbHeadSegPaddr = ysyx_26030103_LSUSegment.SegmentPaddr(
+  val wbHeadSegPaddr = ysyx_26030103_LSUSegment.SegmentPhysicalAddress(
     wbHeadEffectiveAddress,
     wbHeadPage1Pa,
     wbHeadPage1Valid,

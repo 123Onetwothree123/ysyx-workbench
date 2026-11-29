@@ -4,7 +4,7 @@ module;
 #include <stdexcept>
 #include <stdio.h>
 module npc.difftest.DifftestCPUState;
-import npc.config;
+import npc.NPCConfig;
 static_assert(std::is_standard_layout_v<DifftestCPUState>);
 static_assert(sizeof(DifftestCPUState) == 33 * sizeof(npc::XWord));
 npc::XWord DifftestCPUState::GetGPR(std::size_t Index) const

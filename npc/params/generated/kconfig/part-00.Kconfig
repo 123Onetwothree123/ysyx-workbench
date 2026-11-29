@@ -1274,7 +1274,7 @@ menu "CPU 与平台"
         default MMU_PROFILE_BALANCED
         help
           profile 只提供 Kconfig default：选择后为对应的 PTW/TLB 参数
-          填入默认值，不会在 npc_config_gen 阶段二次覆盖 .config。
+          填入默认值，不会在 NPCConfigGenerator 阶段二次覆盖 .config。
           因此显式写入 .config 的值优先；需要逐项手调时选择 custom
           （custom 不套用任何 profile 预设）。页大小/级数/PTE 几何不受
           profile 影响，需要非标准几何请选择 MMU_GEOMETRY_MODE=CUSTOM。
@@ -1315,7 +1315,7 @@ menu "CPU 与平台"
         default "custom"
         help
           RTL 侧几何模式名称；CUSTOM 会出现在 elaboration 日志和
-          npc_config.typed.json 的 soc/mmu 配置中，明确标记 non-standard。
+          NPCConfigTyped.json 的 soc/mmu 配置中，明确标记 non-standard。
       config MMU_CUSTOM_SATP_MODE
         int "CUSTOM 模式的 satp MODE"
         depends on MMU_GEOMETRY_CUSTOM
