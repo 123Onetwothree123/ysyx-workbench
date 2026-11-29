@@ -1,7 +1,6 @@
-module;
-#include "common/TraceLineReader.hpp"
 module DTraceReader;
 import std;
+import TraceLineReader;
 import AccessRecord;
 
 struct DTraceReader::Impl
@@ -23,16 +22,8 @@ std::optional<AccessRecord> DTraceReader::next()
     {
         return std::nullopt;
     }
-    std::string line{};
-    while (impl->reader.Next(line))
-    {
-        if (auto record{TryParse(line)})
-        {
-            ++count;
-            return record;
-        }
-    }
-    return std::nullopt;
+    return common::ReadNextRecord(impl->reader, count,
+                                  [this](const std::string& line) { return TryParse(line); });
 }
 
 std::optional<AccessRecord> DTraceReader::TryParse(std::string_view line)

@@ -1,6 +1,10 @@
 module npc.sdb.SDBCommandUtils;
 import npc.expressions.expressions;
+import npc.NPCConfig;
+import npc.SimulationContext;
+import npc.sdb.EvaluationContext;
 import npc.sdb.NPCEvaluationContext;
+import npc.sdb.command.WatchpointPool;
 [[nodiscard]] std::string_view SDBTrimLeft(std::string_view text)
 {
     auto first{text.find_first_not_of(" \t")};
@@ -67,6 +71,21 @@ import npc.sdb.NPCEvaluationContext;
     }
     out.Info("{}", usage);
     return true;
+}
+[[nodiscard]] bool SDBCheckWatchpointsAtBoundary(DUT &dut,
+                                                 SimulationContext &simulation,
+                                                 const EvaluationContext &context)
+{
+    if constexpr (!npc::HasWatchpoint)
+    {
+        return false;
+    }
+    else
+    {
+        // trap_valid 是单拍脉冲；与 commit 同拍时仍只算一个边界。
+        return (dut->debug_commit || dut->debug_trap_valid) &&
+               simulation.Watchpoints().CheckAll(context);
+    }
 }
 [[nodiscard]] std::expected<std::uint64_t, std::string>
 SDBEvaluateExpressionValue(std::string_view expression, DUT &dut)

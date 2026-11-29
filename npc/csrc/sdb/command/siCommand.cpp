@@ -70,14 +70,11 @@ SDBCommandResult siCommand::execute(SDBCommandContext &context, std::string_view
 
         // 监视点只在架构状态边界重新求值，避免把流水线
         // 中间周期误当成一条指令。
-        if constexpr (npc::HasWatchpoint)
+        if (SDBCheckWatchpointsAtBoundary(
+                dut, context.GetSimulation(), EvaluationContext))
         {
-            if ((dut->debug_commit || trapBoundary) &&
-                context.GetSimulation().Watchpoints().CheckAll(EvaluationContext))
-            {
-                out.Info("因为监视点变化，程序停止");
-                break;
-            }
+            out.Info("因为监视点变化，程序停止");
+            break;
         }
         // 例外是调试器必须暴露的停止原因。即使用户请求
         // si N (N > 1)，也不能在未通知用户的情况下继续执行 handler。

@@ -4,6 +4,10 @@ import std;
 import npc.NPCConfig;
 export namespace npc
 {
+// GPR 共 32 个；越界文案由所有读取入口共用，保证诊断一致。
+[[nodiscard]] std::expected<void, std::string>
+    CheckGPRIndex(std::uint32_t index);
+
 // GPR/FPR/PC/fcsr 的软件退休镜像。
 class DebugStateMirror
 {

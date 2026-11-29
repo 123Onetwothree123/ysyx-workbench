@@ -1,16 +1,7 @@
-#pragma once
-#include <algorithm>
-#include <atomic>
-#include <condition_variable>
-#include <cstddef>
-#include <deque>
-#include <exception>
-#include <functional>
-#include <mutex>
-#include <thread>
-#include <utility>
-#include <vector>
-namespace common
+export module ThreadPool;
+import std;
+
+export namespace common
 {
 class ThreadPool
 {

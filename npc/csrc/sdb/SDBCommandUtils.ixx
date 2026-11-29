@@ -2,6 +2,8 @@ export module npc.sdb.SDBCommandUtils;
 import std;
 import npc.Output;
 import npc.DUT;
+import npc.SimulationContext;
+import npc.sdb.EvaluationContext;
 
 export [[nodiscard]] std::string_view SDBTrimLeft(std::string_view text);  // 去掉字符串左边的空白字符
 export [[nodiscard]] std::string_view SDBTrimRight(std::string_view text); // 去掉字符串右边的空白字符
@@ -13,6 +15,12 @@ export [[nodiscard]] bool SDBValidateExpressionSyntax(std::string_view expressio
 // 无参数命令收到参数时打印用法并返回 true，调用方据此提前返回 Continue。
 export [[nodiscard]] bool
     SDBRejectUnexpectedArguments(std::string_view arguments, std::string_view usage, Output &out);
+
+// 架构边界统一检查监视点；未启用监视点时恒为 false。
+export [[nodiscard]] bool
+    SDBCheckWatchpointsAtBoundary(DUT &dut,
+                                  SimulationContext &simulation,
+                                  const EvaluationContext &context);
 
 export template <typename Integer>
 struct SDBIntegerArgument

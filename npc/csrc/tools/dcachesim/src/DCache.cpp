@@ -2,22 +2,13 @@ module;
 #include <cstdint>
 module DCache;
 import std;
+import Math;
 import DCacheConfig;
 import AccessRecord;
 
-static std::size_t log2_ceil(std::size_t n)
-{
-    std::size_t r{0};
-    while ((std::size_t{1} << r) < n)
-    {
-        ++r;
-    }
-    return r;
-}
-
 DCache::DCache(const DCacheConfig& config, ReplPolicy policy, std::string_view name)
-    : index_bits{log2_ceil(config.get_num_blocks() / config.get_ways())}
-    , offset_bits{log2_ceil(config.get_block_size())}
+    : index_bits{CeilingLog2(config.get_num_blocks() / config.get_ways())}
+    , offset_bits{CeilingLog2(config.get_block_size())}
     , ways{config.get_ways()}
     , policy{policy}
     , name{name}

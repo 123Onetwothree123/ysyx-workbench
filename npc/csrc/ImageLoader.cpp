@@ -21,17 +21,6 @@ namespace
 {
 // RV32 不允许把 64 位地址截断。
 constexpr npc::XWord kImageBase{npc::MBase};
-#ifndef VRISCV32E_NPC
-void StoreLe32(std::vector<std::uint8_t> &Bytes, std::size_t Offset,
-               std::uint32_t Value)
-{
-    if (Offset <= Bytes.size() && Bytes.size() - Offset >= sizeof(Value))
-    {
-        std::memcpy(Bytes.data() + Offset, &Value, sizeof(Value));
-    }
-}
-#endif
-
 std::expected<std::vector<std::uint8_t>, std::string> ReadWholeFile(
     const std::filesystem::path &Path,
     std::uintmax_t FileSize)
@@ -272,19 +261,6 @@ std::expected<std::size_t, std::string> ImageLoader::LoadFromCLI(
                     file->begin(), file->begin() + kSocStubBytes);
                 std::vector<std::uint8_t> payload(
                     file->begin() + kSocStubBytes, file->end());
-                // 兼容 49ff8519e 之前生成的旧 ACT 镜像：旧 stub 从
-                // Flash +0x1000 复制、从 Flash +0xff0 读 size。拆分后
-                // payload 已在 Flash +0，size 又留在 MROM +0xff0，因此
-                // 只重定位这两条 lui 立即数。
-                if (ysyx_26030103::LoadLittleEndian32(
-                        stub, 0x0, ysyx_26030103::LoadPolicy::RequireFull) == 0x300012b7U &&
-                    ysyx_26030103::LoadLittleEndian32(
-                        stub, 0xc, ysyx_26030103::LoadPolicy::RequireFull) == 0x300013b7U)
-                {
-                    StoreLe32(stub, 0x0, 0x300002b7U);
-                    StoreLe32(stub, 0xc, 0x200013b7U);
-                    out.Info("检测到旧版 ACT stub，已重定位到 C5 MROM/Flash 布局");
-                }
                 if (stub.size() > npc::SocMSize)
                 {
                     return std::unexpected{std::format(

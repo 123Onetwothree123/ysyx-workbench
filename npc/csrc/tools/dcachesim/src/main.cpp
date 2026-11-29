@@ -1,7 +1,7 @@
-#include "common/CliOptions.hpp"
 #include <cstdio>
 
 import std;
+import CLIOptions;
 import DCacheConfig;
 import DCachesType;
 import DTraceReader;
@@ -17,12 +17,13 @@ int main(int argc, char const* argv[])
     {
         return exit_code;
     }
-    if (cli.Positional().empty())
+    const auto traceArgument{
+        common::RequireSinglePositionalArgument(cli, common::PositionalArgumentSide::Front)};
+    if (!traceArgument)
     {
-        cli.PrintUsage(stderr);
         return 1;
     }
-    const std::string trace_path{cli.Positional().front()};
+    const std::string trace_path{*traceArgument};
     try
     {
         DTraceReader reader{trace_path};

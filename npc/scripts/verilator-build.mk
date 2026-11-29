@@ -158,6 +158,7 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/sdb/command/wCommand.ixx \
   $(NPC_CSRC_DIR)/sdb/command/xCommand.ixx \
   $(NPC_CSRC_DIR)/sdb/sdb.ixx \
+  $(NPC_CSRC_DIR)/tools/common/CSVEscape.ixx \
   $(NPC_CSRC_DIR)/NPCSimResult/NPCSimResult.ixx \
   $(NPC_CSRC_DIR)/npc.ixx
 

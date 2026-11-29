@@ -1,21 +1,15 @@
-#pragma once
+module;
+// errno/EINTR、SIGTERM、::getline、pid_t/ssize_t、fork/pipe 等宏与 POSIX 类型
+// 无法通过 import std 获得，必须留在全局模块片段。
 #include <cerrno>
-#include <charconv>
 #include <csignal>
 #include <cstdio>
-#include <cstdlib>
-#include <format>
-#include <optional>
-#include <span>
-#include <stdexcept>
-#include <string>
-#include <string_view>
-#include <system_error>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
-#include <vector>
-namespace common
+export module TraceLineReader;
+import std;
+export namespace common
 {
 inline auto IsCommentLine(std::string_view line) -> bool
 {
@@ -174,4 +168,20 @@ private:
     char* buffer_{};
     std::size_t capacity_{};
 };
+// 逐行读取并解析；仅解析成功时计数。EOF 或全部坏行返回 nullopt。
+template <typename Parse>
+inline auto ReadNextRecord(LineReader& reader, std::size_t& count, Parse&& parse)
+    -> std::invoke_result_t<Parse&, const std::string&>
+{
+    std::string line{};
+    while (reader.Next(line))
+    {
+        if (auto record{parse(line)})
+        {
+            ++count;
+            return record;
+        }
+    }
+    return std::nullopt;
+}
 }

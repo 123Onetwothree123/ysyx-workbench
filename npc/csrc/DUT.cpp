@@ -8,6 +8,7 @@ module;
 void nvboard_update(void);
 #endif
 module npc.DUT;
+import npc.DebugStateMirror;
 import npc.ImageWords;
 import npc.ResetSequencer;
 import npc.CSRSnapshot;
@@ -107,6 +108,19 @@ constexpr CoreDebugPorts CoreDebugPortTable[]{
 
 static_assert(std::size(CoreDebugPortTable) == std::size(npc::CSR::CoreFields),
               "CSR 字段表与调试端口表必须一一对应");
+
+// 退休与 trap 两组 CSR 共用字段表和读取顺序，仅端口列不同。
+npc::CSR::CoreState ReadCoreCSR(const TargetTop &top, bool UseTrapView)
+{
+    npc::CSR::CoreState state{};
+    for (std::size_t index{0}; index < std::size(npc::CSR::CoreFields); ++index)
+    {
+        state.*npc::CSR::CoreFields[index].Member =
+            UseTrapView ? CoreDebugPortTable[index].Trap(top)
+                        : CoreDebugPortTable[index].Retire(top);
+    }
+    return state;
+}
 
 // 旧 RTL 缺浮点/tval 端口时降级而不阻断构建。
 template <typename Top>
@@ -262,58 +276,74 @@ void DUT::InitializeMemory(std::span<const std::uint8_t> image)
     static_cast<void>(image);
 #endif
 }
-template <typename Top>
-std::expected<void, std::string>
-SaveCheckpointImpl(Top &top, const std::filesystem::path &path)
+enum class CheckpointTransferDirection
 {
-    if constexpr (requires(VerilatedSave &os, Top &model) { os << model; })
+    Save,
+    Restore,
+};
+
+// 保存/恢复只差流方向、错误前缀和降级文案；requires 检测仍按方向
+// 分别保留，避免旧 Verilator 缺少对应算子时误判。
+template <typename Top, typename Stream, CheckpointTransferDirection Direction>
+std::expected<void, std::string>
+TransferCheckpoint(Top &top,
+                   const std::filesystem::path &path,
+                   std::string_view action,
+                   std::string_view UnsupportedMessage)
+{
+    constexpr bool supported{[] {
+        if constexpr (Direction == CheckpointTransferDirection::Save)
+        {
+            return requires(Stream &stream, Top &model) { stream << model; };
+        }
+        else
+        {
+            return requires(Stream &stream, Top &model) { stream >> model; };
+        }
+    }()};
+    if constexpr (!supported)
+    {
+        return std::unexpected{std::string{UnsupportedMessage}};
+    }
+    else
     {
         try
         {
-            VerilatedSave os;
-            os.open(path.string());
-            os << top;
-            os.close();
+            Stream stream;
+            stream.open(path.string());
+            if constexpr (Direction == CheckpointTransferDirection::Save)
+            {
+                stream << top;
+            }
+            else
+            {
+                stream >> top;
+            }
+            stream.close();
         }
         catch (const std::exception &error)
         {
             return std::unexpected{
-                std::format("保存检查点 {} 失败：{}", path.string(), error.what())};
+                std::format("{}检查点 {} 失败：{}", action, path.string(), error.what())};
         }
         return {};
     }
-    else
-    {
-        return std::unexpected{
-            "当前 RTL 未使用 Verilator --savable 构建，无法保存检查点"};
-    }
+}
+
+template <typename Top>
+std::expected<void, std::string>
+SaveCheckpointImpl(Top &top, const std::filesystem::path &path)
+{
+    return TransferCheckpoint<Top, VerilatedSave, CheckpointTransferDirection::Save>(
+        top, path, "保存", "当前 RTL 未使用 Verilator --savable 构建，无法保存检查点");
 }
 
 template <typename Top>
 std::expected<void, std::string>
 RestoreCheckpointImpl(Top &top, const std::filesystem::path &path)
 {
-    if constexpr (requires(VerilatedRestore &is, Top &model) { is >> model; })
-    {
-        try
-        {
-            VerilatedRestore is;
-            is.open(path.string());
-            is >> top;
-            is.close();
-        }
-        catch (const std::exception &error)
-        {
-            return std::unexpected{
-                std::format("恢复检查点 {} 失败：{}", path.string(), error.what())};
-        }
-        return {};
-    }
-    else
-    {
-        return std::unexpected{
-            "当前 RTL 未使用 Verilator --savable 构建，无法恢复检查点"};
-    }
+    return TransferCheckpoint<Top, VerilatedRestore, CheckpointTransferDirection::Restore>(
+        top, path, "恢复", "当前 RTL 未使用 Verilator --savable 构建，无法恢复检查点");
 }
 
 std::expected<void, std::string>
@@ -743,9 +773,9 @@ const DicArchCounterStats &DUT::GetDicArchCounterStats() const noexcept
 }
 std::expected<npc::XWord, std::string> DUT::ReadGPR(std::uint32_t index)
 {
-    if (index >= 32)
+    if (const auto check{npc::CheckGPRIndex(index)}; !check)
     {
-        return std::unexpected{std::format("GPR编号都超31号了: {0}", index)};
+        return std::unexpected{check.error()};
     }
     return ReadPhysicalGPR(index);
 }
@@ -838,23 +868,11 @@ npc::XWord DUT::ReadTrapTarget() const
 }
 DUT::RetireCSRState DUT::ReadRetireCSR() const
 {
-    RetireCSRState State{};
-    for (std::size_t Index{0}; Index < std::size(npc::CSR::CoreFields); ++Index)
-    {
-        State.*npc::CSR::CoreFields[Index].Member =
-            CoreDebugPortTable[Index].Retire(*dut);
-    }
-    return State;
+    return ReadCoreCSR(*dut, false);
 }
 DUT::TrapCSRState DUT::ReadTrapCSR() const
 {
-    TrapCSRState State{};
-    for (std::size_t Index{0}; Index < std::size(npc::CSR::CoreFields); ++Index)
-    {
-        State.*npc::CSR::CoreFields[Index].Member =
-            CoreDebugPortTable[Index].Trap(*dut);
-    }
-    return State;
+    return ReadCoreCSR(*dut, true);
 }
 bool DUT::HasTrapTvalDebugState() const noexcept
 {

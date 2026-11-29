@@ -1,7 +1,7 @@
-module;
-#include "common/DseRunner.hpp"
 module dse;
 import std;
+import CSVResult;
+import DseRunner;
 import BPConfig;
 import BPAlgorithmsType;
 import BPAlgorithmBase;

@@ -1,7 +1,6 @@
-module;
-#include "common/TraceLineReader.hpp"
 module BTraceReader;
 import std;
+import TraceLineReader;
 import BranchRecord;
 
 struct BTraceReader::Impl
@@ -23,16 +22,8 @@ std::optional<BranchRecord> BTraceReader::next()
     {
         return std::nullopt;
     }
-    std::string line{};
-    while (impl->reader.Next(line))
-    {
-        if (auto record{TryParse(line)})
-        {
-            ++count;
-            return record;
-        }
-    }
-    return std::nullopt;
+    return common::ReadNextRecord(impl->reader, count,
+                                  [this](const std::string& line) { return TryParse(line); });
 }
 
 std::optional<BranchRecord> BTraceReader::TryParse(std::string_view line)

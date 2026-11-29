@@ -36,14 +36,11 @@ SDBCommandResult cCommand::execute(SDBCommandContext &context, std::string_view 
     {
         if (dut.StepWithHaltPriority())
             break;
-        if constexpr (npc::HasWatchpoint)
+        if (SDBCheckWatchpointsAtBoundary(
+                dut, context.GetSimulation(), EvaluationContext))
         {
-            if ((dut->debug_commit || dut->debug_trap_valid) &&
-                context.GetSimulation().Watchpoints().CheckAll(EvaluationContext))
-            {
-                out.Info("因为要检查监视点，所以程序现在先停止");
-                break;
-            }
+            out.Info("因为要检查监视点，所以程序现在先停止");
+            break;
         }
     }
     dut.EnableUARTStdin(false);

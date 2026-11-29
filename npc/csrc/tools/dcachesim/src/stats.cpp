@@ -1,7 +1,6 @@
-module;
-#include "common/CsvResult.hpp"
 module stats;
 import std;
+import CSVResult;
 auto stats::Misses() const -> std::size_t
 {
     return total - hits;

@@ -2,13 +2,10 @@ module;
 #include <cstdint>
 export module BranchRecord;
 import std;
+import XLEN;
 
-// XLEN 编译期由 CONFIG_XLEN 决定；JALR immediate 保持 32 位。
-export inline constexpr unsigned kXlen = CONFIG_XLEN;
-static_assert(kXlen == 32 || kXlen == 64,
-              "CONFIG_XLEN 必须是 32 或 64");
-
-export using Addr = std::conditional_t<kXlen == 64, std::uint64_t, std::uint32_t>;
+// JALR immediate 保持 32 位。
+export using Addr = Address;
 
 // 记录类型；link register 按 RISC-V hint 包括 x1/x5。
 export enum class BranchKind : std::uint8_t

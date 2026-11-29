@@ -1,8 +1,8 @@
-#include "common/CliOptions.hpp"
-#include "common/CsvResult.hpp"
 #include <cstdio>
 
 import std;
+import CLIOptions;
+import CSVResult;
 import types;
 import cache;
 import trace;
@@ -113,12 +113,12 @@ auto main(int argc, char* argv[]) -> int
     if (const auto value{cli.Value("--replacement")})
         config.repl_policy = parse_repl(*value);
 
-    if (cli.Positional().empty()) {
-        std::println(std::cerr, "错误: 未指定 trace 文件");
-        cli.PrintUsage(stderr);
+    const auto traceArgument{common::RequireSinglePositionalArgument(
+        cli, common::PositionalArgumentSide::Back, "未指定 trace 文件")};
+    if (!traceArgument) {
         return 1;
     }
-    const std::string trace_path{cli.Positional().back()};
+    const std::string trace_path{*traceArgument};
 
     if (bus_width == 0) {
         std::println(std::cerr, "错误: bus_width 必须大于 0");

@@ -1,7 +1,6 @@
-module;
-#include "common/ThreadPool.hpp"
 module Run;
 import std;
+import ThreadPool;
 import DCachesType;
 import DCache;
 import AccessRecord;

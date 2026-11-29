@@ -1,33 +1,9 @@
-#pragma once
-#include <chrono>
-#include <ctime>
-#include <filesystem>
-#include <format>
-#include <fstream>
-#include <span>
-#include <stdexcept>
-#include <string>
-#include <string_view>
-#include <system_error>
-#include <vector>
-namespace common
+export module CSVResult;
+import std;
+import CSVEscape;
+
+export namespace common
 {
-// RFC4180: 含逗号/引号/换行才加引号
-inline auto EscapeCsvCell(std::string_view cell) -> std::string
-{
-    if (cell.find_first_of(",\"\r\n") == std::string_view::npos)
-        return std::string{cell};
-    std::string escaped{"\""};
-    for (char c : cell)
-    {
-        if (c == '"')
-            escaped += "\"\"";
-        else
-            escaped += c;
-    }
-    escaped += '"';
-    return escaped;
-}
 // base/YYYYMMDD-HHMMSS[-tag]/，目录不存在则创建
 inline auto CreateTimestampDir(const std::filesystem::path& base, std::string_view tag = {})
     -> std::filesystem::path
@@ -66,13 +42,7 @@ public:
     CsvWriter& operator=(const CsvWriter&) = delete;
     void Row(std::span<const std::string> cells)
     {
-        for (std::size_t i{0}; i < cells.size(); ++i)
-        {
-            if (i != 0)
-                file_ << ',';
-            file_ << EscapeCsvCell(cells[i]);
-        }
-        file_ << '\n';
+        WriteCSVRow(file_, cells);
     }
     void Raw(std::string_view line)
     {

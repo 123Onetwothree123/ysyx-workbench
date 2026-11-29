@@ -35,5 +35,4 @@ private:
 
     auto find_victim(std::span<const Block> set) -> unsigned;
     auto fa_access(Addr tag) -> bool;
-    auto log2_ceil(unsigned n) -> unsigned;
 };

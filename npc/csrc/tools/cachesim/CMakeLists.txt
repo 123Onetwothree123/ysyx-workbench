@@ -200,12 +200,21 @@ else()
 endif()
 
 # 用户模块
+set(COMMON_MODULES XLEN Math CLIOptions TraceLineReader CSVEscape CSVResult DseRunner ThreadPool)
 set(IXX_SRCS
     ${SRC_DIR}/types.ixx
     ${SRC_DIR}/cache.ixx
     ${SRC_DIR}/trace.ixx
     ${SRC_DIR}/stats.ixx
     ${SRC_DIR}/dse.ixx
+    ${PRJ_DIR}/../common/XLEN.ixx
+    ${PRJ_DIR}/../common/Math.ixx
+    ${PRJ_DIR}/../common/CLIOptions.ixx
+    ${PRJ_DIR}/../common/TraceLineReader.ixx
+    ${PRJ_DIR}/../common/CSVEscape.ixx
+    ${PRJ_DIR}/../common/CSVResult.ixx
+    ${PRJ_DIR}/../common/DseRunner.ixx
+    ${PRJ_DIR}/../common/ThreadPool.ixx
 )
 
 set(CPP_SRCS
@@ -240,6 +249,17 @@ foreach(IXX_SRC ${IXX_SRCS})
 
         # 依赖：types.pcm 必须先于 trace/cache/stats/dse；trace/cache 先于 dse
         set(PCM_DEPS ${STD_PCM})
+        if(MOD_NAME IN_LIST COMMON_MODULES)
+            if(MOD_NAME STREQUAL "CSVResult")
+                list(APPEND PCM_DEPS ${PCM_DIR}/CSVEscape.pcm)
+            elseif(MOD_NAME STREQUAL "DseRunner")
+                list(APPEND PCM_DEPS ${PCM_DIR}/CSVResult.pcm ${PCM_DIR}/ThreadPool.pcm)
+            endif()
+        else()
+            foreach(COMMON_MODULE ${COMMON_MODULES})
+                list(APPEND PCM_DEPS ${PCM_DIR}/${COMMON_MODULE}.pcm)
+            endforeach()
+        endif()
         if(MOD_NAME STREQUAL "trace" OR MOD_NAME STREQUAL "cache"
            OR MOD_NAME STREQUAL "stats" OR MOD_NAME STREQUAL "dse")
             list(APPEND PCM_DEPS ${PCM_DIR}/types.pcm)
@@ -267,6 +287,17 @@ foreach(IXX_SRC ${IXX_SRCS})
     else()
         # GCC: 依赖顺序
         set(IXX_DEPS ${IXX_SRC} ${STD_MODULE_OBJ})
+        if(MOD_NAME IN_LIST COMMON_MODULES)
+            if(MOD_NAME STREQUAL "CSVResult")
+                list(APPEND IXX_DEPS ${BLD_DIR}/CSVEscape.ixx.o)
+            elseif(MOD_NAME STREQUAL "DseRunner")
+                list(APPEND IXX_DEPS ${BLD_DIR}/CSVResult.ixx.o ${BLD_DIR}/ThreadPool.ixx.o)
+            endif()
+        else()
+            foreach(COMMON_MODULE ${COMMON_MODULES})
+                list(APPEND IXX_DEPS ${BLD_DIR}/${COMMON_MODULE}.ixx.o)
+            endforeach()
+        endif()
         if(MOD_NAME STREQUAL "trace" OR MOD_NAME STREQUAL "cache"
            OR MOD_NAME STREQUAL "stats" OR MOD_NAME STREQUAL "dse")
             list(APPEND IXX_DEPS ${BLD_DIR}/types.ixx.o)

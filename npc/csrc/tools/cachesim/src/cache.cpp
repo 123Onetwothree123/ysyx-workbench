@@ -1,10 +1,11 @@
 module cache;
 import std;
+import Math;
 
 CacheSim::CacheSim(const CacheConfig& cfg)
     : config_(cfg)
 {
-    offset_bits_ = log2_ceil(cfg.block_size);
+    offset_bits_ = static_cast<unsigned>(CeilingLog2(cfg.block_size));
     num_sets_    = cfg.num_blocks / cfg.ways;
     ways_        = cfg.ways;
 
@@ -15,14 +16,6 @@ CacheSim::CacheSim(const CacheConfig& cfg)
     // 全相联对照 cache，用于检测 capacity miss。
     fa_ways_ = cfg.num_blocks;
     fa_blocks_.resize(fa_ways_);
-}
-
-auto CacheSim::log2_ceil(unsigned n) -> unsigned
-{
-    unsigned r = 0;
-    while ((1u << r) < n)
-        ++r;
-    return r;
 }
 
 auto CacheSim::find_victim(std::span<const Block> set) -> unsigned

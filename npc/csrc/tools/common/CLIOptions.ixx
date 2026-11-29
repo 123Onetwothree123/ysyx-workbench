@@ -1,14 +1,9 @@
-#pragma once
-#include <charconv>
-#include <cstdint>
+module;
+// stderr/stdout 是宏，无法通过 import std 获得。
 #include <cstdio>
-#include <optional>
-#include <print>
-#include <string>
-#include <string_view>
-#include <utility>
-#include <vector>
-namespace common
+export module CLIOptions;
+import std;
+export namespace common
 {
 // 十进制无符号；整串必须都是数字
 inline auto ParseUint(std::string_view text, unsigned& out) -> bool
@@ -133,4 +128,26 @@ private:
     std::vector<bool> flags_{};
     std::vector<std::string_view> positional_{};
 };
+// 各工具对唯一 positional 参数取前端还是后端已有约定，不能互换。
+enum class PositionalArgumentSide
+{
+    Front,
+    Back,
+};
+// positional 为空时打印（可选错误行和）用法并返回 nullopt；调用方负责返回失败码。
+inline auto RequireSinglePositionalArgument(const CliOptions& options,
+                                            PositionalArgumentSide side,
+                                            std::string_view missingMessage = {})
+    -> std::optional<std::string_view>
+{
+    if (options.Positional().empty())
+    {
+        if (!missingMessage.empty())
+            std::println(stderr, "错误: {}", missingMessage);
+        options.PrintUsage(stderr);
+        return std::nullopt;
+    }
+    return side == PositionalArgumentSide::Front ? options.Positional().front()
+                                                 : options.Positional().back();
+}
 }

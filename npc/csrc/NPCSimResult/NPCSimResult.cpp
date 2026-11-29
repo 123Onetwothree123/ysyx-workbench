@@ -1,5 +1,6 @@
 module npc.NPCSimResult;
 import std;
+import CSVEscape;
 import npc.NPCConfig;
 import npc.PerfCounterDescriptors;
 
@@ -41,37 +42,6 @@ bool IsPositiveFiniteNumber(std::string_view text)
         text.data(), text.data() + text.size(), value, std::chars_format::general)};
     return error == std::errc{} && end == text.data() + text.size() &&
            std::isfinite(value) && value > 0.0;
-}
-
-std::string EscapeCsv(std::string_view field)
-{
-    if (field.find_first_of(",\"\r\n") == std::string_view::npos)
-        return std::string{field};
-    std::string escaped;
-    escaped.reserve(field.size() + 2);
-    escaped.push_back('"');
-    for (const auto character : field)
-    {
-        if (character == '"')
-            escaped.push_back('"');
-        escaped.push_back(character);
-    }
-    escaped.push_back('"');
-    return escaped;
-}
-
-template <typename Range>
-void WriteCsvLine(std::ostream &output, const Range &fields)
-{
-    bool first{true};
-    for (const auto &field : fields)
-    {
-        if (!first)
-            output.put(',');
-        first = false;
-        output << EscapeCsv(field);
-    }
-    output.put('\n');
 }
 
 std::filesystem::path CreateUniqueDirectory(
@@ -409,8 +379,8 @@ void NPCSimResult::Save(
                     std::format("无法打开性能结果文件 '{}'", csv_file.string())};
             }
             out << "\xEF\xBB\xBF";
-            WriteCsvLine(out, csv_header);
-            WriteCsvLine(out, csv_row);
+            common::WriteCSVRow(out, csv_header);
+            common::WriteCSVRow(out, csv_row);
             out.close();
             if (!out)
             {

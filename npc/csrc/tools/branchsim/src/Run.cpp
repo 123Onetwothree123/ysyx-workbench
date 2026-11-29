@@ -1,7 +1,6 @@
-module;
-#include "common/ThreadPool.hpp"
 module Run;
 import std;
+import ThreadPool;
 import BPAlgorithmsType;
 import BPAlgorithmBase;
 import BranchRecord;

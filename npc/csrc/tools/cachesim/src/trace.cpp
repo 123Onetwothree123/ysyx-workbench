@@ -1,7 +1,6 @@
-module;
-#include "common/TraceLineReader.hpp"
 module trace;
 import std;
+import TraceLineReader;
 import types;
 
 struct TraceReader::Impl
@@ -68,12 +67,6 @@ auto TraceReader::next() -> std::optional<Addr>
     if (!impl_)
         return std::nullopt;
 
-    std::string line{};
-    while (impl_->reader.Next(line)) {
-        if (auto result{try_parse(line)}) {
-            ++count_;
-            return result;
-        }
-    }
-    return std::nullopt;
+    return common::ReadNextRecord(impl_->reader, count_,
+                                  [this](const std::string& line) { return try_parse(line); });
 }

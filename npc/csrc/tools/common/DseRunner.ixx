@@ -1,13 +1,9 @@
-#pragma once
-#include "CsvResult.hpp"
-#include "ThreadPool.hpp"
-#include <algorithm>
-#include <cstddef>
-#include <initializer_list>
-#include <span>
-#include <utility>
-#include <vector>
-namespace common
+export module DseRunner;
+import std;
+import CSVResult;
+import ThreadPool;
+
+export namespace common
 {
 // cache 合法相联度：不超过块数且整除块数
 inline auto ValidWays(std::size_t ways, std::size_t num_blocks) -> bool

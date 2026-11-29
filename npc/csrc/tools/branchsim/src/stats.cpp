@@ -1,7 +1,6 @@
-module;
-#include "common/CsvResult.hpp"
 module stats;
 import std;
+import CSVResult;
 static auto pct(std::size_t correct, std::size_t total) -> double
 {
     return total ? 100.0 * correct / total : 0.0;
