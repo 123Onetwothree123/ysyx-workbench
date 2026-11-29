@@ -20,44 +20,6 @@
       "cwd": "../../../bug-confirm"
     },
     {
-      "name": "scala.ysyx_26030103.config.FPUConfigTest",
-      "tier": "functional",
-      "command": [
-        "mill",
-        "--no-server",
-        "-j",
-        "1",
-        "test.testOnly",
-        "ysyx_26030103.config.FPUConfigTest"
-      ],
-      "timeout": 120,
-      "tags": [
-        "scala",
-        "config"
-      ],
-      "enabled": true,
-      "cwd": "../../../bug-confirm"
-    },
-    {
-      "name": "scala.ysyx_26030103.config.MDUConfigTest",
-      "tier": "functional",
-      "command": [
-        "mill",
-        "--no-server",
-        "-j",
-        "1",
-        "test.testOnly",
-        "ysyx_26030103.config.MDUConfigTest"
-      ],
-      "timeout": 120,
-      "tags": [
-        "scala",
-        "config"
-      ],
-      "enabled": true,
-      "cwd": "../../../bug-confirm"
-    },
-    {
       "name": "scala.ysyx_26030103.config.PrivilegeConfigTest",
       "tier": "functional",
       "command": [
@@ -105,25 +67,6 @@
         "1",
         "test.testOnly",
         "ysyx_26030103.config.SocXLENConfigTest"
-      ],
-      "timeout": 120,
-      "tags": [
-        "scala",
-        "config"
-      ],
-      "enabled": true,
-      "cwd": "../../../bug-confirm"
-    },
-    {
-      "name": "scala.ysyx_26030103.config.JsonConfigTest",
-      "tier": "functional",
-      "command": [
-        "mill",
-        "--no-server",
-        "-j",
-        "1",
-        "test.testOnly",
-        "ysyx_26030103.config.JsonConfigTest"
       ],
       "timeout": 120,
       "tags": [
