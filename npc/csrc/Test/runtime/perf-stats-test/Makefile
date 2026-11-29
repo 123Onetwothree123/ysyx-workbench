@@ -8,6 +8,8 @@ BIN_BASE := $(BUILD_DIR)/perf-stats-test-base
 BIN_ALL := $(BUILD_DIR)/perf-stats-test-all-features
 STD_MODULE_SRC := $(lastword $(wildcard /usr/include/c++/*/bits/std.cc))
 PERF_MODULE_SRC := $(NPC_HOME)/csrc/DicArchCounterStats.ixx
+PERF_COUNTER_LIST := $(NPC_HOME)/csrc/sim/PerfCounterList.def
+PERF_SIGNAL_LIST := $(NPC_HOME)/csrc/sim/PerfSignalList.def
 DESCRIPTORS_MODULE_SRC := $(NPC_HOME)/csrc/sim/PerfCounterDescriptors.ixx
 DESCRIPTORS_IMPL_SRC := $(NPC_HOME)/csrc/sim/PerfCounterDescriptors.cpp
 RESULT_MODULE_SRC := $(NPC_HOME)/csrc/NPCSimResult/NPCSimResult.ixx
@@ -178,10 +180,12 @@ $(BUILD_DIR):
 $(BUILD_DIR)/std.o: $(STD_MODULE_SRC) | $(BUILD_DIR)
 	cd $(BUILD_DIR) && $(CXX) $(CXXFLAGS) -x c++ -c $(abspath $<) -o std.o
 
-$(BUILD_DIR)/DicArchCounterStats.o: $(PERF_MODULE_SRC) $(BUILD_DIR)/std.o
+$(BUILD_DIR)/DicArchCounterStats.o: $(PERF_MODULE_SRC) \
+	$(PERF_COUNTER_LIST) $(BUILD_DIR)/std.o
 	cd $(BUILD_DIR) && $(CXX) $(CXXFLAGS) -x c++ -c $(abspath $<) -o DicArchCounterStats.o
 
 $(BUILD_DIR)/PerfCounterDescriptors.ixx.o: $(DESCRIPTORS_MODULE_SRC) \
+	$(PERF_COUNTER_LIST) $(PERF_SIGNAL_LIST) \
 	$(BUILD_DIR)/DicArchCounterStats.o $(NPC_CONFIG_MODULE_OBJ)
 	cd $(BUILD_DIR) && $(CXX) $(CXXFLAGS) -x c++ -c $(abspath $<) -o PerfCounterDescriptors.ixx.o
 

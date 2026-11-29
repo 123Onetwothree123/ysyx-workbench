@@ -94,21 +94,21 @@ int main(int argc, char **argv)
     RecordExecutionEvent(event_stats, 4);
     RecordExecutionEvent(event_stats, 5);
     RecordExecutionEvent(event_stats, 6);
-    check(event_stats.branch_operation == 3,
+    check(event_stats[CounterId::BranchOperation] == 3,
           "branch total must include conditional branch, JAL, and JALR");
-    check(event_stats.jal_operation == 1 && event_stats.jalr_operation == 1,
+    check(event_stats[CounterId::JALOperation] == 1 && event_stats[CounterId::JALROperation] == 1,
           "JAL and JALR subset counters");
     check(ConditionalBranchCount(event_stats) == 1,
           "conditional branch subset after event classification");
 
     DicArchCounterStats stats{};
-    stats.arithmetic_operation = 2;
-    stats.mdu_complete = 3;
-    stats.memory_access_operation = 5;
-    stats.control_status_register_operation = 7;
-    stats.branch_operation = 13;
-    stats.jal_operation = 2;
-    stats.jalr_operation = 3;
+    stats[CounterId::ArithmeticOperation] = 2;
+    stats[CounterId::MDUComplete] = 3;
+    stats[CounterId::MemoryAccessOperation] = 5;
+    stats[CounterId::ControlStatusRegisterOperation] = 7;
+    stats[CounterId::BranchOperation] = 13;
+    stats[CounterId::JALOperation] = 2;
+    stats[CounterId::JALROperation] = 3;
 
     check(ConditionalBranchCount(stats) == 8,
           "conditional branch count must exclude JAL and JALR exactly once");
@@ -116,9 +116,9 @@ int main(int argc, char **argv)
           "classified instruction count must include the branch/jump total");
 
     // Malformed/legacy input must not wrap size_t and print a huge count.
-    stats.branch_operation = 1;
-    stats.jal_operation = 2;
-    stats.jalr_operation = 3;
+    stats[CounterId::BranchOperation] = 1;
+    stats[CounterId::JALOperation] = 2;
+    stats[CounterId::JALROperation] = 3;
     check(ConditionalBranchCount(stats) == 0,
           "conditional branch count must saturate instead of underflowing");
 
@@ -207,12 +207,13 @@ int main(int argc, char **argv)
             check(!descriptor.Name.empty(), "descriptor name must not be empty");
             check(names.insert(descriptor.Name).second,
                   "descriptor names must be unique");
-            check(descriptor.Field != nullptr,
-                  "descriptor field pointer must not be null");
+            check(static_cast<std::size_t>(descriptor.Id) <
+                      CounterCount,
+                  "descriptor id must be inside the storage array");
             for (std::size_t other{0}; other < index; ++other)
             {
-                check(npc::CounterDescriptors[other].Field != descriptor.Field,
-                      "descriptor fields must be unique");
+                check(npc::CounterDescriptors[other].Id != descriptor.Id,
+                      "descriptor ids must be unique");
             }
             switch (descriptor.Reporting)
             {
@@ -243,7 +244,7 @@ int main(int argc, char **argv)
         DicArchCounterStats full{};
         for (std::size_t index{0}; index < npc::CounterDescriptorCount; ++index)
         {
-            full.*npc::CounterDescriptors[index].Field = index + 7;
+            full[npc::CounterDescriptors[index].Id] = index + 7;
         }
         const auto report{
             npc::FormatDicArchCounterStatistics(full, 1000, 500)};
@@ -257,11 +258,11 @@ int main(int argc, char **argv)
                   "数字集成电路计算机体系结构性能计数器\n退休指令: 500\n"),
               "text report must keep its title and retired-instruction line");
         check(text.contains(std::format(
-                  "  BTB命中/缺失: {} / {}\n", full.btb_hit, full.btb_miss)),
+                  "  BTB命中/缺失: {} / {}\n", full[CounterId::BTBHit], full[CounterId::BTBMiss])),
               "paired text lines must keep the 'a / b' format");
         check(text.contains(std::format(
-                  "  AR/AW/R/W/B: {} / {} / {} / {} / {}\n", full.axi_ar,
-                  full.axi_aw, full.axi_r, full.axi_w, full.axi_b)),
+                  "  AR/AW/R/W/B: {} / {} / {} / {} / {}\n", full[CounterId::AXIReadAddress],
+                  full[CounterId::AXIWriteAddress], full[CounterId::AXIReadData], full[CounterId::AXIWriteData], full[CounterId::AXIWriteResponse])),
               "five-field text lines must keep order and separators");
         check(text.contains("分支预测:\n") && text.contains("MMU/TLB:\n") &&
                   text.contains("指令细分:\n"),
@@ -270,7 +271,7 @@ int main(int argc, char **argv)
         {
             check(text.contains("ICache 性能:\n") &&
                       text.contains(std::format(
-                          "  命中: {} 次\n", full.icache_hit)),
+                          "  命中: {} 次\n", full[CounterId::ICacheHit])),
                   "ICache text section must be generated from descriptors");
         }
         if constexpr (npc::HasDCache)

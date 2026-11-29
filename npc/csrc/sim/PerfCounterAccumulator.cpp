@@ -17,7 +17,7 @@ void PerfCounterAccumulator::Sample(const PerfSignals &signals)
         if (descriptor.Enabled &&
             descriptor.SampleKind == CounterSampleKind::Signal)
         {
-            stats_.*descriptor.Field += descriptor.Sample(signals);
+            stats_[descriptor.Id] += descriptor.Sample(signals);
         }
     }
     // 事件分类按单计数器开关合取；开关和 event_bit 来自同一张表。
@@ -39,10 +39,11 @@ void PerfCounterAccumulator::Sample(const PerfSignals &signals)
         {
             if (irq_latency_active_)
             {
-                stats_.interrupt_latency_cycle += irq_latency_current_;
-                stats_.interrupt_latency_max =
-                    std::max(stats_.interrupt_latency_max, irq_latency_current_);
-                ++stats_.interrupt_latency_count;
+                stats_[CounterId::InterruptLatencyCycle] += irq_latency_current_;
+                stats_[CounterId::InterruptLatencyMax] =
+                    std::max(stats_[CounterId::InterruptLatencyMax],
+                             irq_latency_current_);
+                ++stats_[CounterId::InterruptLatencyCount];
             }
             irq_latency_active_ = false;
             irq_latency_current_ = 0;

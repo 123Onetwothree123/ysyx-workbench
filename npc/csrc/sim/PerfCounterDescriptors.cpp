@@ -8,24 +8,20 @@ namespace npc
 {
 namespace
 {
-using Stats = DicArchCounterStats;
-
 struct Builder
 {
-    const Stats &stats;
+    const DicArchCounterStats &stats;
     DicArchCounterStatisticsReport report;
 
-    [[nodiscard]] std::size_t Value(std::size_t Stats::*field)
+    [[nodiscard]] std::size_t Value(CounterId Id)
     {
-        const auto index{CounterDescriptorIndex(field)};
-        if (index < CounterDescriptorCount)
-            report.printed[index] = true;
-        return stats.*field;
+        report.printed[static_cast<std::size_t>(Id)] = true;
+        return stats[Id];
     }
 
-    [[nodiscard]] static std::string_view Label(std::size_t Stats::*field)
+    [[nodiscard]] static std::string_view Label(CounterId Id)
     {
-        return CounterDescriptorFor(field).PrintLabel;
+        return CounterDescriptorFor(Id).PrintLabel;
     }
 
     void Line(std::string line) { report.lines.push_back(std::move(line)); }
@@ -58,10 +54,10 @@ struct Builder
 
     void CycleShare(
         std::string_view LineLabel,
-        std::size_t Stats::*field,
+        CounterId Id,
         std::size_t TotalCycles)
     {
-        const auto value{Value(field)};
+        const auto value{Value(Id)};
         Line(std::format(
             "{}: {} 周期, 占比 {:.1f}%",
             LineLabel,
@@ -72,10 +68,10 @@ struct Builder
 
     void CycleShareOfTotal(
         std::string_view LineLabel,
-        std::size_t Stats::*field,
+        CounterId Id,
         std::size_t TotalCycles)
     {
-        const auto value{Value(field)};
+        const auto value{Value(Id)};
         Line(std::format(
             "{}: {} 周期, 占总周期 {:.1f}%",
             LineLabel,
@@ -86,13 +82,13 @@ struct Builder
 
     void PercentOf(
         std::string_view LineLabel,
-        std::size_t Stats::*field,
+        CounterId Id,
         double denominator)
     {
         Line(std::format(
             "{}: {:.1f}%",
             LineLabel,
-            100.0 * static_cast<double>(Value(field)) / denominator));
+            100.0 * static_cast<double>(Value(Id)) / denominator));
     }
 };
 }
@@ -105,236 +101,236 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
     Builder b{stats, {}};
     b.Group(PrintGroup::ReportTitle);
     b.Line(std::format("退休指令: {}", RetiredInstructions));
-    b.Counters(b.Label(&Stats::instruction_fetch), &Stats::instruction_fetch);
-    b.Counters(b.Label(&Stats::execution_complete), &Stats::execution_complete);
-    b.Counters(b.Label(&Stats::load_data), &Stats::load_data);
-    b.Counters(b.Label(&Stats::store_data), &Stats::store_data);
-    b.Counters(b.Label(&Stats::arithmetic_operation),
-               &Stats::arithmetic_operation);
+    b.Counters(b.Label(CounterId::InstructionFetch), CounterId::InstructionFetch);
+    b.Counters(b.Label(CounterId::ExecutionComplete), CounterId::ExecutionComplete);
+    b.Counters(b.Label(CounterId::LoadData), CounterId::LoadData);
+    b.Counters(b.Label(CounterId::StoreData), CounterId::StoreData);
+    b.Counters(b.Label(CounterId::ArithmeticOperation),
+               CounterId::ArithmeticOperation);
     if constexpr (npc::HasM)
     {
-        b.Counters(b.Label(&Stats::mdu_request), &Stats::mdu_request);
-        b.Counters(b.Label(&Stats::mdu_complete), &Stats::mdu_complete);
-        b.Counters(b.Label(&Stats::mdu_mul), &Stats::mdu_mul);
-        b.Counters(b.Label(&Stats::mdu_mulh), &Stats::mdu_mulh);
-        b.Counters(b.Label(&Stats::mdu_mulhsu), &Stats::mdu_mulhsu);
-        b.Counters(b.Label(&Stats::mdu_mulhu), &Stats::mdu_mulhu);
-        b.Counters(b.Label(&Stats::mdu_div), &Stats::mdu_div);
-        b.Counters(b.Label(&Stats::mdu_divu), &Stats::mdu_divu);
-        b.Counters(b.Label(&Stats::mdu_rem), &Stats::mdu_rem);
-        b.Counters(b.Label(&Stats::mdu_remu), &Stats::mdu_remu);
+        b.Counters(b.Label(CounterId::MDURequest), CounterId::MDURequest);
+        b.Counters(b.Label(CounterId::MDUComplete), CounterId::MDUComplete);
+        b.Counters(b.Label(CounterId::MDUMul), CounterId::MDUMul);
+        b.Counters(b.Label(CounterId::MDUMulH), CounterId::MDUMulH);
+        b.Counters(b.Label(CounterId::MDUMulHSU), CounterId::MDUMulHSU);
+        b.Counters(b.Label(CounterId::MDUMulHU), CounterId::MDUMulHU);
+        b.Counters(b.Label(CounterId::MDUDiv), CounterId::MDUDiv);
+        b.Counters(b.Label(CounterId::MDUDivU), CounterId::MDUDivU);
+        b.Counters(b.Label(CounterId::MDURem), CounterId::MDURem);
+        b.Counters(b.Label(CounterId::MDURemU), CounterId::MDURemU);
     }
-    b.Counters(b.Label(&Stats::memory_access_operation),
-               &Stats::memory_access_operation);
-    b.Counters(b.Label(&Stats::control_status_register_operation),
-               &Stats::control_status_register_operation);
-    b.Counters(b.Label(&Stats::branch_operation), &Stats::branch_operation);
-    b.Counters(b.Label(&Stats::jal_operation), &Stats::jal_operation);
-    b.Counters(b.Label(&Stats::jalr_operation), &Stats::jalr_operation);
+    b.Counters(b.Label(CounterId::MemoryAccessOperation),
+               CounterId::MemoryAccessOperation);
+    b.Counters(b.Label(CounterId::ControlStatusRegisterOperation),
+               CounterId::ControlStatusRegisterOperation);
+    b.Counters(b.Label(CounterId::BranchOperation), CounterId::BranchOperation);
+    b.Counters(b.Label(CounterId::JALOperation), CounterId::JALOperation);
+    b.Counters(b.Label(CounterId::JALROperation), CounterId::JALROperation);
     b.Line(std::format("  其中 条件分支: {}", ConditionalBranchCount(stats)));
     const auto ClassifiedInstructions{ClassifiedInstructionCount(stats)};
     b.Line(std::format("已分类EXU操作合计: {}", ClassifiedInstructions));
     b.Line("  注: 该口径不含halt/fence/异常等未分类操作，不应与推测IFU取指强求相等");
     if constexpr (npc::HasM)
     {
-        if (stats.mdu_complete > 0)
+        if (stats[CounterId::MDUComplete] > 0)
         {
             b.Line(std::format(
                 "{}: {} 周期, 每次完成摊销 {:.2f} 周期",
-                b.Label(&Stats::mdu_active_cycle),
-                b.Value(&Stats::mdu_active_cycle),
-                static_cast<double>(stats.mdu_active_cycle) /
-                    static_cast<double>(stats.mdu_complete)));
+                b.Label(CounterId::MDUActiveCycle),
+                b.Value(CounterId::MDUActiveCycle),
+                static_cast<double>(stats[CounterId::MDUActiveCycle]) /
+                    static_cast<double>(stats[CounterId::MDUComplete])));
             b.Line(std::format(
                 "{}: {} 周期, 每次完成摊销 {:.2f} 周期",
-                b.Label(&Stats::mdu_wait_cycle),
-                b.Value(&Stats::mdu_wait_cycle),
-                static_cast<double>(stats.mdu_wait_cycle) /
-                    static_cast<double>(stats.mdu_complete)));
+                b.Label(CounterId::MDUWaitCycle),
+                b.Value(CounterId::MDUWaitCycle),
+                static_cast<double>(stats[CounterId::MDUWaitCycle]) /
+                    static_cast<double>(stats[CounterId::MDUComplete])));
             b.Line("  注: 以上是队列占用/吞吐指标，流水化MDU下不等于单条指令延迟");
         }
     }
     const auto LoadStoreSum{
-        b.Value(&Stats::load_data) + b.Value(&Stats::store_data)};
+        b.Value(CounterId::LoadData) + b.Value(CounterId::StoreData)};
     b.Line(std::format("LSU完成操作合计: {}", LoadStoreSum));
     b.Blank();
     b.Group(PrintGroup::Ratio);
     if (ClassifiedInstructions > 0)
     {
         const auto total{static_cast<double>(ClassifiedInstructions)};
-        b.PercentOf(CounterShareLabel(&Stats::arithmetic_operation),
-                    &Stats::arithmetic_operation, total);
+        b.PercentOf(CounterShareLabel(CounterId::ArithmeticOperation),
+                    CounterId::ArithmeticOperation, total);
         if constexpr (npc::HasM)
         {
-            b.PercentOf(CounterShareLabel(&Stats::mdu_complete), &Stats::mdu_complete,
+            b.PercentOf(CounterShareLabel(CounterId::MDUComplete), CounterId::MDUComplete,
                         total);
         }
-        b.PercentOf(CounterShareLabel(&Stats::memory_access_operation),
-                    &Stats::memory_access_operation, total);
-        if (stats.memory_access_operation > 0)
+        b.PercentOf(CounterShareLabel(CounterId::MemoryAccessOperation),
+                    CounterId::MemoryAccessOperation, total);
+        if (stats[CounterId::MemoryAccessOperation] > 0)
         {
-            const auto active{b.Value(&Stats::memory_access_operation_active_cycle)};
+            const auto active{b.Value(CounterId::MemoryAccessOperationActiveCycle)};
             b.Line(std::format(
                 "访存类指令在EXU输入端驻留摊销: {:.2f} 周期/操作",
                 static_cast<double>(active) /
-                    static_cast<double>(stats.memory_access_operation)));
+                    static_cast<double>(stats[CounterId::MemoryAccessOperation])));
         }
-        b.PercentOf(CounterShareLabel(&Stats::control_status_register_operation),
-                    &Stats::control_status_register_operation, total);
-        b.PercentOf(CounterShareLabel(&Stats::branch_operation),
-                    &Stats::branch_operation, total);
+        b.PercentOf(CounterShareLabel(CounterId::ControlStatusRegisterOperation),
+                    CounterId::ControlStatusRegisterOperation, total);
+        b.PercentOf(CounterShareLabel(CounterId::BranchOperation),
+                    CounterId::BranchOperation, total);
     }
     b.Blank();
     b.Group(PrintGroup::IFU);
     if (TotalCycles > 0)
     {
-        b.CycleShare(b.Label(&Stats::instruction_fetch_stall_pipeline),
-                     &Stats::instruction_fetch_stall_pipeline, TotalCycles);
-        b.CycleShare(b.Label(&Stats::instruction_fetch_stall_axi),
-                     &Stats::instruction_fetch_stall_axi, TotalCycles);
-        b.CycleShare(b.Label(&Stats::instruction_fetch_stall_ar),
-                     &Stats::instruction_fetch_stall_ar, TotalCycles);
-        b.CycleShare(b.Label(&Stats::instruction_fetch_stall_r),
-                     &Stats::instruction_fetch_stall_r, TotalCycles);
+        b.CycleShare(b.Label(CounterId::InstructionFetchStallPipeline),
+                     CounterId::InstructionFetchStallPipeline, TotalCycles);
+        b.CycleShare(b.Label(CounterId::InstructionFetchStallAXI),
+                     CounterId::InstructionFetchStallAXI, TotalCycles);
+        b.CycleShare(b.Label(CounterId::InstructionFetchStallAR),
+                     CounterId::InstructionFetchStallAR, TotalCycles);
+        b.CycleShare(b.Label(CounterId::InstructionFetchStallR),
+                     CounterId::InstructionFetchStallR, TotalCycles);
         b.Line(std::format(
-            "{}: {} 次", b.Label(&Stats::instruction_fetch_stall_redirect),
-            b.Value(&Stats::instruction_fetch_stall_redirect)));
-        b.CycleShare(b.Label(&Stats::instruction_fetch_stall_idle),
-                     &Stats::instruction_fetch_stall_idle, TotalCycles);
+            "{}: {} 次", b.Label(CounterId::InstructionFetchStallRedirect),
+            b.Value(CounterId::InstructionFetchStallRedirect)));
+        b.CycleShare(b.Label(CounterId::InstructionFetchStallIdle),
+                     CounterId::InstructionFetchStallIdle, TotalCycles);
     }
     b.Blank();
     b.Group(PrintGroup::EXU);
     if (TotalCycles > 0)
     {
-        b.CycleShare(b.Label(&Stats::exu_stall_lsu), &Stats::exu_stall_lsu,
+        b.CycleShare(b.Label(CounterId::EXUStallLSU), CounterId::EXUStallLSU,
                      TotalCycles);
-        b.CycleShare(b.Label(&Stats::exu_idle_noinput),
-                     &Stats::exu_idle_noinput, TotalCycles);
-        b.CycleShare(b.Label(&Stats::mem_waitslot), &Stats::mem_waitslot,
+        b.CycleShare(b.Label(CounterId::EXUIdleNoInput),
+                     CounterId::EXUIdleNoInput, TotalCycles);
+        b.CycleShare(b.Label(CounterId::MemWaitSlot), CounterId::MemWaitSlot,
                      TotalCycles);
     }
     b.Blank();
     b.Group(PrintGroup::IDU);
     if (TotalCycles > 0)
     {
-        b.CycleShare(b.Label(&Stats::idu_stall_raw), &Stats::idu_stall_raw,
+        b.CycleShare(b.Label(CounterId::IDUStallRaw), CounterId::IDUStallRaw,
                      TotalCycles);
-        b.CycleShare(b.Label(&Stats::idu_stall_raw_loaduse),
-                     &Stats::idu_stall_raw_loaduse, TotalCycles);
-        b.CycleShare(b.Label(&Stats::idu_stall_raw_alu),
-                     &Stats::idu_stall_raw_alu, TotalCycles);
+        b.CycleShare(b.Label(CounterId::IDUStallRawLoadUse),
+                     CounterId::IDUStallRawLoadUse, TotalCycles);
+        b.CycleShare(b.Label(CounterId::IDUStallRawALU),
+                     CounterId::IDUStallRawALU, TotalCycles);
     }
     b.Blank();
     b.Group(PrintGroup::Trap);
     b.Line(std::format(
-        "{}: {} 次", b.Label(&Stats::trap_count), b.Value(&Stats::trap_count)));
+        "{}: {} 次", b.Label(CounterId::TrapCount), b.Value(CounterId::TrapCount)));
     b.Blank();
     b.Group(PrintGroup::BranchPrediction);
-    b.Counters("  BTB命中/缺失", &Stats::btb_hit, &Stats::btb_miss);
-    b.Counters(b.Label(&Stats::jal_btb_hit), &Stats::jal_btb_hit);
-    b.Counters(b.Label(&Stats::ras_hit), &Stats::ras_hit);
-    b.Counters(b.Label(&Stats::branch_mispredict), &Stats::branch_mispredict);
+    b.Counters("  BTB命中/缺失", CounterId::BTBHit, CounterId::BTBMiss);
+    b.Counters(b.Label(CounterId::JALBTBHit), CounterId::JALBTBHit);
+    b.Counters(b.Label(CounterId::RASHit), CounterId::RASHit);
+    b.Counters(b.Label(CounterId::BranchMispredict), CounterId::BranchMispredict);
     b.Counters(
-        "  条件分支 taken/not-taken", &Stats::branch_taken,
-        &Stats::branch_not_taken);
-    b.Counters(b.Label(&Stats::ras_miss), &Stats::ras_miss);
+        "  条件分支 taken/not-taken", CounterId::BranchTaken,
+        CounterId::BranchNotTaken);
+    b.Counters(b.Label(CounterId::RASMiss), CounterId::RASMiss);
     b.Counters(
-        "  重定向 branch/fence.i/trap/mret", &Stats::redirect_branch,
-        &Stats::redirect_fence_i, &Stats::redirect_trap,
-        &Stats::redirect_mret);
+        "  重定向 branch/fence.i/trap/mret", CounterId::RedirectBranch,
+        CounterId::RedirectFenceI, CounterId::RedirectTrap,
+        CounterId::RedirectMRET);
     b.Blank();
     b.Group(PrintGroup::MMUTLB);
-    b.Counters("  ITLB命中/缺失", &Stats::itlb_hit, &Stats::itlb_miss);
-    b.Counters("  DTLB命中/缺失", &Stats::dtlb_hit, &Stats::dtlb_miss);
-    b.Counters("  TLB回填/冲刷", &Stats::tlb_refill, &Stats::tlb_flush);
+    b.Counters("  ITLB命中/缺失", CounterId::ITLBHit, CounterId::ITLBMiss);
+    b.Counters("  DTLB命中/缺失", CounterId::DTLBHit, CounterId::DTLBMiss);
+    b.Counters("  TLB回填/冲刷", CounterId::TLBRefill, CounterId::TLBFlush);
     b.Counters(
-        "  PTW walk/活跃周期/page fault", &Stats::ptw_walk,
-        &Stats::ptw_walk_cycle, &Stats::page_fault);
+        "  PTW walk/活跃周期/page fault", CounterId::PTWWalk,
+        CounterId::PTWWalkCycle, CounterId::PageFault);
     b.Counters(
-        "  超级页/ASID命中", &Stats::tlb_superpage_hit,
-        &Stats::tlb_asid_hit);
+        "  超级页/ASID命中", CounterId::TLBSuperPageHit,
+        CounterId::TLBASIDHit);
     b.Blank();
     b.Group(PrintGroup::FPU);
-    b.Counters("  请求/完成", &Stats::fpu_req, &Stats::fpu_done);
+    b.Counters("  请求/完成", CounterId::FPURequest, CounterId::FPUDone);
     b.Counters(
-        "  忙碌/等待周期", &Stats::fpu_active_cycle, &Stats::fpu_stall_cycle);
+        "  忙碌/等待周期", CounterId::FPUActiveCycle, CounterId::FPUStallCycle);
     b.Counters(
-        "  DIV/SQRT、FMA、fflags异常", &Stats::fpu_divsqrt, &Stats::fpu_fma,
-        &Stats::fpu_exception);
+        "  DIV/SQRT、FMA、fflags异常", CounterId::FPUDivSqrt, CounterId::FPUFMA,
+        CounterId::FPUException);
     b.Blank();
     b.Group(PrintGroup::AXI);
     b.Counters(
-        "  AR/AW/R/W/B", &Stats::axi_ar, &Stats::axi_aw, &Stats::axi_r,
-        &Stats::axi_w, &Stats::axi_b);
+        "  AR/AW/R/W/B", CounterId::AXIReadAddress, CounterId::AXIWriteAddress, CounterId::AXIReadData,
+        CounterId::AXIWriteData, CounterId::AXIWriteResponse);
     b.Counters(
-        "  stall/error", &Stats::axi_stall_cycle, &Stats::axi_error);
+        "  stall/error", CounterId::AXIStallCycle, CounterId::AXIError);
     b.Blank();
     b.Group(PrintGroup::InstructionMix);
     b.Counters(
-        "  load/store/AMO", &Stats::load_op, &Stats::store_op,
-        &Stats::amo_op);
+        "  load/store/AMO", CounterId::LoadOperation, CounterId::StoreOperation,
+        CounterId::AMOInstruction);
     b.Counters(
-        "  fence/RVC/system", &Stats::fence_op, &Stats::rvc_inst,
-        &Stats::system_op);
-    b.Counters(b.Label(&Stats::illegal_inst), &Stats::illegal_inst);
-    b.Counters(b.Label(&Stats::flush_cycle), &Stats::flush_cycle);
-    b.Counters(b.Label(&Stats::wfi_inst), &Stats::wfi_inst);
+        "  fence/RVC/system", CounterId::FenceOperation, CounterId::RVCInstruction,
+        CounterId::SystemOperation);
+    b.Counters(b.Label(CounterId::IllegalInstruction), CounterId::IllegalInstruction);
+    b.Counters(b.Label(CounterId::FlushCycle), CounterId::FlushCycle);
+    b.Counters(b.Label(CounterId::WFIInstruction), CounterId::WFIInstruction);
     b.Blank();
     b.Group(PrintGroup::CacheDetail);
     b.Counters(
-        "  ICache/DCache实际回填", &Stats::icache_refill,
-        &Stats::dcache_refill);
-    b.Counters(b.Label(&Stats::uncached_access), &Stats::uncached_access);
+        "  ICache/DCache实际回填", CounterId::ICacheRefill,
+        CounterId::DCacheRefill);
+    b.Counters(b.Label(CounterId::UncachedAccess), CounterId::UncachedAccess);
     b.Counters(
-        "  ICache/DCache行填充", &Stats::icache_line_fill,
-        &Stats::dcache_line_fill);
-    b.Counters(b.Label(&Stats::dcache_writeback), &Stats::dcache_writeback);
+        "  ICache/DCache行填充", CounterId::ICacheLineFill,
+        CounterId::DCacheLineFill);
+    b.Counters(b.Label(CounterId::DCacheWriteback), CounterId::DCacheWriteback);
     b.Blank();
     b.Group(PrintGroup::Interrupt);
-    b.Counters("  timer/external", &Stats::timer_irq, &Stats::external_irq);
-    b.Counters(b.Label(&Stats::interrupt_taken), &Stats::interrupt_taken);
-    b.Counters("  PLIC claim/complete", &Stats::plic_claim, &Stats::plic_complete);
+    b.Counters("  timer/external", CounterId::TimerIRQ, CounterId::ExternalIRQ);
+    b.Counters(b.Label(CounterId::InterruptTaken), CounterId::InterruptTaken);
+    b.Counters("  PLIC claim/complete", CounterId::PLICClaim, CounterId::PLICComplete);
     b.Counters(
-        b.Label(&Stats::interrupt_pending_cycle),
-        &Stats::interrupt_pending_cycle);
-    if (stats.interrupt_latency_count > 0)
+        b.Label(CounterId::InterruptPendingCycle),
+        CounterId::InterruptPendingCycle);
+    if (stats[CounterId::InterruptLatencyCount] > 0)
     {
         b.Line(std::format(
             "  平均/最大 pending→trap 延迟: {:.2f} / {} 周期 ({} 次)",
-            static_cast<double>(b.Value(&Stats::interrupt_latency_cycle)) /
-                static_cast<double>(stats.interrupt_latency_count),
-            b.Value(&Stats::interrupt_latency_max),
-            b.Value(&Stats::interrupt_latency_count)));
+            static_cast<double>(b.Value(CounterId::InterruptLatencyCycle)) /
+                static_cast<double>(stats[CounterId::InterruptLatencyCount]),
+            b.Value(CounterId::InterruptLatencyMax),
+            b.Value(CounterId::InterruptLatencyCount)));
     }
     b.Blank();
     b.Group(PrintGroup::WriteBuffer);
-    b.Counters("  无空位/排空", &Stats::wbuf_full, &Stats::wbuf_drain);
+    b.Counters("  无空位/排空", CounterId::WriteBufferFull, CounterId::WriteBufferDrain);
     if (TotalCycles > 0)
     {
         b.Line(std::format(
             "  平均占用: {:.2f} 项",
-            static_cast<double>(b.Value(&Stats::wbuf_occupancy_cycle)) /
+            static_cast<double>(b.Value(CounterId::WriteBufferOccupancyCycle)) /
                 static_cast<double>(TotalCycles)));
     }
     b.Blank();
     b.Group(PrintGroup::CSRMDU);
-    b.Counters("CSR 读写", &Stats::csr_read, &Stats::csr_write);
-    b.Counters(b.Label(&Stats::csr_illegal), &Stats::csr_illegal);
+    b.Counters("CSR 读写", CounterId::CSRRead, CounterId::CSRWrite);
+    b.Counters(b.Label(CounterId::CSRIllegal), CounterId::CSRIllegal);
     b.Line(std::format(
-        "MDU 活跃周期: mul={} div={}", b.Value(&Stats::mul_active_cycle),
-        b.Value(&Stats::div_active_cycle)));
+        "MDU 活跃周期: mul={} div={}", b.Value(CounterId::MulActiveCycle),
+        b.Value(CounterId::DivActiveCycle)));
     b.Counters(
-        "MDU 除法实际迭代位数/提前结束", &Stats::div_iterations,
-        &Stats::div_early_out);
+        "MDU 除法实际迭代位数/提前结束", CounterId::DivIterations,
+        CounterId::DivEarlyOut);
     b.Group(PrintGroup::QueueBubble);
     if (TotalCycles > 0)
     {
         const auto total{static_cast<double>(TotalCycles)};
-        b.PercentOf(b.Label(&Stats::issue_occupancy_cycle),
-                    &Stats::issue_occupancy_cycle, total);
-        b.PercentOf(b.Label(&Stats::retire_occupancy_cycle),
-                    &Stats::retire_occupancy_cycle, total);
-        b.PercentOf(b.Label(&Stats::bubble_cycle), &Stats::bubble_cycle,
+        b.PercentOf(b.Label(CounterId::IssueOccupancyCycle),
+                    CounterId::IssueOccupancyCycle, total);
+        b.PercentOf(b.Label(CounterId::RetireOccupancyCycle),
+                    CounterId::RetireOccupancyCycle, total);
+        b.PercentOf(b.Label(CounterId::BubbleCycle), CounterId::BubbleCycle,
                     total);
     }
     b.Blank();
@@ -343,54 +339,54 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
     {
         b.Line(std::format(
             "平均FSM占用: {:.2f} 周期/完成操作",
-            static_cast<double>(b.Value(&Stats::load_store_unit_active_cycle)) /
+            static_cast<double>(b.Value(CounterId::LoadStoreUnitActiveCycle)) /
                 static_cast<double>(LoadStoreSum)));
     }
-    if (stats.load_data > 0)
+    if (stats[CounterId::LoadData] > 0)
     {
         b.Line(std::format(
             "  读FSM占用: {:.2f} 周期/完成 ({} 次)",
-            static_cast<double>(b.Value(&Stats::load_store_unit_load_active_cycle)) /
-                static_cast<double>(stats.load_data),
-            stats.load_data));
+            static_cast<double>(b.Value(CounterId::LoadStoreUnitLoadActiveCycle)) /
+                static_cast<double>(stats[CounterId::LoadData]),
+            stats[CounterId::LoadData]));
     }
-    if (stats.store_data > 0)
+    if (stats[CounterId::StoreData] > 0)
     {
         b.Line(std::format(
             "  写FSM占用: {:.2f} 周期/完成 ({} 次)",
-            static_cast<double>(b.Value(&Stats::load_store_unit_store_active_cycle)) /
-                static_cast<double>(stats.store_data),
-            stats.store_data));
+            static_cast<double>(b.Value(CounterId::LoadStoreUnitStoreActiveCycle)) /
+                static_cast<double>(stats[CounterId::StoreData]),
+            stats[CounterId::StoreData]));
     }
     b.Blank();
     b.Group(PrintGroup::LSUState);
     if (TotalCycles > 0)
     {
         const auto total{static_cast<double>(TotalCycles)};
-        b.CycleShareOfTotal(b.Label(&Stats::lsu_stall_read_ar),
-                          &Stats::lsu_stall_read_ar, TotalCycles);
-        b.CycleShareOfTotal(b.Label(&Stats::lsu_stall_read_r),
-                          &Stats::lsu_stall_read_r, TotalCycles);
-        b.CycleShareOfTotal(b.Label(&Stats::lsu_stall_write_req),
-                          &Stats::lsu_stall_write_req, TotalCycles);
-        b.CycleShareOfTotal(b.Label(&Stats::lsu_stall_write_b),
-                          &Stats::lsu_stall_write_b, TotalCycles);
+        b.CycleShareOfTotal(b.Label(CounterId::LSUStallReadAR),
+                          CounterId::LSUStallReadAR, TotalCycles);
+        b.CycleShareOfTotal(b.Label(CounterId::LSUStallReadR),
+                          CounterId::LSUStallReadR, TotalCycles);
+        b.CycleShareOfTotal(b.Label(CounterId::LSUStallWriteRequest),
+                          CounterId::LSUStallWriteRequest, TotalCycles);
+        b.CycleShareOfTotal(b.Label(CounterId::LSUStallWriteB),
+                          CounterId::LSUStallWriteB, TotalCycles);
         (void)total;
     }
     b.Blank();
     if constexpr (npc::HasICache)
     {
         b.Group(PrintGroup::ICache);
-        b.Line(std::format("  命中: {} 次", b.Value(&Stats::icache_hit)));
-        b.Line(std::format("  缺失: {} 次", b.Value(&Stats::icache_miss)));
+        b.Line(std::format("  命中: {} 次", b.Value(CounterId::ICacheHit)));
+        b.Line(std::format("  缺失: {} 次", b.Value(CounterId::ICacheMiss)));
         const auto ICacheStats{EstimateCachePerformance(
-            stats.icache_hit, stats.icache_miss,
-            stats.instruction_fetch_stall_ar +
-                stats.instruction_fetch_stall_r)};
+            stats[CounterId::ICacheHit], stats[CounterId::ICacheMiss],
+            stats[CounterId::InstructionFetchStallAR] +
+                stats[CounterId::InstructionFetchStallR])};
         if (ICacheStats.access_count > 0)
         {
             b.Line(std::format("  命中率: {:.1f}%", 100.0 * ICacheStats.hit_rate));
-            if (stats.icache_miss > 0)
+            if (stats[CounterId::ICacheMiss] > 0)
             {
                 b.Line(std::format(
                     "  refill平均服务周期: {:.1f}",
@@ -403,23 +399,23 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
     if constexpr (npc::HasDCache)
     {
         b.Group(PrintGroup::DCache);
-        b.Line(std::format("  load命中: {} 次", b.Value(&Stats::dcache_hit)));
+        b.Line(std::format("  load命中: {} 次", b.Value(CounterId::DCacheHit)));
         b.Line(std::format(
-            "  可缓存load缺失: {} 次", b.Value(&Stats::dcache_miss)));
+            "  可缓存load缺失: {} 次", b.Value(CounterId::DCacheMiss)));
         const auto DCacheStats{EstimateCachePerformance(
-            stats.dcache_hit, stats.dcache_miss,
-            stats.dcache_refill_req_cycle + stats.dcache_refill_resp_cycle)};
+            stats[CounterId::DCacheHit], stats[CounterId::DCacheMiss],
+            stats[CounterId::DCacheRefillRequestCycle] + stats[CounterId::DCacheRefillResponseCycle])};
         if (DCacheStats.access_count > 0)
         {
             b.Line(std::format(
                 "  load命中率: {:.1f}%", 100.0 * DCacheStats.hit_rate));
             b.Line(std::format(
                 "  refill AR状态: {} 周期",
-                b.Value(&Stats::dcache_refill_req_cycle)));
+                b.Value(CounterId::DCacheRefillRequestCycle)));
             b.Line(std::format(
                 "  refill R状态: {} 周期",
-                b.Value(&Stats::dcache_refill_resp_cycle)));
-            if (stats.dcache_miss > 0)
+                b.Value(CounterId::DCacheRefillResponseCycle)));
+            if (stats[CounterId::DCacheMiss] > 0)
             {
                 b.Line(std::format(
                     "  每个可缓存miss的refill服务周期: {:.1f}",

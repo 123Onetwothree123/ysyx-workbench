@@ -26,6 +26,8 @@
 //新加的
 !*hpp
 !*ixx
+# 性能计数器/信号单一事实表使用 X-macro 列表
+!*.def
 !.gitattributes
 !/rtl/*.sv
 !*.nxdc

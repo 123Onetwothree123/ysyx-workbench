@@ -454,20 +454,26 @@ void DUT::step()
     }
     if (tracer)
         tracer->Dump(cycle * 2);
-    // pre-edge 事件沿前采样；关闭的计数器 RTL 绑 0。
+    // pre-edge 事件沿前采样；关闭的计数器 RTL 绑 0。端口映射由
+    // csrc/sim/PerfSignalList.def 同时生成 PerfSignals 成员。
     npc::PerfSignals perf_signals{};
-    perf_signals.ifu_fetch = static_cast<bool>(dut->perf_ifu_fetch);
-    perf_signals.exu_done = static_cast<bool>(dut->perf_exu_done);
-    perf_signals.lsu_load = static_cast<bool>(dut->perf_lsu_load);
-    perf_signals.lsu_store = static_cast<bool>(dut->perf_lsu_store);
-    perf_signals.mdu_req = static_cast<bool>(dut->perf_mdu_req);
-    perf_signals.mdu_done = static_cast<bool>(dut->perf_mdu_done);
-    perf_signals.mdu_op = static_cast<unsigned>(dut->perf_mdu_op);
-    perf_signals.exu_event_kind =
-        npc::HasDicArchCounter ? static_cast<unsigned>(dut->perf_exu_event_kind)
-                               : 0U;
-    perf_signals.ifu_stall_redirect =
-        static_cast<bool>(dut->perf_ifu_stall_redirect);
+#define NPC_PERF_PRE(Type, Name, Port) \
+    perf_signals.Name = static_cast<Type>(dut->Port);
+#define NPC_PERF_POST(Type, Name, Port)
+#define NPC_PERF_SPECIAL_PRE(Type, Name, Expression) \
+    perf_signals.Name = static_cast<Type>(Expression);
+#define NPC_PERF_SPECIAL_POST(Type, Name, Expression)
+#define NPC_PERF_SIGNAL(Phase, Type, Name, Port) \
+    NPC_PERF_##Phase(Type, Name, Port)
+#define NPC_PERF_SIGNAL_SPECIAL(Phase, Type, Name, Expression) \
+    NPC_PERF_SPECIAL_##Phase(Type, Name, Expression)
+#include "sim/PerfSignalList.def"
+#undef NPC_PERF_SIGNAL_SPECIAL
+#undef NPC_PERF_SIGNAL
+#undef NPC_PERF_SPECIAL_POST
+#undef NPC_PERF_SPECIAL_PRE
+#undef NPC_PERF_POST
+#undef NPC_PERF_PRE
     dut->clock = 1;
     dut->eval();
     if (tracer)
@@ -544,137 +550,23 @@ if constexpr (npc::HasDicArchCounter)
     {
         ++instructions;
     }
-    perf_signals.mdu_active = static_cast<bool>(dut->perf_mdu_active);
-    perf_signals.mdu_wait = static_cast<bool>(dut->perf_mdu_wait);
-    perf_signals.ifu_stall_pipeline =
-        static_cast<bool>(dut->perf_ifu_stall_pipeline);
-    perf_signals.ifu_stall_axi = static_cast<bool>(dut->perf_ifu_stall_axi);
-    perf_signals.ifu_stall_ar = static_cast<bool>(dut->perf_ifu_stall_ar);
-    perf_signals.ifu_stall_r = static_cast<bool>(dut->perf_ifu_stall_r);
-    perf_signals.ifu_stall_idle = static_cast<bool>(dut->perf_ifu_stall_idle);
-    perf_signals.execution_active =
-        static_cast<bool>(dut->perf_execution_active);
-    perf_signals.exu_stall_lsu = static_cast<bool>(dut->perf_exu_stall_lsu);
-    perf_signals.mem_waitslot = static_cast<bool>(dut->perf_mem_waitslot);
-    perf_signals.alu_op = static_cast<bool>(dut->perf_alu_op);
-    perf_signals.mem_op = static_cast<bool>(dut->perf_mem_op);
-    perf_signals.csr_op = static_cast<bool>(dut->perf_csr_op);
-    perf_signals.branch_op = static_cast<bool>(dut->perf_branch_op);
-    perf_signals.lsu_active = static_cast<bool>(dut->perf_lsu_active);
-    perf_signals.lsu_load_active =
-        static_cast<bool>(dut->perf_lsu_load_active);
-    perf_signals.lsu_store_active =
-        static_cast<bool>(dut->perf_lsu_store_active);
-    perf_signals.lsu_stall_read_ar =
-        static_cast<bool>(dut->perf_lsu_stall_read_ar);
-    perf_signals.lsu_stall_read_r =
-        static_cast<bool>(dut->perf_lsu_stall_read_r);
-    perf_signals.lsu_stall_write_req =
-        static_cast<bool>(dut->perf_lsu_stall_write_req);
-    perf_signals.lsu_stall_write_b =
-        static_cast<bool>(dut->perf_lsu_stall_write_b);
-    perf_signals.icache_hit = static_cast<bool>(dut->perf_icache_hit);
-    perf_signals.icache_miss = static_cast<bool>(dut->perf_icache_miss);
-    perf_signals.dcache_hit = static_cast<bool>(dut->perf_dcache_hit);
-    perf_signals.dcache_miss = static_cast<bool>(dut->perf_dcache_miss);
-    perf_signals.dcache_refill_req =
-        static_cast<bool>(dut->perf_dcache_refill_req);
-    perf_signals.dcache_refill_resp =
-        static_cast<bool>(dut->perf_dcache_refill_resp);
-    perf_signals.idu_stall_raw = static_cast<bool>(dut->perf_idu_stall_raw);
-    perf_signals.idu_stall_raw_loaduse =
-        static_cast<bool>(dut->perf_idu_stall_raw_loaduse);
-    perf_signals.idu_stall_raw_alu =
-        static_cast<bool>(dut->perf_idu_stall_raw_alu);
-    perf_signals.exu_idle_noinput =
-        static_cast<bool>(dut->perf_exu_idle_noinput);
-    perf_signals.trap_valid = static_cast<bool>(dut->debug_trap_valid);
-    perf_signals.btb_hit = static_cast<bool>(dut->perf_btb_hit);
-    perf_signals.btb_miss = static_cast<bool>(dut->perf_btb_miss);
-    perf_signals.jal_btb_hit = static_cast<bool>(dut->perf_jal_btb_hit);
-    perf_signals.ras_hit = static_cast<bool>(dut->perf_ras_hit);
-    perf_signals.branch_mispredict =
-        static_cast<bool>(dut->perf_branch_mispredict);
-    perf_signals.itlb_hit = static_cast<bool>(dut->perf_itlb_hit);
-    perf_signals.itlb_miss = static_cast<bool>(dut->perf_itlb_miss);
-    perf_signals.dtlb_hit = static_cast<bool>(dut->perf_dtlb_hit);
-    perf_signals.dtlb_miss = static_cast<bool>(dut->perf_dtlb_miss);
-    perf_signals.tlb_refill = static_cast<bool>(dut->perf_tlb_refill);
-    perf_signals.fpu_req = static_cast<bool>(dut->perf_fpu_req);
-    perf_signals.fpu_done = static_cast<bool>(dut->perf_fpu_done);
-    perf_signals.axi_ar = static_cast<bool>(dut->perf_axi_ar);
-    perf_signals.axi_aw = static_cast<bool>(dut->perf_axi_aw);
-    perf_signals.axi_r = static_cast<bool>(dut->perf_axi_r);
-    perf_signals.axi_w = static_cast<bool>(dut->perf_axi_w);
-    perf_signals.axi_b = static_cast<bool>(dut->perf_axi_b);
-    perf_signals.load_op = static_cast<bool>(dut->perf_load_op);
-    perf_signals.store_op = static_cast<bool>(dut->perf_store_op);
-    perf_signals.amo_op = static_cast<bool>(dut->perf_amo_op);
-    perf_signals.branch_taken = static_cast<bool>(dut->perf_branch_taken);
-    perf_signals.branch_not_taken =
-        static_cast<bool>(dut->perf_branch_not_taken);
-    perf_signals.tlb_flush = static_cast<bool>(dut->perf_tlb_flush);
-    perf_signals.fpu_active = static_cast<bool>(dut->perf_fpu_active);
-    perf_signals.fence_op = static_cast<bool>(dut->perf_fence_op);
-    perf_signals.rvc_inst = static_cast<bool>(dut->perf_rvc_inst);
-    perf_signals.system_op = static_cast<bool>(dut->perf_system_op);
-    perf_signals.icache_refill = static_cast<bool>(dut->perf_icache_refill);
-    perf_signals.dcache_refill = static_cast<bool>(dut->perf_dcache_refill);
-    perf_signals.timer_irq = static_cast<bool>(dut->perf_timer_irq);
-    perf_signals.external_irq = static_cast<bool>(dut->perf_external_irq);
-    perf_signals.interrupt_taken =
-        static_cast<bool>(dut->perf_interrupt_taken);
-    perf_signals.wbuf_full = static_cast<bool>(dut->perf_wbuf_full);
-    perf_signals.wbuf_drain = static_cast<bool>(dut->perf_wbuf_drain);
-    perf_signals.csr_read = static_cast<bool>(dut->perf_csr_read);
-    perf_signals.csr_write = static_cast<bool>(dut->perf_csr_write);
-    perf_signals.mul_active = static_cast<bool>(dut->perf_mul_active);
-    perf_signals.div_active = static_cast<bool>(dut->perf_div_active);
-    perf_signals.ptw_walk = static_cast<bool>(dut->perf_ptw_walk);
-    perf_signals.ptw_walk_cycle =
-        static_cast<bool>(dut->perf_ptw_walk_cycle);
-    perf_signals.page_fault = static_cast<bool>(dut->perf_page_fault);
-    perf_signals.ras_miss = static_cast<bool>(dut->perf_ras_miss);
-    perf_signals.redirect_branch =
-        static_cast<bool>(dut->perf_redirect_branch);
-    perf_signals.redirect_fence_i =
-        static_cast<bool>(dut->perf_redirect_fence_i);
-    perf_signals.redirect_trap = static_cast<bool>(dut->perf_redirect_trap);
-    perf_signals.redirect_mret = static_cast<bool>(dut->perf_redirect_mret);
-    perf_signals.fpu_stall = static_cast<bool>(dut->perf_fpu_stall);
-    perf_signals.illegal_inst = static_cast<bool>(dut->perf_illegal_inst);
-    perf_signals.axi_stall = static_cast<bool>(dut->perf_axi_stall);
-    perf_signals.axi_error = static_cast<bool>(dut->perf_axi_error);
-    perf_signals.fpu_divsqrt = static_cast<bool>(dut->perf_fpu_divsqrt);
-    perf_signals.fpu_fma = static_cast<bool>(dut->perf_fpu_fma);
-    perf_signals.fpu_exception = static_cast<bool>(dut->perf_fpu_exception);
-    perf_signals.csr_illegal = static_cast<bool>(dut->perf_csr_illegal);
-    perf_signals.plic_claim = static_cast<bool>(dut->perf_plic_claim);
-    perf_signals.plic_complete = static_cast<bool>(dut->perf_plic_complete);
-    perf_signals.flush_cycle = static_cast<bool>(dut->perf_flush_cycle);
-    perf_signals.uncached_access =
-        static_cast<bool>(dut->perf_uncached_access);
-    perf_signals.wbuf_count = static_cast<unsigned>(dut->perf_wbuf_count);
-    perf_signals.tlb_superpage_hit =
-        static_cast<bool>(dut->perf_tlb_superpage_hit);
-    perf_signals.tlb_asid_hit = static_cast<bool>(dut->perf_tlb_asid_hit);
-    perf_signals.icache_line_fill =
-        static_cast<bool>(dut->perf_icache_line_fill);
-    perf_signals.dcache_line_fill =
-        static_cast<bool>(dut->perf_dcache_line_fill);
-    perf_signals.dcache_writeback =
-        static_cast<bool>(dut->perf_dcache_writeback);
-    perf_signals.irq_pending = static_cast<bool>(dut->perf_irq_pending);
-    perf_signals.wfi_inst = static_cast<bool>(dut->perf_wfi_inst);
-    perf_signals.issue_occupancy =
-        static_cast<bool>(dut->perf_issue_occupancy);
-    perf_signals.retire_occupancy =
-        static_cast<bool>(dut->perf_retire_occupancy);
-    perf_signals.bubble_cycle = static_cast<bool>(dut->perf_bubble_cycle);
-    perf_signals.div_done = static_cast<bool>(dut->perf_div_done);
-    perf_signals.div_iterations =
-        static_cast<unsigned>(dut->perf_div_iterations);
-    perf_signals.div_early_out = static_cast<bool>(dut->perf_div_early_out);
+#define NPC_PERF_PRE(Type, Name, Port)
+#define NPC_PERF_POST(Type, Name, Port) \
+    perf_signals.Name = static_cast<Type>(dut->Port);
+#define NPC_PERF_SPECIAL_PRE(Type, Name, Expression)
+#define NPC_PERF_SPECIAL_POST(Type, Name, Expression) \
+    perf_signals.Name = static_cast<Type>(Expression);
+#define NPC_PERF_SIGNAL(Phase, Type, Name, Port) \
+    NPC_PERF_##Phase(Type, Name, Port)
+#define NPC_PERF_SIGNAL_SPECIAL(Phase, Type, Name, Expression) \
+    NPC_PERF_SPECIAL_##Phase(Type, Name, Expression)
+#include "sim/PerfSignalList.def"
+#undef NPC_PERF_SIGNAL_SPECIAL
+#undef NPC_PERF_SIGNAL
+#undef NPC_PERF_SPECIAL_POST
+#undef NPC_PERF_SPECIAL_PRE
+#undef NPC_PERF_POST
+#undef NPC_PERF_PRE
     perf.Sample(perf_signals);
 }
     if constexpr (npc::HasITrace && !npc::HasITraceWriteFile)

@@ -24,7 +24,9 @@ foreach(tool IN LISTS NPC_BUILD_TOOLS)
     target_sources(${tool} PRIVATE
         FILE_SET CXX_MODULES
         BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../common
-        FILES npc.buildtools.ixx ${CMAKE_CURRENT_SOURCE_DIR}/../common/MMUGeometry.ixx
+        FILES npc.buildtools.ixx
+              ${CMAKE_CURRENT_SOURCE_DIR}/../common/AddressLayout.ixx
+              ${CMAKE_CURRENT_SOURCE_DIR}/../common/MMUGeometry.ixx
     )
     npc_add_std_module(${tool})
     target_include_directories(${tool} PRIVATE

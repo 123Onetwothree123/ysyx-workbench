@@ -7,6 +7,7 @@
 
 #include "NPCConfigDefaults.h"
 
+import npc.AddressLayout;
 import npc.buildtools;
 import npc.MMUGeometry;
 import std;
@@ -14,8 +15,12 @@ import std;
 namespace {
 
 namespace defaults = npc::config_defaults;
+namespace AddressLayout = npc::AddressLayout;
 namespace MMU = npc::MMUGeometry;
 using namespace npc::linux_image;
+using AddressLayout::BooleanEnvironmentOrConfig;
+using AddressLayout::EnvironmentOrConfig;
+using AddressLayout::RequireYesNo;
 
 constexpr std::uint64_t kDefaultFdtReserve = 0x00010000;
 constexpr std::uint64_t kDefaultNextReserve = 0x00001000;
@@ -23,31 +28,6 @@ constexpr std::uint64_t kDefaultNextReserve = 0x00001000;
 void info(const std::string &text)
 {
     std::cout << "[dtb] " << text << '\n';
-}
-
-std::string envOrConfig(const char *environmentName, ConfigReader &config,
-                        const char *key, const std::string &fallback)
-{
-    const auto environmentValue = envValue(environmentName);
-    return !environmentValue.empty() ? environmentValue
-                                     : config.value(key, fallback);
-}
-
-std::string boolEnvOrConfig(const char *environmentName, ConfigReader &config,
-                            const char *key, bool fallback)
-{
-    const auto environmentValue = envValue(environmentName);
-    if (!environmentValue.empty())
-        return environmentValue;
-    return config.boolean(key, fallback) ? "y" : "n";
-}
-
-std::string requireYN(const std::string &name, const std::string &value)
-{
-    if (value != "y" && value != "n")
-        throw std::runtime_error(name + "='" + value +
-                                 "' 非法（只允许 y/n）");
-    return value;
 }
 
 struct Layout {
@@ -120,7 +100,7 @@ int main(int argc, char **argv)
             info("配置 JSON 不存在；使用环境变量和默认值");
 
         const std::string xlenValue =
-            envOrConfig("SBI_XLEN", config, "CONFIG_XLEN", "64");
+            EnvironmentOrConfig("SBI_XLEN", config, "CONFIG_XLEN", "64");
         const std::uint64_t XLENForDefaults =
             parseU64(xlenValue, "XLEN");
         // Missing MMU fields follow the XLEN default family: RV32 -> Sv32,
@@ -129,22 +109,22 @@ int main(int argc, char **argv)
         const auto DefaultGeometry = MMU::DefaultGeometry(XLENForDefaults);
 
         const std::string fdtPathValue =
-            envOrConfig("SBI_FDT_PATH", config, "CONFIG_SBI_FDT_PATH",
+            EnvironmentOrConfig("SBI_FDT_PATH", config, "CONFIG_SBI_FDT_PATH",
                         "dts/npc.dts");
         const std::string fdtAddrValue =
-            envOrConfig("SBI_FDT_ADDR", config, "CONFIG_SBI_FDT_ADDR",
+            EnvironmentOrConfig("SBI_FDT_ADDR", config, "CONFIG_SBI_FDT_ADDR",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::SBIFDTAddress())));
         const std::string fwBaseValue =
-            envOrConfig("SBI_FW_BASE", config, "CONFIG_SBI_FW_BASE",
+            EnvironmentOrConfig("SBI_FW_BASE", config, "CONFIG_SBI_FW_BASE",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::SBIFWBase(defaults::NPCRAMBase()))));
         const std::string fwSizeValue =
-            envOrConfig("SBI_FW_SIZE", config, "CONFIG_SBI_FW_SIZE",
+            EnvironmentOrConfig("SBI_FW_SIZE", config, "CONFIG_SBI_FW_SIZE",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::SBIFWSize())));
         const std::string nextAddrValue =
-            envOrConfig("SBI_NEXT_ADDR", config, "CONFIG_SBI_NEXT_ADDR",
+            EnvironmentOrConfig("SBI_NEXT_ADDR", config, "CONFIG_SBI_NEXT_ADDR",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::SBINextAddress(
                                 static_cast<long long>(XLENForDefaults)))));
@@ -156,88 +136,88 @@ int main(int argc, char **argv)
         const std::string nextReserveValue =
             envDefault("SBI_NEXT_RESERVE_SIZE", hexU64(kDefaultNextReserve));
         const std::string ramBaseValue =
-            envOrConfig("NPC_RAM_BASE", config, "CONFIG_NPC_RAM_BASE",
+            EnvironmentOrConfig("NPC_RAM_BASE", config, "CONFIG_NPC_RAM_BASE",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::NPCRAMBase())));
         const std::string ramSizeValue =
-            envOrConfig("NPC_RAM_SIZE", config, "CONFIG_NPC_RAM_SIZE",
+            EnvironmentOrConfig("NPC_RAM_SIZE", config, "CONFIG_NPC_RAM_SIZE",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::NPCRAMSize())));
         const std::string plicBaseValue =
-            envOrConfig("PLIC_BASE", config, "CONFIG_PLIC_BASE",
+            EnvironmentOrConfig("PLIC_BASE", config, "CONFIG_PLIC_BASE",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::PLICBase())));
         const std::string plicSizeValue =
-            envOrConfig("PLIC_SIZE", config, "CONFIG_PLIC_SIZE",
+            EnvironmentOrConfig("PLIC_SIZE", config, "CONFIG_PLIC_SIZE",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::PLICSize())));
         const std::string plicSourcesValue =
-            envOrConfig("PLIC_SOURCES", config, "CONFIG_PLIC_SOURCES",
+            EnvironmentOrConfig("PLIC_SOURCES", config, "CONFIG_PLIC_SOURCES",
                         std::to_string(defaults::PLICSources()));
         const std::string uartBaseValue =
-            envOrConfig("UART_BASE", config, "CONFIG_PMA_UART_BASE",
+            EnvironmentOrConfig("UART_BASE", config, "CONFIG_PMA_UART_BASE",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::PMAUARTBase())));
         const std::string uartSizeValue =
-            envOrConfig("PMA_UART_SIZE", config, "CONFIG_PMA_UART_SIZE",
+            EnvironmentOrConfig("PMA_UART_SIZE", config, "CONFIG_PMA_UART_SIZE",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::PMAUARTSize())));
         const std::string clintBaseValue =
-            envOrConfig("CLINT_BASE", config, "CONFIG_PMA_CLINT_BASE",
+            EnvironmentOrConfig("CLINT_BASE", config, "CONFIG_PMA_CLINT_BASE",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::PMACLINTBase())));
         const std::string clintSizeValue =
-            envOrConfig("PMA_CLINT_SIZE", config, "CONFIG_PMA_CLINT_SIZE",
+            EnvironmentOrConfig("PMA_CLINT_SIZE", config, "CONFIG_PMA_CLINT_SIZE",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::PMACLINTSize())));
 
         const std::string riscvM =
-            requireYN("SBI_RISCV_M",
-                      boolEnvOrConfig("SBI_RISCV_M", config, "CONFIG_RISCV_M",
+            RequireYesNo("SBI_RISCV_M",
+                      BooleanEnvironmentOrConfig("SBI_RISCV_M", config, "CONFIG_RISCV_M",
                                       true));
         const std::string riscvA =
-            requireYN("SBI_RISCV_A",
-                      boolEnvOrConfig("SBI_RISCV_A", config, "CONFIG_RISCV_A",
+            RequireYesNo("SBI_RISCV_A",
+                      BooleanEnvironmentOrConfig("SBI_RISCV_A", config, "CONFIG_RISCV_A",
                                       true));
         const std::string riscvC =
-            requireYN("SBI_RISCV_C",
-                      boolEnvOrConfig("SBI_RISCV_C", config, "CONFIG_RISCV_C",
+            RequireYesNo("SBI_RISCV_C",
+                      BooleanEnvironmentOrConfig("SBI_RISCV_C", config, "CONFIG_RISCV_C",
                                       false));
         const std::string riscvF =
-            requireYN("SBI_RISCV_F",
-                      boolEnvOrConfig("SBI_RISCV_F", config, "CONFIG_RISCV_F",
+            RequireYesNo("SBI_RISCV_F",
+                      BooleanEnvironmentOrConfig("SBI_RISCV_F", config, "CONFIG_RISCV_F",
                                       false));
         const std::string riscvD =
-            requireYN("SBI_RISCV_D",
-                      boolEnvOrConfig("SBI_RISCV_D", config, "CONFIG_RISCV_D",
+            RequireYesNo("SBI_RISCV_D",
+                      BooleanEnvironmentOrConfig("SBI_RISCV_D", config, "CONFIG_RISCV_D",
                                       false));
         const std::string hasS =
-            requireYN("SBI_HAS_S",
-                      boolEnvOrConfig("SBI_HAS_S", config, "CONFIG_HAS_S",
+            RequireYesNo("SBI_HAS_S",
+                      BooleanEnvironmentOrConfig("SBI_HAS_S", config, "CONFIG_HAS_S",
                                       true));
         const std::string hasU =
-            requireYN("SBI_HAS_U",
-                      boolEnvOrConfig("SBI_HAS_U", config, "CONFIG_HAS_U",
+            RequireYesNo("SBI_HAS_U",
+                      BooleanEnvironmentOrConfig("SBI_HAS_U", config, "CONFIG_HAS_U",
                                       false));
         const std::string hasMmu =
-            requireYN("SBI_HAS_MMU",
-                      boolEnvOrConfig("SBI_HAS_MMU", config, "CONFIG_HAS_MMU",
+            RequireYesNo("SBI_HAS_MMU",
+                      BooleanEnvironmentOrConfig("SBI_HAS_MMU", config, "CONFIG_HAS_MMU",
                                       true));
         const std::string mmuLevelsValue =
-            envOrConfig("SBI_MMU_LEVELS", config, "CONFIG_MMU_LEVELS",
+            EnvironmentOrConfig("SBI_MMU_LEVELS", config, "CONFIG_MMU_LEVELS",
                         std::to_string(DefaultGeometry.Levels));
-        const std::string mmuPageSizeValue = envOrConfig(
+        const std::string mmuPageSizeValue = EnvironmentOrConfig(
             "SBI_MMU_PAGE_SIZE", config, "CONFIG_MMU_PAGE_SIZE_BYTES",
             std::to_string(DefaultGeometry.PageSize));
-        const std::string mmuPteSizeValue = envOrConfig(
+        const std::string mmuPteSizeValue = EnvironmentOrConfig(
             "SBI_MMU_PTE_SIZE", config, "CONFIG_MMU_PTE_SIZE_BYTES",
             std::to_string(DefaultGeometry.PTESize));
         const std::string mmuPageTableSizeValue =
-            envOrConfig("SBI_MMU_PAGE_TABLE_SIZE", config,
+            EnvironmentOrConfig("SBI_MMU_PAGE_TABLE_SIZE", config,
                         "CONFIG_MMU_PAGE_TABLE_SIZE_BYTES",
                         std::to_string(DefaultGeometry.PageTableSize));
         std::string mmuGeometryMode =
-            envOrConfig("SBI_MMU_GEOMETRY_MODE", config,
+            EnvironmentOrConfig("SBI_MMU_GEOMETRY_MODE", config,
                         "CONFIG_MMU_GEOMETRY_MODE", "");
         if (mmuGeometryMode.empty()) {
             mmuGeometryMode = config.boolean("CONFIG_MMU_GEOMETRY_CUSTOM", false)
@@ -245,7 +225,7 @@ int main(int argc, char **argv)
                                   : "standard";
         }
         std::string mmuPteFormat =
-            envOrConfig("SBI_MMU_PTE_FORMAT", config,
+            EnvironmentOrConfig("SBI_MMU_PTE_FORMAT", config,
                         "CONFIG_MMU_PTE_FORMAT", "");
         if (mmuPteFormat.empty()) {
             if (config.boolean("CONFIG_MMU_PTE_CUSTOM", false))
@@ -259,30 +239,30 @@ int main(int argc, char **argv)
         }
 
         const std::string pmuEnabledValue =
-            requireYN("NPC_PMU",
-                      boolEnvOrConfig("NPC_PMU", config,
+            RequireYesNo("NPC_PMU",
+                      BooleanEnvironmentOrConfig("NPC_PMU", config,
                                       "CONFIG_PERF_RISCV_ARCH_PMU", false));
         const bool pmuEnabled = pmuEnabledValue == "y";
         const std::string synthFreqValue =
-            envOrConfig("SBI_SYNTH_FREQ", config, "CONFIG_SYNTH_FREQ", "450");
-        const std::string linuxValue = requireYN(
+            EnvironmentOrConfig("SBI_SYNTH_FREQ", config, "CONFIG_SYNTH_FREQ", "450");
+        const std::string linuxValue = RequireYesNo(
             "SBI_FDT_LINUX",
-            boolEnvOrConfig("SBI_FDT_LINUX", config,
+            BooleanEnvironmentOrConfig("SBI_FDT_LINUX", config,
                             "CONFIG_LINUX_BOOT_ENABLE", false));
-        const std::string initramfsEnable = requireYN(
+        const std::string initramfsEnable = RequireYesNo(
             "SBI_INITRAMFS_ENABLE",
-            boolEnvOrConfig("SBI_INITRAMFS_ENABLE", config,
+            BooleanEnvironmentOrConfig("SBI_INITRAMFS_ENABLE", config,
                             "CONFIG_LINUX_INITRAMFS_ENABLE", false));
         const std::string initramfsPathValue =
-            envOrConfig("SBI_INITRAMFS_PATH", config,
+            EnvironmentOrConfig("SBI_INITRAMFS_PATH", config,
                         "CONFIG_LINUX_INITRAMFS_PATH", "");
         const std::string initramfsAddrValue =
-            envOrConfig("SBI_INITRAMFS_ADDR", config,
+            EnvironmentOrConfig("SBI_INITRAMFS_ADDR", config,
                         "CONFIG_LINUX_INITRAMFS_ADDR",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::LinuxInitramfsAddress())));
         const std::string bootargs =
-            envOrConfig("SBI_BOOTARGS", config, "CONFIG_LINUX_BOOTARGS",
+            EnvironmentOrConfig("SBI_BOOTARGS", config, "CONFIG_LINUX_BOOTARGS",
                         "console=ttyS0,115200 earlycon=sbi");
 
         Layout layout;
@@ -413,111 +393,70 @@ int main(int argc, char **argv)
             if (layout.initramfsAddr == 0)
                 throw std::runtime_error(
                     "启用 initramfs 时 SBI_INITRAMFS_ADDR 不能为 0");
-            if (layout.initramfsAddr % 4096 != 0) {
-                throw std::runtime_error(
-                    "LINUX_INITRAMFS_ADDR=" +
-                    hexU64(layout.initramfsAddr) + " 必须按 4 KiB 对齐");
-            }
+            AddressLayout::RequireAligned(layout.initramfsAddr, 4096,
+                                          "LINUX_INITRAMFS_ADDR");
             layout.initramfsEnd =
                 checkedAdd(layout.initramfsAddr, layout.initramfsSize,
                            "initramfs");
         }
 
-        if (layout.fdtAddr % 8 != 0) {
-            throw std::runtime_error(
-                "SBI_FDT_ADDR=" + hexU64(layout.fdtAddr) +
-                " 必须按 8 字节对齐（DTB 规范要求）");
-        }
-        if (layout.fdtReserve == 0 || layout.fdtReserve % 4096 != 0) {
-            throw std::runtime_error(
-                "SBI_FDT_RESERVE_SIZE=" + hexU64(layout.fdtReserve) +
-                " 必须是正的 4 KiB 倍数");
-        }
-        if (layout.nextReserve == 0)
-            throw std::runtime_error("SBI_NEXT_RESERVE_SIZE 必须为正");
-        if (layout.ramSize == 0)
-            throw std::runtime_error("NPC_RAM_SIZE 必须为正");
-        if (layout.plicSize == 0)
-            throw std::runtime_error("PLIC_SIZE 必须为正");
+        AddressLayout::RequireAligned(layout.fdtAddr, 8, "SBI_FDT_ADDR",
+                                      "8 字节", "（DTB 规范要求）");
+        AddressLayout::RequirePositive(layout.fdtReserve,
+                                       "SBI_FDT_RESERVE_SIZE");
+        AddressLayout::RequireAligned(layout.fdtReserve, 4096,
+                                      "SBI_FDT_RESERVE_SIZE");
+        AddressLayout::RequirePositive(layout.nextReserve,
+                                       "SBI_NEXT_RESERVE_SIZE");
+        AddressLayout::RequirePositive(layout.ramSize, "NPC_RAM_SIZE");
+        AddressLayout::RequirePositive(layout.plicSize, "PLIC_SIZE");
         if (layout.plicSources < 2 || layout.plicSources > 1024)
             throw std::runtime_error(
                 "PLIC_SOURCES 必须在 2..1024（source 0 保留）");
-        if (layout.plicBase + layout.plicSize > (1ULL << 32))
-            throw std::runtime_error(
-                "PLIC_BASE + PLIC_SIZE 超出 32 位地址空间");
-        if (layout.uartSize == 0 ||
-            layout.uartBase + layout.uartSize > (1ULL << 32))
-            throw std::runtime_error(
-                "PMA_UART_BASE + PMA_UART_SIZE 超出 32 位地址空间");
-        if (layout.clintSize == 0 ||
-            layout.clintBase + layout.clintSize > (1ULL << 32))
-            throw std::runtime_error(
-                "PMA_CLINT_BASE + PMA_CLINT_SIZE 超出 32 位地址空间");
 
-        layout.ramEnd =
-            checkedAdd(layout.ramBase, layout.ramSize, "NPC RAM");
-        layout.fwEnd = checkedAdd(layout.fwBase, layout.fwSize, "SBI 固件区");
-        layout.fdtEnd =
-            checkedAdd(layout.fdtAddr, layout.fdtReserve, "DTB 保留区");
-        const auto nextEnd =
-            checkedAdd(layout.nextAddr, layout.nextReserve, "next-stage 保留页");
+        const auto AddressSpace32 =
+            AddressLayout::MakeRegion("32 位地址空间", 0, 1ULL << 32);
+        AddressLayout::RequireWithin(
+            AddressLayout::MakeRegion("PLIC", layout.plicBase,
+                                      layout.plicSize),
+            AddressSpace32);
+        AddressLayout::RequirePositive(layout.uartSize, "PMA_UART_SIZE");
+        AddressLayout::RequireWithin(
+            AddressLayout::MakeRegion("PMA UART", layout.uartBase,
+                                      layout.uartSize),
+            AddressSpace32);
+        AddressLayout::RequirePositive(layout.clintSize, "PMA_CLINT_SIZE");
+        AddressLayout::RequireWithin(
+            AddressLayout::MakeRegion("PMA CLINT", layout.clintBase,
+                                      layout.clintSize),
+            AddressSpace32);
 
-        if (layout.nextAddr < layout.ramBase || nextEnd > layout.ramEnd) {
-            throw std::runtime_error(
-                "next-stage 保留页 [" + hexU64(layout.nextAddr) + ", " +
-                hexU64(nextEnd) + ") 超出 NPC RAM");
-        }
-        if (layout.fdtAddr < layout.ramBase || layout.fdtEnd > layout.ramEnd) {
-            throw std::runtime_error(
-                "DTB 范围 [" + hexU64(layout.fdtAddr) + ", " +
-                hexU64(layout.fdtEnd) + ") 超出 NPC RAM [" +
-                hexU64(layout.ramBase) + ", " + hexU64(layout.ramEnd) + ")");
-        }
-        if (layout.fdtAddr < layout.fwEnd &&
-            layout.fdtEnd > layout.fwBase) {
-            throw std::runtime_error(
-                "DTB 范围 [" + hexU64(layout.fdtAddr) + ", " +
-                hexU64(layout.fdtEnd) + ") 与 SBI 固件区 [" +
-                hexU64(layout.fwBase) + ", " + hexU64(layout.fwEnd) +
-                ") 重叠");
-        }
-        if (layout.fdtAddr < nextEnd && layout.fdtEnd > layout.nextAddr) {
-            throw std::runtime_error(
-                "DTB 范围 [" + hexU64(layout.fdtAddr) + ", " +
-                hexU64(layout.fdtEnd) + ") 与 next-stage 保留页 [" +
-                hexU64(layout.nextAddr) + ", " + hexU64(nextEnd) + ") 重叠");
-        }
+        const auto RamRegion = AddressLayout::MakeRegion(
+            "NPC RAM", layout.ramBase, layout.ramSize);
+        const auto FirmwareRegion = AddressLayout::MakeRegion(
+            "SBI 固件区", layout.fwBase, layout.fwSize);
+        const auto NextRegion = AddressLayout::MakeRegion(
+            "next-stage 保留页", layout.nextAddr, layout.nextReserve);
+        const auto DtbRegion = AddressLayout::MakeRegion(
+            "DTB 保留区", layout.fdtAddr, layout.fdtReserve);
+
+        layout.ramEnd = RamRegion.End();
+        layout.fwEnd = FirmwareRegion.End();
+        layout.fdtEnd = DtbRegion.End();
+
+        AddressLayout::RequireWithin(NextRegion, RamRegion);
+        AddressLayout::RequireWithin(DtbRegion, RamRegion);
+        AddressLayout::RequireNoOverlap(DtbRegion, FirmwareRegion);
+        AddressLayout::RequireNoOverlap(DtbRegion, NextRegion);
         if (layout.initramfsSize > 0) {
-            if (layout.initramfsAddr < layout.ramBase ||
-                layout.initramfsEnd > layout.ramEnd) {
-                throw std::runtime_error(
-                    "initramfs 范围 [" + hexU64(layout.initramfsAddr) + ", " +
-                    hexU64(layout.initramfsEnd) + ") 超出 NPC RAM [" +
-                    hexU64(layout.ramBase) + ", " + hexU64(layout.ramEnd) +
-                    ")");
-            }
-            if (layout.initramfsAddr < layout.fwEnd &&
-                layout.initramfsEnd > layout.fwBase) {
-                throw std::runtime_error(
-                    "initramfs 范围 [" + hexU64(layout.initramfsAddr) + ", " +
-                    hexU64(layout.initramfsEnd) + ") 与 SBI 固件区重叠");
-            }
-            if (layout.initramfsAddr < layout.fdtEnd &&
-                layout.initramfsEnd > layout.fdtAddr) {
-                throw std::runtime_error(
-                    "initramfs 范围 [" + hexU64(layout.initramfsAddr) + ", " +
-                    hexU64(layout.initramfsEnd) + ") 与 DTB 保留区重叠");
-            }
-            if (layout.initramfsAddr < nextEnd &&
-                layout.initramfsEnd > layout.nextAddr) {
-                throw std::runtime_error("initramfs 范围与 next-stage 入口页重叠");
-            }
+            const auto InitramfsRegion = AddressLayout::MakeRegion(
+                "initramfs", layout.initramfsAddr, layout.initramfsSize);
+            AddressLayout::RequireWithin(InitramfsRegion, RamRegion);
+            AddressLayout::RequireNoOverlap(InitramfsRegion, FirmwareRegion);
+            AddressLayout::RequireNoOverlap(InitramfsRegion, DtbRegion);
+            AddressLayout::RequireNoOverlap(InitramfsRegion, NextRegion);
         }
-        if (layout.fdtAddr < layout.nextAddr) {
-            if (layout.fdtEnd > layout.nextAddr)
-                throw std::runtime_error(
-                    "DTB 位于 next-stage 之前时不能越过 SBI_NEXT_ADDR");
-        } else {
+        if (layout.fdtAddr >= layout.nextAddr) {
             const auto gapMiB =
                 (layout.fdtAddr - layout.nextAddr) / 1024 / 1024;
             info("next-stage 可用区间 [" + hexU64(layout.nextAddr) + ", " +

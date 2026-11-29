@@ -8,68 +8,24 @@
 
 #include <unistd.h>
 
+import npc.AddressLayout;
 import npc.buildtools;
 import std;
 
 namespace {
 
+namespace AddressLayout = npc::AddressLayout;
 namespace defaults = npc::config_defaults;
 using namespace npc::linux_image;
+using AddressLayout::BooleanEnvironmentOrConfig;
+using AddressLayout::EnvironmentOrConfig;
+using AddressLayout::FallbackBooleanEnvironmentOrConfig;
+using AddressLayout::FallbackEnvironmentOrConfig;
+using AddressLayout::RequireYesNo;
 
 void info(const std::string &text)
 {
     std::cout << "[linux-image] " << text << '\n';
-}
-
-std::string requireYN(const std::string &name, const std::string &value)
-{
-    if (value != "y" && value != "n")
-        throw std::runtime_error(name + "='" + value +
-                                 "' 非法（只允许 y/n）");
-    return value;
-}
-
-std::string envOrConfig(const char *environmentName, ConfigReader &config,
-                        const char *key, const std::string &fallback)
-{
-    const auto environmentValue = envValue(environmentName);
-    return !environmentValue.empty() ? environmentValue
-                                     : config.value(key, fallback);
-}
-
-std::string boolEnvOrConfig(const char *environmentName, ConfigReader &config,
-                            const char *key, bool fallback)
-{
-    const auto environmentValue = envValue(environmentName);
-    if (!environmentValue.empty())
-        return environmentValue;
-    return config.boolean(key, fallback) ? "y" : "n";
-}
-
-std::string fallbackBoolEnv(const char *primaryName, const char *secondaryName,
-                            ConfigReader &config, const char *key,
-                            bool fallback)
-{
-    const auto primary = envValue(primaryName);
-    if (!primary.empty())
-        return primary;
-    const auto secondary = envValue(secondaryName);
-    if (!secondary.empty())
-        return secondary;
-    return config.boolean(key, fallback) ? "y" : "n";
-}
-
-std::string fallbackEnv(const char *primaryName, const char *secondaryName,
-                        ConfigReader &config, const char *key,
-                        const std::string &fallback)
-{
-    const auto primary = envValue(primaryName);
-    if (!primary.empty())
-        return primary;
-    const auto secondary = envValue(secondaryName);
-    if (!secondary.empty())
-        return secondary;
-    return config.value(key, fallback);
 }
 
 std::unordered_map<std::string, std::string> readInfo(const fs::path &path)
@@ -161,29 +117,6 @@ struct Layout {
     std::uint64_t fdtEnd = 0;
 };
 
-void checkRange(const std::string &name, std::uint64_t start,
-                std::uint64_t end, const Layout &layout)
-{
-    if (start < layout.ramBase || end > layout.ramEnd || end <= start) {
-        throw std::runtime_error(
-            name + " 范围 [" + hexU64(start) + ", " + hexU64(end) +
-            ") 超出 NPC RAM [" + hexU64(layout.ramBase) + ", " +
-            hexU64(layout.ramEnd) + ") 或为空");
-    }
-}
-
-void checkOverlap(const std::string &name1, std::uint64_t start1,
-                  std::uint64_t end1, const std::string &name2,
-                  std::uint64_t start2, std::uint64_t end2)
-{
-    if (start1 < end2 && start2 < end1) {
-        throw std::runtime_error(
-            name1 + " [" + hexU64(start1) + ", " + hexU64(end1) +
-            ") 与 " + name2 + " [" + hexU64(start2) + ", " + hexU64(end2) +
-            ") 重叠");
-    }
-}
-
 void place(std::vector<std::uint8_t> &binary,
            const std::vector<std::uint8_t> &source, std::uint64_t offset,
            const std::string &name)
@@ -254,79 +187,79 @@ int main(int argc, char **argv)
         ConfigReader config{npcHome, workbenchHome};
 
         const std::string xlenValue =
-            envOrConfig("SBI_XLEN", config, "CONFIG_XLEN", "64");
+            EnvironmentOrConfig("SBI_XLEN", config, "CONFIG_XLEN", "64");
         const std::uint64_t xlenForDefaults =
             parseU64(xlenValue, "XLEN");
 
-        const std::string linuxBootEnable = requireYN(
+        const std::string linuxBootEnable = RequireYesNo(
             "LINUX_BOOT_ENABLE",
-            boolEnvOrConfig("LINUX_BOOT_ENABLE", config,
+            BooleanEnvironmentOrConfig("LINUX_BOOT_ENABLE", config,
                             "CONFIG_LINUX_BOOT_ENABLE", false));
         const std::string imagePathValue =
-            envOrConfig("LINUX_IMAGE_PATH", config,
+            EnvironmentOrConfig("LINUX_IMAGE_PATH", config,
                         "CONFIG_LINUX_IMAGE_PATH", "");
-        const std::string linuxInitramfsEnable = requireYN(
+        const std::string linuxInitramfsEnable = RequireYesNo(
             "LINUX_INITRAMFS_ENABLE",
-            fallbackBoolEnv("LINUX_INITRAMFS_ENABLE",
+            FallbackBooleanEnvironmentOrConfig("LINUX_INITRAMFS_ENABLE",
                             "SBI_INITRAMFS_ENABLE", config,
                             "CONFIG_LINUX_INITRAMFS_ENABLE", false));
-        const std::string linuxInitramfsPath = fallbackEnv(
+        const std::string linuxInitramfsPath = FallbackEnvironmentOrConfig(
             "LINUX_INITRAMFS_PATH", "SBI_INITRAMFS_PATH", config,
             "CONFIG_LINUX_INITRAMFS_PATH", "");
-        const std::string linuxInitramfsAddr = fallbackEnv(
+        const std::string linuxInitramfsAddr = FallbackEnvironmentOrConfig(
             "LINUX_INITRAMFS_ADDR", "SBI_INITRAMFS_ADDR", config,
             "CONFIG_LINUX_INITRAMFS_ADDR",
             hexU64(static_cast<std::uint64_t>(
                 defaults::LinuxInitramfsAddress())));
-        const std::string linuxBootargs = fallbackEnv(
+        const std::string linuxBootargs = FallbackEnvironmentOrConfig(
             "LINUX_BOOTARGS", "SBI_BOOTARGS", config,
             "CONFIG_LINUX_BOOTARGS", "console=ttyS0,115200 earlycon=sbi");
         const std::string linuxOutDir =
             envDefault("LINUX_OUT_DIR",
                      (fs::path{npcHome} / "build" / "linux").string());
 
-        const std::string sbiEnable = requireYN(
+        const std::string sbiEnable = RequireYesNo(
             "SBI_ENABLE",
-            boolEnvOrConfig("SBI_ENABLE", config, "CONFIG_SBI_ENABLE", false));
+            BooleanEnvironmentOrConfig("SBI_ENABLE", config, "CONFIG_SBI_ENABLE", false));
         const std::string sbiImpl =
-            envOrConfig("SBI_IMPL", config, "CONFIG_SBI_IMPL", "opensbi");
+            EnvironmentOrConfig("SBI_IMPL", config, "CONFIG_SBI_IMPL", "opensbi");
         const std::string sbiOutDir =
             envDefault("SBI_OUT_DIR",
                      (fs::path{npcHome} / "build" / sbiImpl).string());
         const std::string fwBaseValue =
-            envOrConfig("SBI_FW_BASE", config, "CONFIG_SBI_FW_BASE",
+            EnvironmentOrConfig("SBI_FW_BASE", config, "CONFIG_SBI_FW_BASE",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::SBIFWBase(defaults::NPCRAMBase()))));
         const std::string fwSizeValue =
-            envOrConfig("SBI_FW_SIZE", config, "CONFIG_SBI_FW_SIZE",
+            EnvironmentOrConfig("SBI_FW_SIZE", config, "CONFIG_SBI_FW_SIZE",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::SBIFWSize())));
         const std::string nextAddrValue =
-            envOrConfig("SBI_NEXT_ADDR", config, "CONFIG_SBI_NEXT_ADDR",
+            EnvironmentOrConfig("SBI_NEXT_ADDR", config, "CONFIG_SBI_NEXT_ADDR",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::SBINextAddress(
                                 static_cast<long long>(xlenForDefaults)))));
-        const std::string fdtEnable = requireYN(
+        const std::string fdtEnable = RequireYesNo(
             "SBI_FDT_ENABLE",
-            boolEnvOrConfig("SBI_FDT_ENABLE", config,
+            BooleanEnvironmentOrConfig("SBI_FDT_ENABLE", config,
                             "CONFIG_SBI_FDT_ENABLE", false));
         const std::string fdtAddrValue =
-            envOrConfig("SBI_FDT_ADDR", config, "CONFIG_SBI_FDT_ADDR",
+            EnvironmentOrConfig("SBI_FDT_ADDR", config, "CONFIG_SBI_FDT_ADDR",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::SBIFDTAddress())));
         const std::string fdtPathValue =
-            envOrConfig("SBI_FDT_PATH", config, "CONFIG_SBI_FDT_PATH",
+            EnvironmentOrConfig("SBI_FDT_PATH", config, "CONFIG_SBI_FDT_PATH",
                         "dts/npc.dts");
         const std::string fdtOutDir =
             envDefault("SBI_FDT_OUT_DIR",
                      (fs::path{linuxOutDir} / "dtb").string());
         const std::string timebaseFreq = envValue("SBI_TIMEBASE_FREQ");
         const std::string ramBaseValue =
-            envOrConfig("NPC_RAM_BASE", config, "CONFIG_NPC_RAM_BASE",
+            EnvironmentOrConfig("NPC_RAM_BASE", config, "CONFIG_NPC_RAM_BASE",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::NPCRAMBase())));
         const std::string ramSizeValue =
-            envOrConfig("NPC_RAM_SIZE", config, "CONFIG_NPC_RAM_SIZE",
+            EnvironmentOrConfig("NPC_RAM_SIZE", config, "CONFIG_NPC_RAM_SIZE",
                         hexU64(static_cast<std::uint64_t>(
                             defaults::NPCRAMSize())));
 
@@ -369,22 +302,18 @@ int main(int argc, char **argv)
         layout.ramEnd =
             checkedAdd(layout.ramBase, layout.ramSize, "NPC RAM");
         layout.fwEnd = checkedAdd(layout.fwBase, layout.fwSize, "SBI 固件区");
-        if (layout.ramSize == 0)
-            throw std::runtime_error("NPC_RAM_SIZE 必须为正");
-        if (layout.fwSize == 0)
-            throw std::runtime_error("SBI_FW_SIZE 必须为正");
-        if (layout.fwBase < layout.ramBase)
-            throw std::runtime_error(
-                "SBI_FW_BASE=" + hexU64(layout.fwBase) +
-                " 低于 NPC RAM 基地址 " + hexU64(layout.ramBase));
-        if (layout.fwEnd > layout.ramEnd)
-            throw std::runtime_error(
-                "SBI 固件区 [" + hexU64(layout.fwBase) + ", " +
-                hexU64(layout.fwEnd) + ") 超出 NPC RAM");
-        if (layout.nextAddr < layout.ramBase)
-            throw std::runtime_error(
-                "SBI_NEXT_ADDR=" + hexU64(layout.nextAddr) +
-                " 低于 NPC RAM 基地址 " + hexU64(layout.ramBase));
+        const auto RamRegion = AddressLayout::MakeRegion(
+            "NPC RAM", layout.ramBase, layout.ramSize);
+        const auto FirmwareRegion = AddressLayout::MakeRegion(
+            "SBI 固件区", layout.fwBase, layout.fwSize);
+
+        AddressLayout::RequirePositive(layout.ramSize, "NPC_RAM_SIZE");
+        AddressLayout::RequirePositive(layout.fwSize, "SBI_FW_SIZE");
+        AddressLayout::RequireAtLeast(layout.fwBase, layout.ramBase,
+                                      "SBI_FW_BASE", "NPC RAM 基地址");
+        AddressLayout::RequireWithin(FirmwareRegion, RamRegion);
+        AddressLayout::RequireAtLeast(layout.nextAddr, layout.ramBase,
+                                      "SBI_NEXT_ADDR", "NPC RAM 基地址");
 
         const fs::path imagePath = resolvePath(
             imagePathValue, workbenchHome, envValue("HOME", "/"));
@@ -461,11 +390,8 @@ int main(int argc, char **argv)
                                          initramfsPath.string());
             layout.initramfsAddr =
                 parseU64(linuxInitramfsAddr, "LINUX_INITRAMFS_ADDR");
-            if (layout.initramfsAddr % 4096 != 0) {
-                throw std::runtime_error(
-                    "LINUX_INITRAMFS_ADDR=" +
-                    hexU64(layout.initramfsAddr) + " 必须按 4 KiB 对齐");
-            }
+            AddressLayout::RequireAligned(layout.initramfsAddr, 4096,
+                                          "LINUX_INITRAMFS_ADDR");
             layout.initramfsEnd =
                 checkedAdd(layout.initramfsAddr, initramfsBytes,
                            "initramfs");
@@ -559,28 +485,26 @@ int main(int argc, char **argv)
                 checkedAdd(layout.initramfsAddr, initramfsBytes, "initramfs");
         }
 
-        checkRange("SBI 固件", layout.fwBase, layout.fwEnd, layout);
-        checkRange("Linux Image", layout.nextAddr, layout.imageEnd, layout);
-        checkOverlap("SBI 固件", layout.fwBase, layout.fwEnd, "Linux Image",
-                     layout.nextAddr, layout.imageEnd);
+        const auto ImageRegion = AddressLayout::MakeRegion(
+            "Linux Image", layout.nextAddr,
+            layout.imageEnd - layout.nextAddr);
+        const auto DtbRegion = AddressLayout::MakeRegion(
+            "DTB", layout.fdtAddr, dtbBytes);
+
+        AddressLayout::RequireWithin(FirmwareRegion, RamRegion);
+        AddressLayout::RequireWithin(ImageRegion, RamRegion);
+        AddressLayout::RequireNoOverlap(FirmwareRegion, ImageRegion);
         if (linuxInitramfsEnable == "y") {
-            checkRange("initramfs", layout.initramfsAddr, layout.initramfsEnd,
-                       layout);
-            checkOverlap("initramfs", layout.initramfsAddr,
-                         layout.initramfsEnd, "SBI 固件", layout.fwBase,
-                         layout.fwEnd);
-            checkOverlap("initramfs", layout.initramfsAddr,
-                         layout.initramfsEnd, "Linux Image", layout.nextAddr,
-                         layout.imageEnd);
-            checkOverlap("initramfs", layout.initramfsAddr,
-                         layout.initramfsEnd, "DTB", layout.fdtAddr,
-                         layout.fdtEnd);
+            const auto InitramfsRegion = AddressLayout::MakeRegion(
+                "initramfs", layout.initramfsAddr, initramfsBytes);
+            AddressLayout::RequireWithin(InitramfsRegion, RamRegion);
+            AddressLayout::RequireNoOverlap(InitramfsRegion, FirmwareRegion);
+            AddressLayout::RequireNoOverlap(InitramfsRegion, ImageRegion);
+            AddressLayout::RequireNoOverlap(InitramfsRegion, DtbRegion);
         }
-        checkRange("DTB", layout.fdtAddr, layout.fdtEnd, layout);
-        checkOverlap("DTB", layout.fdtAddr, layout.fdtEnd, "SBI 固件",
-                     layout.fwBase, layout.fwEnd);
-        checkOverlap("DTB", layout.fdtAddr, layout.fdtEnd, "Linux Image",
-                     layout.nextAddr, layout.imageEnd);
+        AddressLayout::RequireWithin(DtbRegion, RamRegion);
+        AddressLayout::RequireNoOverlap(DtbRegion, FirmwareRegion);
+        AddressLayout::RequireNoOverlap(DtbRegion, ImageRegion);
 
         std::uint64_t maxEnd = std::max({layout.fwEnd, layout.imageEnd,
                                          layout.fdtEnd});
