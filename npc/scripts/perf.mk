@@ -24,8 +24,8 @@ perf-build-metadata: verilog $(NPC_CONFIG_EFFECTIVE_JSON)
 	tmp="$(PERF_BUILD_METADATA).tmp.$$$$"; \
 	summary='$(PERF_CONFIG_SUMMARY)'; \
 	config_sha256=$$(sha256sum "$(NPC_CONFIG_EFFECTIVE_JSON)" | cut -d' ' -f1); \
-	npc_rtl="$(abspath $(CONFIG_BUILD_DIR)/ysyx_26030103_npc.sv)"; \
-	soc_rtl="$(abspath $(CONFIG_BUILD_DIR)/ysyx_26030103.sv)"; \
+	npc_rtl="$(abspath $(CONFIG_BUILD_DIR)/npc.sv)"; \
+	soc_rtl="$(abspath $(CONFIG_BUILD_DIR)/RISCV.sv)"; \
 	test -f "$$npc_rtl"; \
 	test -f "$$soc_rtl"; \
 	npc_sha256=$$(sha256sum "$$npc_rtl" | cut -d' ' -f1); \
@@ -96,11 +96,11 @@ SYNTH_NOABC = 0
 endif
 
 ifeq ($(SIM_TOP),soc)
-SYNTH_DESIGN = ysyx_26030103
-SYNTH_RTL_FILES = $(abspath $(CONFIG_BUILD_DIR)/ysyx_26030103.sv)
+SYNTH_DESIGN = RISCV
+SYNTH_RTL_FILES = $(abspath $(CONFIG_BUILD_DIR)/RISCV.sv)
 else
-SYNTH_DESIGN = ysyx_26030103
-SYNTH_RTL_FILES = $(abspath $(CONFIG_BUILD_DIR)/ysyx_26030103_npc.sv)
+SYNTH_DESIGN = RISCV
+SYNTH_RTL_FILES = $(abspath $(CONFIG_BUILD_DIR)/npc.sv)
 endif
 
 # The identity directory is deliberately reusable.  Publish an invalid

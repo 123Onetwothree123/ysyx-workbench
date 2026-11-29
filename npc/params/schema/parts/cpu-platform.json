@@ -184,7 +184,7 @@
       "derived": false,
       "file": "npc/kconfig/Kconfig.hardware",
       "file_order": 89,
-      "help": "所有 ALU 后端共享统一的 ysyx_26030103_ALUInterface，上层只依赖\nA/B/ALUCtrl/result，不直接引用子模块实现。\nstandard：加法、减法、移位、位逻辑并行计算，结果浅 mux。\ncompact：复用一个算术单元完成加减，减少一个宽加法器，面积更小，\n  代价是算术选择路径更深。\nexternal：预留接口，当前没有外部 ALU 实现。",
+      "help": "所有 ALU 后端共享统一的 ALUInterface，上层只依赖\nA/B/ALUCtrl/result，不直接引用子模块实现。\nstandard：加法、减法、移位、位逻辑并行计算，结果浅 mux。\ncompact：复用一个算术单元完成加减，减少一个宽加法器，面积更小，\n  代价是算术选择路径更深。\nexternal：预留接口，当前没有外部 ALU 实现。",
       "id": "ALU_IMPL",
       "line": 563,
       "menu_path": [
@@ -839,7 +839,7 @@
       "derived": false,
       "file": "npc/kconfig/Kconfig.hardware",
       "file_order": 10,
-      "help": "选择浮点数据通路的来源。所有后端都通过统一的\nysyx_26030103_FPUInterface（Decoupled 请求/响应）接入，\n上层只依赖该接口，不直接引用 vendor 内部信号或内部变量。\nnone: 不生成 FPU；RISCV_F=y 时非法。\nhardfloat: Berkeley HardFloat，vendor 接入后可用。\nfudian: OpenXiangShan Fudian，vendor 接入后可用。\nexternal: 预留给未来外部实现；当前明确拒绝。",
+      "help": "选择浮点数据通路的来源。所有后端都通过统一的\nFPUInterface（Decoupled 请求/响应）接入，\n上层只依赖该接口，不直接引用 vendor 内部信号或内部变量。\nnone: 不生成 FPU；RISCV_F=y 时非法。\nhardfloat: Berkeley HardFloat，vendor 接入后可用。\nfudian: OpenXiangShan Fudian，vendor 接入后可用。\nexternal: 预留给未来外部实现；当前明确拒绝。",
       "id": "FPU_IMPL",
       "line": 100,
       "menu_path": [
@@ -1210,7 +1210,7 @@
       "derived": false,
       "file": "npc/kconfig/Kconfig.hardware",
       "file_order": 28,
-      "help": "所有 MDU 实现都必须提供统一的 ysyx_26030103_MDUInterface。\nstandard：内置 MUL+DIV 路由和 NPC 自研乘除法核心。\nrocket：移植 Rocket Chip 的 MulDiv 引擎，作为独立 MDU 后端。\nnutshell：移植 NutShell 的 MDU 乘除法引擎，支持 RV32/RV64。\nexternal：预留接口，当前没有外部实现。",
+      "help": "所有 MDU 实现都必须提供统一的 MDUInterface。\nstandard：内置 MUL+DIV 路由和 NPC 自研乘除法核心。\nrocket：移植 Rocket Chip 的 MulDiv 引擎，作为独立 MDU 后端。\nnutshell：移植 NutShell 的 MDU 乘除法引擎，支持 RV32/RV64。\nexternal：预留接口，当前没有外部实现。",
       "id": "MDU_IMPL",
       "line": 230,
       "menu_path": [

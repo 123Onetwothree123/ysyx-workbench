@@ -29,6 +29,6 @@ object DebugView {
   // CSR 退休快照在首条指令退休前也必须与 CSR 读口一致：RV64 的
   // mstatus.SXL/UXL 固定为 2（bit[35:32]=0xA）。
   def mstatusResetValue(XLEN: Int): UInt =
-    if (XLEN == 32) ysyx_26030103_mstatus.resetValue
-    else Cat("h0000000a".U(32.W), ysyx_26030103_mstatus.resetValue)
+    if (XLEN == 32) MStatus.resetValue
+    else Cat("h0000000a".U(32.W), MStatus.resetValue)
 }

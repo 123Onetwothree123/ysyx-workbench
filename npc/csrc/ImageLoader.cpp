@@ -1,7 +1,7 @@
 module;
 #include <elf.h>
 module npc.ImageLoader;
-import ysyx_26030103_Platform;
+import Platform;
 import npc.Output;
 import npc.NPCConfig;
 import npc.SimulationContext;

@@ -1,7 +1,7 @@
 package ysyx_26030103.test
 
 import chisel3._
-import _root_.ysyx_26030103.common.ysyx_26030103_PMARegion
+import _root_.ysyx_26030103.common.PMARegion
 import _root_.ysyx_26030103.infra._
 
 /** Leaf RTL snapshots for the PLIC/DMA-LOCK regression tests.
@@ -21,14 +21,14 @@ private object PLICHarnessArgs {
 
 object PLICClaimCompleteHarnessElaborate extends App {
   emitVerilog(
-    new ysyx_26030103_PLIC(),
+    new PLIC(),
     PLICHarnessArgs(args)
   )
 }
 
 object WidthBridgeLockHarnessElaborate extends App {
   emitVerilog(
-    new ysyx_26030103_AXI5WidthBridge(
+    new AXI5WidthBridge(
       UpstreamAddressWidth = 64,
       DownstreamAddressWidth = 32,
       UpstreamDataWidth = 64,
@@ -48,7 +48,7 @@ object XbarPLICPmaHarnessElaborate extends App {
   private val PLICBase = 0x0c000000L
   private val PLICSize = 0x00300000L
   private val DeniedPLICPma = Seq(
-    ysyx_26030103_PMARegion(
+    PMARegion(
       Base = PLICBase,
       Size = PLICSize,
       Readable = false,
@@ -56,7 +56,7 @@ object XbarPLICPmaHarnessElaborate extends App {
       Cacheable = false,
       Executable = false
     ),
-    ysyx_26030103_PMARegion(
+    PMARegion(
       Base = 0x80000000L,
       Size = 0x04000000L,
       Readable = true,
@@ -66,7 +66,7 @@ object XbarPLICPmaHarnessElaborate extends App {
     )
   )
   emitVerilog(
-    new ysyx_26030103_AXI5Xbar(
+    new AXI5Xbar(
       AddressWidth = 32,
       PMARegions = DeniedPLICPma,
       PLICBaseValue = BigInt(PLICBase),
@@ -80,7 +80,7 @@ object XbarPLICPmaHarnessElaborate extends App {
 
 object ArbiterLockHarnessElaborate extends App {
   emitVerilog(
-    new ysyx_26030103_AXI5Arbiter(
+    new AXI5Arbiter(
       AddressWidth = 32,
       DataWidth = 32,
       IDWidth = 4,

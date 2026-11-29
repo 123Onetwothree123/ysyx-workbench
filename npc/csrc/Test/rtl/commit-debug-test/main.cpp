@@ -1,4 +1,4 @@
-#include "Vysyx_26030103.h"
+#include "VRISCV.h"
 
 #include <verilated.h>
 
@@ -324,7 +324,7 @@ private:
     dut_.eval();
   }
 
-  Vysyx_26030103 dut_;
+  VRISCV dut_;
   std::unordered_map<std::uint32_t, std::uint32_t> words_;
   bool read_active_{false};
   std::uint32_t read_address_{0};

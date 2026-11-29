@@ -13,19 +13,19 @@ import _root_.ysyx_26030103.mem._
 import _root_.ysyx_26030103.wbu._
 import _root_.ysyx_26030103.mmu._
 
-private[ysyx_26030103] trait AXIConnect { this: ysyx_26030103 =>
+private[ysyx_26030103] trait AXIConnect { this: RISCV =>
   def connectAXI(): Unit = {
     arbiter.io.memory <> xbar.io.in
     val SOCXLEN = config.EffectiveSocXLEN
     val SOCMasterBridge = Module(
-      new ysyx_26030103_AXI5WidthBridge(
+      new AXI5WidthBridge(
         UpstreamAddressWidth = config.AddressWidth,
         DownstreamAddressWidth = SOCXLEN,
         UpstreamDataWidth = busDataWidth,
         DownstreamDataWidth = SOCXLEN,
         IDWidth = 4,
         // DMA 读独占第二个读槽，CPU 取指停住时仍能下发。
-        BypassReadID = Some(ysyx_26030103_AXIReadID.DMA)
+        BypassReadID = Some(AXIReadID.DMA)
       )
     )
     SOCMasterBridge.io.in <> xbar.io.SoCBus
@@ -77,7 +77,7 @@ private[ysyx_26030103] trait AXIConnect { this: ysyx_26030103 =>
     // FPGA侧：请求经本仲裁器和CPU master送回ChipLink后，在对端
     // master_mem/SimAXIMem终止。这是受控的hairpin proxy，不是无限环回。
     val SOCSlaveBridge = Module(
-      new ysyx_26030103_AXI5WidthBridge(
+      new AXI5WidthBridge(
         UpstreamAddressWidth = SOCXLEN,
         DownstreamAddressWidth = config.AddressWidth,
         UpstreamDataWidth = SOCXLEN,
@@ -144,7 +144,7 @@ private[ysyx_26030103] trait AXIConnect { this: ysyx_26030103 =>
       // 未开启ChipLink时仲裁器的DMA输入不可悬空。
       arbiter.io.DMAAWLock := false.B
       arbiter.io.DMAARLock := false.B
-      ysyx_26030103_AXI5Idle.MasterOut(arbiter.io.DMA, BeatSize = 0)
+      AXI5Idle.MasterOut(arbiter.io.DMA, BeatSize = 0)
     }
     // CLINT 的 io 是 CLINTIO，比 xbar 的 AXI5IO 多出 TimerIRQ/mtime，
     // 整包 <> 会因为多字段失败，只能按通道连。
@@ -162,9 +162,9 @@ private[ysyx_26030103] trait AXIConnect { this: ysyx_26030103 =>
     // 按 16550/PLIC 语义配置的 source 10 永远看不到中断。
     // 其余 source 保持未连接。
     val PLICSourceBits = (0 until config.MMU.PLICSources).map { sourceIndex =>
-      if (sourceIndex == ysyx_26030103_MMUProfile.ClintTimerPLICSource)
+      if (sourceIndex == MMUProfile.ClintTimerPLICSource)
         CLINT.io.TimerIRQ && config.MMU.HasSTimerIRQ.B
-      else if (sourceIndex == ysyx_26030103_MMUProfile.UartPLICSource) io.UARTIRQ
+      else if (sourceIndex == MMUProfile.UartPLICSource) io.UARTIRQ
       else false.B
     }
     PLIC.sources := Cat(PLICSourceBits.reverse)

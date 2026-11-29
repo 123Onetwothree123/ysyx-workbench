@@ -2,7 +2,7 @@ NPC_HOME := $(CURDIR)
 SHELL := /bin/bash
 # 构建根目录；每个 effective config + build signature 的实际产物在
 # build/<CONFIG_HASH>/<BUILD_SIGNATURE>/，配置投影在 build/<CONFIG_HASH>/config/。
-# 旧路径 build/ysyx_26030103_npc 等是指向当前配置/签名的兼容 symlink。
+# 旧路径 build/npc 等是指向当前配置/签名的兼容 symlink。
 BUILD_DIR = ./build
 # direct-NPC RAM 窗口。大小来自 Kconfig（默认 64 MiB），DTB、RTL、
 # C++ 加载器、Linux 打包和 SBI 测试共享同一个值，不在各个脚本中
@@ -51,7 +51,7 @@ NPC_CONFIG_EFFECTIVE_STAGE := $(NPC_CONFIG_STAGE_DIR)/NPCConfigEffective.json
 NPC_CONFIG_TYPED_STAGE := $(NPC_CONFIG_STAGE_DIR)/NPCConfigTyped.json
 # mill 的源目录固定为 npc/src，生成的 Scala 默认值必须留在 src/generated；
 # 投影目录只保存快照，不能改变 mill 实际编译的源码路径。
-NPC_CONFIG_SCALA_DEFAULTS := $(abspath src/generated/ysyx_26030103_ConfigDefaults.scala)
+NPC_CONFIG_SCALA_DEFAULTS := $(abspath src/generated/ConfigDefaults.scala)
 NPC_CONFIG_GEN_DIR := $(abspath tools/NPCConfigGEN)
 NPC_CONFIG_GEN_SOURCES := $(wildcard $(NPC_CONFIG_GEN_DIR)/*.cpp) \
 	$(wildcard $(NPC_CONFIG_GEN_DIR)/JsonConfig/*.cpp) \

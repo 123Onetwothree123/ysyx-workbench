@@ -13,10 +13,10 @@ CXXFLAGS := -std=c++20 -O2 -Wall -Wextra -I$(TEST_DIR) -I$(COMMON_DIR)
 VERILATOR_FLAGS := --cc --exe --build -j 0 -Wall -Wno-fatal -DSYNTHESIS -I$(TEST_DIR)
 
 STAMP := $(RTL_DIR)/.generated
-PLIC_RTL := $(RTL_DIR)/ysyx_26030103_PLIC.sv
-BRIDGE_RTL := $(RTL_DIR)/ysyx_26030103_AXI5WidthBridge.sv
-XBAR_RTL := $(RTL_DIR)/ysyx_26030103_AXI5Xbar.sv
-ARBITER_RTL := $(RTL_DIR)/ysyx_26030103_AXI5Arbiter.sv
+PLIC_RTL := $(RTL_DIR)/PLIC.sv
+BRIDGE_RTL := $(RTL_DIR)/AXI5WidthBridge.sv
+XBAR_RTL := $(RTL_DIR)/AXI5Xbar.sv
+ARBITER_RTL := $(RTL_DIR)/AXI5Arbiter.sv
 
 PLIC_BIN := $(BIN_DIR)/plic_claim_complete_race_test
 BRIDGE_BIN := $(BIN_DIR)/width_bridge_lock_test
@@ -29,28 +29,28 @@ SCALA_SRCS := \
 	$(TEST_DIR)/scala/PLICConfigContractTest.scala \
 	$(TEST_DIR)/build.mill \
 	$(TEST_DIR)/Makefile \
-	$(NPC_DIR)/src/Common/ysyx_26030103_PMA.scala \
-	$(NPC_DIR)/src/config/ysyx_26030103_MMUProfile.scala \
-	$(NPC_DIR)/src/generated/ysyx_26030103_ConfigDefaults.scala \
-	$(NPC_DIR)/src/Infra/ysyx_26030103_PLIC.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXIReadId.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5IO.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5AW.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5W.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5B.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5AR.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5R.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5Slave.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5Burst.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5Arbiter.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5WidthBridge.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5WidthBridgeRead.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5WidthBridgeWrite.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5Xbar.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5XbarDecode.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5XbarRead.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5XbarWrite.scala \
-	$(NPC_DIR)/src/Infra/AXI5/ysyx_26030103_AXI5XbarResponse.scala
+	$(NPC_DIR)/src/Common/PMA.scala \
+	$(NPC_DIR)/src/config/MMUProfile.scala \
+	$(NPC_DIR)/src/generated/ConfigDefaults.scala \
+	$(NPC_DIR)/src/Infra/PLIC.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXIReadId.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5IO.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5AW.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5W.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5B.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5AR.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5R.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5Slave.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5Burst.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5Arbiter.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5WidthBridge.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5WidthBridgeRead.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5WidthBridgeWrite.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5Xbar.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5XbarDecode.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5XbarRead.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5XbarWrite.scala \
+	$(NPC_DIR)/src/Infra/AXI5/AXI5XbarResponse.scala
 
 .PHONY: all test run clean
 
@@ -84,7 +84,7 @@ $(STAMP): $(SCALA_SRCS)
 $(PLIC_BIN): plic_claim_complete_race_test.cpp $(COMMON_DIR)/test_common.hpp $(STAMP)
 	@mkdir -p $(BIN_DIR)
 	$(VERILATOR) $(VERILATOR_FLAGS) \
-	  --top-module ysyx_26030103_PLIC \
+	  --top-module PLIC \
 	  --Mdir $(BUILD_DIR)/obj-plic \
 	  -CFLAGS '$(CXXFLAGS)' \
 	  -o $(abspath $@) \
@@ -93,7 +93,7 @@ $(PLIC_BIN): plic_claim_complete_race_test.cpp $(COMMON_DIR)/test_common.hpp $(S
 $(BRIDGE_BIN): width_bridge_lock_test.cpp $(COMMON_DIR)/test_common.hpp $(STAMP)
 	@mkdir -p $(BIN_DIR)
 	$(VERILATOR) $(VERILATOR_FLAGS) \
-	  --top-module ysyx_26030103_AXI5WidthBridge \
+	  --top-module AXI5WidthBridge \
 	  --Mdir $(BUILD_DIR)/obj-bridge-lock \
 	  -CFLAGS '$(CXXFLAGS)' \
 	  -o $(abspath $@) \
@@ -102,7 +102,7 @@ $(BRIDGE_BIN): width_bridge_lock_test.cpp $(COMMON_DIR)/test_common.hpp $(STAMP)
 $(XBAR_BIN): xbar_plic_pma_test.cpp $(COMMON_DIR)/test_common.hpp $(STAMP)
 	@mkdir -p $(BIN_DIR)
 	$(VERILATOR) $(VERILATOR_FLAGS) \
-	  --top-module ysyx_26030103_AXI5Xbar \
+	  --top-module AXI5Xbar \
 	  --Mdir $(BUILD_DIR)/obj-xbar-plic-pma \
 	  -CFLAGS '$(CXXFLAGS)' \
 	  -o $(abspath $@) \
@@ -111,7 +111,7 @@ $(XBAR_BIN): xbar_plic_pma_test.cpp $(COMMON_DIR)/test_common.hpp $(STAMP)
 $(ARBITER_BIN): arbiter_lock_reject_test.cpp $(COMMON_DIR)/test_common.hpp $(STAMP)
 	@mkdir -p $(BIN_DIR)
 	$(VERILATOR) $(VERILATOR_FLAGS) \
-	  --top-module ysyx_26030103_AXI5Arbiter \
+	  --top-module AXI5Arbiter \
 	  --Mdir $(BUILD_DIR)/obj-arbiter-lock \
 	  -CFLAGS '$(CXXFLAGS)' \
 	  -o $(abspath $@) \

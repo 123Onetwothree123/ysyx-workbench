@@ -79,10 +79,10 @@ test: prepare-fixtures perf-ordering-test synth-missing-stat-test \
 synth-isolation-test:
 	rm -rf $(SYNTH_ISOLATION_A) $(SYNTH_ISOLATION_B)
 	mkdir -p $(SYNTH_ISOLATION_A) $(SYNTH_ISOLATION_B)
-	printf 'module npc_a; endmodule\n' > $(SYNTH_ISOLATION_A)/ysyx_26030103_npc.sv
-	printf 'module soc_a; endmodule\n' > $(SYNTH_ISOLATION_A)/ysyx_26030103.sv
-	printf 'module npc_b; endmodule\n' > $(SYNTH_ISOLATION_B)/ysyx_26030103_npc.sv
-	printf 'module soc_b; endmodule\n' > $(SYNTH_ISOLATION_B)/ysyx_26030103.sv
+	printf 'module npc_a; endmodule\n' > $(SYNTH_ISOLATION_A)/npc.sv
+	printf 'module soc_a; endmodule\n' > $(SYNTH_ISOLATION_A)/RISCV.sv
+	printf 'module npc_b; endmodule\n' > $(SYNTH_ISOLATION_B)/npc.sv
+	printf 'module soc_b; endmodule\n' > $(SYNTH_ISOLATION_B)/RISCV.sv
 	@set -eu; \
 	$(MAKE) -C $(NPC_HOME) -o verilog synth git_commit= \
 	  BUILD_DIR=$(SYNTH_ISOLATION_A) YOSYS_STA_HOME=$(FAKE_YOSYS_HOME) \
@@ -116,8 +116,8 @@ synth-isolation-test:
 synth-missing-stat-test:
 	rm -rf $(SYNTH_MISSING_STAT)
 	mkdir -p $(SYNTH_MISSING_STAT)
-	printf 'module npc_missing; endmodule\n' > $(SYNTH_MISSING_STAT)/ysyx_26030103_npc.sv
-	printf 'module soc_missing; endmodule\n' > $(SYNTH_MISSING_STAT)/ysyx_26030103.sv
+	printf 'module npc_missing; endmodule\n' > $(SYNTH_MISSING_STAT)/npc.sv
+	printf 'module soc_missing; endmodule\n' > $(SYNTH_MISSING_STAT)/RISCV.sv
 	$(MAKE) -C $(NPC_HOME) -o verilog synth git_commit= \
 	  BUILD_DIR=$(SYNTH_MISSING_STAT) YOSYS_STA_HOME=$(FAKE_YOSYS_HOME) \
 	  SIM_TOP=npc
@@ -137,8 +137,8 @@ synth-missing-stat-test:
 synth-failure-test:
 	rm -rf $(SYNTH_FAILURE)
 	mkdir -p $(SYNTH_FAILURE)
-	printf 'module npc_failure; endmodule\n' > $(SYNTH_FAILURE)/ysyx_26030103_npc.sv
-	printf 'module soc_failure; endmodule\n' > $(SYNTH_FAILURE)/ysyx_26030103.sv
+	printf 'module npc_failure; endmodule\n' > $(SYNTH_FAILURE)/npc.sv
+	printf 'module soc_failure; endmodule\n' > $(SYNTH_FAILURE)/RISCV.sv
 	$(MAKE) -C $(NPC_HOME) -o verilog synth git_commit= \
 	  BUILD_DIR=$(SYNTH_FAILURE) YOSYS_STA_HOME=$(FAKE_YOSYS_HOME) \
 	  SIM_TOP=npc
@@ -159,18 +159,18 @@ synth-failure-test:
 # post-synthesis sub-make must rerun Verilator for the just-synthesized RTL.
 # It must do so without scheduling a second Chisel elaboration or metadata run.
 perf-ordering-test: synth-isolation-test
-	touch $(SYNTH_ISOLATION_A)/ysyx_26030103_npc
-	mkdir -p $(SYNTH_ISOLATION_A)/obj_dir_ysyx_26030103_npc
+	touch $(SYNTH_ISOLATION_A)/npc
+	mkdir -p $(SYNTH_ISOLATION_A)/obj_dir_npc
 	$(MAKE) -C $(NPC_HOME) -n git_commit= PERF_SYNTH_READY=1 \
 	  BUILD_DIR=$(SYNTH_ISOLATION_A) VERILATOR_BUILD_WRAPPER=$(FAKE_VERILATOR_BUILD) \
-	  $(SYNTH_ISOLATION_A)/ysyx_26030103_npc > $(PERF_FORCE_LOG)
+	  $(SYNTH_ISOLATION_A)/npc > $(PERF_FORCE_LOG)
 	test "$$(grep -c '^verilator ' $(PERF_FORCE_LOG))" -eq 1
-	test "$$(grep -c 'runMain ysyx_26030103_Elaborate' $(PERF_FORCE_LOG))" -eq 0
+	test "$$(grep -c 'runMain Elaborate' $(PERF_FORCE_LOG))" -eq 0
 	$(MAKE) -C $(NPC_HOME) -n -j4 perf git_commit= \
 	  BUILD_DIR=$(SYNTH_ISOLATION_A) YOSYS_STA_HOME=$(FAKE_YOSYS_HOME) \
 	  VERILATOR_BUILD_WRAPPER=$(FAKE_VERILATOR_BUILD) \
 	  SIM_TOP=npc file=/tmp/perf-ordering-guest.bin > $(PERF_ORDER_LOG)
-	test "$$(grep -c 'runMain ysyx_26030103_Elaborate' $(PERF_ORDER_LOG))" -eq 1
+	test "$$(grep -c 'runMain Elaborate' $(PERF_ORDER_LOG))" -eq 1
 	test "$$(grep -c 'tmp=".*/perf_build_metadata.txt.tmp' $(PERF_ORDER_LOG))" -eq 1
 	test "$$(grep -c '^verilator ' $(PERF_ORDER_LOG))" -eq 1
 

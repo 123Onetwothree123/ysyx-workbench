@@ -13,7 +13,7 @@ import _root_.ysyx_26030103.mem._
 import _root_.ysyx_26030103.wbu._
 import _root_.ysyx_26030103.mmu._
 
-private[ysyx_26030103] trait MemoryConnect { this: ysyx_26030103 =>
+private[ysyx_26030103] trait MemoryConnect { this: RISCV =>
   def connectMemory(): Unit = {
     // PMP 检查的是物理地址。MMU 关闭时虚拟地址等于物理地址；MMU 打开
     // 后由 IMMU 给出翻译结果，下面会覆盖这个默认连接。此前一直送虚拟
@@ -42,7 +42,7 @@ private[ysyx_26030103] trait MemoryConnect { this: ysyx_26030103 =>
     // 它同样必须杀死 IDU->EXU 边界里的年轻指令，否则故障指令之后的那条
     // 会在 trap 入口前进入 EXU。faultCommit 是寄存器输出，不引入组合环。
     val DMMUFaultCommit = DMMUOpt.map(_.io.faultCommit).getOrElse(false.B)
-    ysyx_26030103_StageConnect(
+    StageConnect(
       idu.io.out,
       exu.io.in,
       LSU.io.FlushIDEX || pipeFlush || DMMUFaultCommit,
@@ -61,7 +61,7 @@ private[ysyx_26030103] trait MemoryConnect { this: ysyx_26030103 =>
       // 仍在当拍清理 LSU/DCache，不会让故障请求留下副作用。
       val DMMUMemKillForStage = RegNext(DMMUOpt.get.io.memKill, false.B)
       exu.io.out <> DMMUOpt.get.io.in
-      ysyx_26030103_StageConnect(
+      StageConnect(
         DMMUOpt.get.io.out,
         LSU.io.in,
         LSU.io.FlushEXMEM || DMMUMemKillForStage
@@ -75,14 +75,14 @@ private[ysyx_26030103] trait MemoryConnect { this: ysyx_26030103 =>
       // 撤销在途 DMMU 请求，防止同一个 store/load 二次提交 page fault。
       DMMUOpt.get.io.memTrap := LSU.io.MemTrapCommit
     } else {
-      ysyx_26030103_StageConnect(exu.io.out, LSU.io.in, LSU.io.FlushEXMEM)
+      StageConnect(exu.io.out, LSU.io.in, LSU.io.FlushEXMEM)
       // 无 MMU 时 VA==PA；VIPT 并行端口不使用，绑定安全常量。
       LSU.io.VIPTPAddress := 0.U
       LSU.io.VIPTPAddressValid := false.B
       LSU.io.VIPTPAddressVirtualAddress := 0.U
       LSU.io.VIPTKill := false.B
     }
-    ysyx_26030103_StageConnect(LSU.io.out, wbu.io.in)
+    StageConnect(LSU.io.out, wbu.io.in)
 
     if (MMUEnabled) {
       val IMMU = IMMUOpt.get
@@ -229,19 +229,19 @@ private[ysyx_26030103] trait MemoryConnect { this: ysyx_26030103 =>
             arbiter.io.LSU.R <> LSU.io.DataBus.R
           }
           // 写 mux 只承载写通道；未使用的 AR/R 输入显式绑定。
-          ysyx_26030103_AXI5Idle.MasterOut(writeMux.io.a, write = false)
+          AXI5Idle.MasterOut(writeMux.io.a, write = false)
           PTWToAXIOpt.get.io.AXIWrite <> writeMux.io.b
           writeMux.io.out.AW <> arbiter.io.LSU.AW
           writeMux.io.out.W <> arbiter.io.LSU.W
           writeMux.io.out.B <> arbiter.io.LSU.B
-          ysyx_26030103_AXI5Idle.SlaveOut(writeMux.io.out, write = false)
+          AXI5Idle.SlaveOut(writeMux.io.out, write = false)
         case None =>
           if (config.MMU.PTWPath != "reuse_dcache") {
             arbiter.io.LSU <> LSU.io.DataBus
           }
           // 没有 A/D 写回时 PTW 写端口保持空闲。
           val PTWWrite = PTWToAXIOpt.get.io.AXIWrite
-          ysyx_26030103_AXI5Idle.SlaveOut(PTWWrite)
+          AXI5Idle.SlaveOut(PTWWrite)
       }
     } else {
       arbiter.io.LSU <> LSU.io.DataBus
@@ -282,7 +282,7 @@ private[ysyx_26030103] trait MemoryConnect { this: ysyx_26030103 =>
     LSU.io.DCacheFlush :=
       (if (
          config.DMACoherence ==
-           ysyx_26030103_DMACoherence.SoftwareFlush
+           DMACoherence.SoftwareFlush
        )
          arbiter.io.DMAWriteInvalidate || LSU.io.AtomicCommit
        else LSU.io.AtomicCommit)

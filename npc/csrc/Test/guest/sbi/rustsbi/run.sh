@@ -2,13 +2,13 @@
 # RustSBI NPC 冒烟测试。
 #
 # 用法：
-#   ./run.sh npc     # 默认，使用 npc/build/ysyx_26030103_npc
+#   ./run.sh npc     # 默认，使用 npc/build/npc
 #   ./run.sh qemu    # 交叉验证（QEMU virt 实现 PMP，固件需带 PMP）
 #
 # 依赖：
 #   - 已完成 make defconfig（RV64 + S 模式）
 #   - riscv64-unknown-elf-gcc / objcopy
-#   - NPC 模式需要先构建 npc/build/ysyx_26030103_npc
+#   - NPC 模式需要先构建 npc/build/npc
 #   - QEMU 模式需要 qemu-system-riscv64
 set -euo pipefail
 
@@ -75,10 +75,10 @@ fi
 "$OBJCOPY" -O binary "$BUILD/payload-$MODE.elf" "$BUILD/payload-$MODE.bin"
 
 if [ "$MODE" = "npc" ]; then
-    NPC_BIN="${NPC_BIN:-$NPC_HOME/build/ysyx_26030103_npc}"
+    NPC_BIN="${NPC_BIN:-$NPC_HOME/build/npc}"
     [ -x "$NPC_BIN" ] || die "找不到 NPC 仿真器 $NPC_BIN。
 请先构建：
-  make -C npc build/ysyx_26030103_npc -j\$(nproc)"
+  make -C npc build/npc -j\$(nproc)"
 
     COMBINED="$BUILD/combined.bin"
     cp "$FW_OUT/rustsbi-npc.bin" "$COMBINED"

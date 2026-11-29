@@ -456,7 +456,7 @@ std::vector<std::string> validate_config(const Config& values,
           idu_minimizer + "' 不一致；请重新运行 menuconfig/olddefconfig");
     }
   }
-  // MUL GPC 规则镜像 src/config/ysyx_26030103_MULGPCConfig.scala 的
+  // MUL GPC 规则镜像 src/config/MULGPCConfig.scala 的
   // require：K/R 范围、输出权重数量必须等于 R、权重偏移非负。
   // MULGPCConfig 在 elaboration 中始终构造，因此即使当前乘法器不是
   // Wallace/Dadda 也检查这些显式配置，避免到 L2 才失败。

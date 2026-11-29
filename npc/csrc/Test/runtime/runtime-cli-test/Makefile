@@ -3,13 +3,13 @@ SHELL := /bin/bash
 NPC_DIR := $(abspath ../../../..)
 BUILD_DIR := $(CURDIR)/build
 NO_PERF_SAVE_BUILD_DIR := $(BUILD_DIR)/no-perf-save-build
-NPC_BIN := $(NO_PERF_SAVE_BUILD_DIR)/ysyx_26030103_npc
+NPC_BIN := $(NO_PERF_SAVE_BUILD_DIR)/npc
 GOOD_BIN := $(BUILD_DIR)/good.bin
 BAD_BIN := $(BUILD_DIR)/bad.bin
 NVBOARD_GUARD_BUILD_DIR := $(BUILD_DIR)/nvboard-guard
-NVBOARD_GUARD_BIN := $(NVBOARD_GUARD_BUILD_DIR)/ysyx_26030103_npc
+NVBOARD_GUARD_BIN := $(NVBOARD_GUARD_BUILD_DIR)/npc
 PERF_SAVE_BUILD_DIR := $(BUILD_DIR)/perf-save-build
-PERF_SAVE_BIN := $(PERF_SAVE_BUILD_DIR)/ysyx_26030103_npc
+PERF_SAVE_BIN := $(PERF_SAVE_BUILD_DIR)/npc
 PERF_SAVE_RUN_DIR := $(BUILD_DIR)/perf-save-run
 
 .PHONY: all test clean build-npc build-perf-npc

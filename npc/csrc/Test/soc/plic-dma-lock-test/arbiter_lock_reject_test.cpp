@@ -4,11 +4,11 @@
 // An exclusive DMA request must never be forwarded as a normal transaction:
 // it is accepted locally, drains its W beats, and terminates with DECERR for
 // both read and write.
-#include "Vysyx_26030103_AXI5Arbiter.h"
+#include "VAXI5Arbiter.h"
 #include "test_common.hpp"
 #include <verilated.h>
 
-using DUT = Vysyx_26030103_AXI5Arbiter;
+using DUT = VAXI5Arbiter;
 
 static void defaults(DUT &dut) {
   dut.io_DMAAWLock = 0;

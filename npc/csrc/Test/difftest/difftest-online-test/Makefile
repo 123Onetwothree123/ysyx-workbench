@@ -10,7 +10,7 @@ LEGACY_REF_SO := $(TEST_DIR)/build/legacy-ref-without-state-size.so
 DIFFTEST_LOG := $(TEST_DIR)/build/difftest-online.log
 DIFFTEST_REJECT_LOG := $(TEST_DIR)/build/difftest-reject.log
 DIFFTEST_SOC_LOG := $(TEST_DIR)/build/difftest-soc.log
-NPC_BIN := $(NPC_DIR)/build/ysyx_26030103_npc
+NPC_BIN := $(NPC_DIR)/build/npc
 HOST_CXX ?= g++
 
 include $(TEST_DIR)/../common/nemu_ref.mk

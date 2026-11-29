@@ -1,7 +1,7 @@
 {
   "tests": [
     {
-      "name": "scala.ysyx_26030103.cache.ysyx_26030103_CacheControlTest",
+      "name": "scala.ysyx_26030103.cache.CacheControlTest",
       "tier": "functional",
       "command": [
         "mill",
@@ -9,7 +9,7 @@
         "-j",
         "1",
         "test.testOnly",
-        "ysyx_26030103.cache.ysyx_26030103_CacheControlTest"
+        "ysyx_26030103.cache.CacheControlTest"
       ],
       "timeout": 180,
       "tags": [

@@ -3,7 +3,7 @@
 #   make all          仅生成 rv32/rv64 裸机镜像
 #   make audit        审计 ELF 中真实存在的 C.FLD/C.FSD/C.FLW/C.FSW/SP 编码
 #   make ref32/ref64  用本仓库 nemu 构建 RV32IMAFDC / RV64IMAFDC REF
-#   make test         用当前 NPC build/ysyx_26030103_npc 跑两套 DiffTest
+#   make test         用当前 NPC build/npc 跑两套 DiffTest
 #
 # 默认日志写到 /tmp/opencode/rv32d-cfp，不在仓库内留下运行产物。
 SHELL := /bin/bash
@@ -33,9 +33,9 @@ RV64_MABI ?= lp64d
 LDFLAGS := -nostdlib -nostartfiles -mcmodel=medany -fno-pic \
 	-Wl,--no-relax -Wl,--build-id=none -Wl,-Ttext=0x80000000
 
-BIN32 ?= $(NPC_DIR)/build/ysyx_26030103_npc
+BIN32 ?= $(NPC_DIR)/build/npc
 # RV64 C.FP 用例需要独立的 RV64 DUT；RV32 DUT 不能执行 RV64 guest。
-BIN64 ?= $(NPC_DIR)/build-rv64/ysyx_26030103_npc
+BIN64 ?= $(NPC_DIR)/build-rv64/npc
 REF32 ?= $(NEMU_DIR)/build/riscv32-nemu-interpreter-so
 REF64 ?= $(NEMU_DIR)/build/riscv64-nemu-interpreter-so
 

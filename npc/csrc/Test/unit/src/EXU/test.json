@@ -1,7 +1,7 @@
 {
   "tests": [
     {
-      "name": "scala.ysyx_26030103.exu.ysyx_26030103_CSRAddressMapTest",
+      "name": "scala.ysyx_26030103.exu.CSRAddressMapTest",
       "tier": "functional",
       "command": [
         "mill",
@@ -9,7 +9,7 @@
         "-j",
         "1",
         "test.testOnly",
-        "ysyx_26030103.exu.ysyx_26030103_CSRAddressMapTest"
+        "ysyx_26030103.exu.CSRAddressMapTest"
       ],
       "timeout": 120,
       "tags": [

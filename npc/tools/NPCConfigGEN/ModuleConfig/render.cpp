@@ -229,7 +229,7 @@ std::string renderScalaDefaults(const std::map<std::string, std::string> &values
     std::ostringstream out;
     out << "package ysyx_26030103.common\n\n";
     out << "// 由 make npc-config 生成，不要手改。\n";
-    out << "object ysyx_26030103_KconfigDefaults {\n";
+    out << "object KconfigDefaults {\n";
     const auto emitVal = [&](const char *name, const char *key,
                              long long fallback) {
         out << "  val " << name << ": Long = 0x" << std::hex
@@ -240,8 +240,8 @@ std::string renderScalaDefaults(const std::map<std::string, std::string> &values
     emitVal("PLICSize", "PLIC_SIZE", defaults::PLICSize());
     emitVal("NpcRamBase", "NPC_RAM_BASE", defaults::NPCRAMBase());
     emitVal("NpcRamSize", "NPC_RAM_SIZE", defaults::NPCRAMSize());
-    out << "  val Pma: ysyx_26030103_PMAOptions = "
-           "ysyx_26030103_PMAOptions(\n";
+    out << "  val Pma: PMAOptions = "
+           "PMAOptions(\n";
     const auto emitField = [&](const char *name, const char *key,
                                long long fallback) {
         out << "    " << name << " = 0x" << std::hex

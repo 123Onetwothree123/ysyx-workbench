@@ -22,7 +22,7 @@ object CPUAXI4BundleParameters {
   )
 }
 
-class ysyx_26030103(xlen: Int, idBits: Int) extends BlackBox {
+class RISCV(xlen: Int, idBits: Int) extends BlackBox {
   val io = IO(new Bundle {
     val clock = Input(Clock())
     val reset = Input(Reset())
@@ -153,7 +153,7 @@ class ysyx_26030103(xlen: Int, idBits: Int) extends BlackBox {
     val io_perf_exu_idle_noinput      = Output(Bool())
     val io_perf_trap                  = Output(Bool())
     val io_perf_mem_waitslot          = Output(Bool())
-    // 完整 DIC 架构计数器事件 ABI：与 npc/src/ysyx_26030103_IO.scala
+    // 完整 DIC 架构计数器事件 ABI：与 npc/src/IO.scala
     // 同名、同宽，full-SoC 不再只导出早期的一小部分事件。
     val io_perf_btb_hit = Output(Bool())
     val io_perf_btb_miss = Output(Bool())
@@ -255,7 +255,7 @@ class CPU(idBits: Int, xlen: Int)(implicit p: Parameters) extends LazyModule {
     val uart_irq = IO(Input(Bool()))
     val slave = IO(Flipped(AXI4Bundle(CPUAXI4BundleParameters(xlen, xlen, idBits))))
 
-    val cpu = Module(new ysyx_26030103(xlen, idBits))
+    val cpu = Module(new RISCV(xlen, idBits))
     cpu.io.clock := clock
     cpu.io.reset := reset
     cpu.io.io_interrupt := interrupt

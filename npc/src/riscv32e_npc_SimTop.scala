@@ -2,7 +2,7 @@ package ysyx_26030103
 
 import chisel3._
 import _root_.ysyx_26030103.common._
-import _root_.ysyx_26030103.config.ysyx_26030103_NPCConfig
+import _root_.ysyx_26030103.config.NPCConfig
 import _root_.ysyx_26030103.infra._
 
 // direct-NPC的Chisel SimTop，Verilator与GSIM共用这一份顶层
@@ -11,11 +11,11 @@ import _root_.ysyx_26030103.infra._
 object Riscv32eNpcSimTop {
   // 工厂默认把SOCXLEN投影为config的生效值；显式传参可覆盖
   def apply(
-      npcConfig: ysyx_26030103_NPCConfig = ysyx_26030103_NPCConfig(),
+      npcConfig: NPCConfig = NPCConfig(),
       SOCXLEN: Int = -1,
-      RAMBytes: Long = ysyx_26030103_KconfigDefaults.NpcRamSize,
-      UARTBase: Long = ysyx_26030103_PMAOptions.Default.UARTBase,
-      RAMBase: Long = ysyx_26030103_PMAOptions.Default.NpcRAMBase
+      RAMBytes: Long = KconfigDefaults.NpcRamSize,
+      UARTBase: Long = PMAOptions.Default.UARTBase,
+      RAMBase: Long = PMAOptions.Default.NpcRAMBase
   ): Riscv32eNpcSimTop =
     new Riscv32eNpcSimTop(
       npcConfig,
@@ -27,11 +27,11 @@ object Riscv32eNpcSimTop {
 }
 
 class Riscv32eNpcSimTop(
-    val npcConfig: ysyx_26030103_NPCConfig,
+    val npcConfig: NPCConfig,
     val SOCXLEN: Int,
-    val RAMBytes: Long = ysyx_26030103_KconfigDefaults.NpcRamSize,
-    val UARTBase: Long = ysyx_26030103_PMAOptions.Default.UARTBase,
-    val RAMBase: Long = ysyx_26030103_PMAOptions.Default.NpcRAMBase
+    val RAMBytes: Long = KconfigDefaults.NpcRamSize,
+    val UARTBase: Long = PMAOptions.Default.UARTBase,
+    val RAMBase: Long = PMAOptions.Default.NpcRAMBase
 ) extends Module {
   override def desiredName: String = "riscv32e_npc_SimTop"
 
@@ -233,14 +233,14 @@ class Riscv32eNpcSimTop(
     if (npcConfig.EffectiveSocXLEN == SOCXLEN) npcConfig
     else npcConfig.copy(SOCXLENFollowCPU = false, SocXLEN = SOCXLEN)
 
-  val cpu = Module(new _root_.ysyx_26030103.ysyx_26030103(cpuConfig))
+  val cpu = Module(new _root_.ysyx_26030103.RISCV(cpuConfig))
   val ram = Module(new riscv32e_npc_AXIRAM(RAMBytes, SOCXLEN, UARTBase, RAMBase))
 
   // direct-NPC的UART中断同时直连CPU和内部PLIC source
   cpu.io.interrupt := `uart_irq`
   cpu.io.UARTIRQ := `uart_irq`
 
-  private def connectCpuMaster(slave: ysyx_26030103_AXI5IO): Unit = {
+  private def connectCpuMaster(slave: AXI5IO): Unit = {
     slave.AW.AWVALID := cpu.io.master.awvalid
     cpu.io.master.awready := slave.AW.AWREADY
     slave.AW.AWADDR := cpu.io.master.awaddr

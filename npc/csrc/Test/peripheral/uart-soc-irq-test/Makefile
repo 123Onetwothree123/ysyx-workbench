@@ -81,7 +81,7 @@ $(TEST_BIN): main.cpp $(RTL_STAMP) $(SOC_RTL)
 	  --top-module ysyxSoCFull \
 	  --Mdir $(BUILD_DIR)/obj-uart-soc-irq \
 	  -CFLAGS '$(CXXFLAGS)' -o $(abspath $@) \
-	  $(RTL_DIR)/ysyx_26030103.sv $(SOC_RTL) $(PERIP_VSRCS) $<
+	  $(RTL_DIR)/RISCV.sv $(SOC_RTL) $(PERIP_VSRCS) $<
 
 .PHONY: all test clean
 

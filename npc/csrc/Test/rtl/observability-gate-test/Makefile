@@ -10,7 +10,7 @@ ON_RTL_DIR := $(BUILD_DIR)/rtl-on
 PERF_RTL_DIR := $(BUILD_DIR)/rtl-perf
 FILE_RTL_DIR := $(BUILD_DIR)/rtl-itrace-file
 OFF_NPC_DIR := $(BUILD_DIR)/npc-off
-OFF_BIN := $(OFF_NPC_DIR)/ysyx_26030103_npc
+OFF_BIN := $(OFF_NPC_DIR)/npc
 GOOD_BIN := $(BUILD_DIR)/good.bin
 BAD_BIN := $(BUILD_DIR)/bad.bin
 
@@ -31,10 +31,10 @@ OBS_OFF_CONFIG := CONFIG_SDB=n CONFIG_DIFFTEST=n CONFIG_MTRACE=n CONFIG_ITRACE=n
 OBS_ON_CONFIG := CONFIG_SDB=y CONFIG_DIFFTEST=y CONFIG_MTRACE=y CONFIG_ITRACE=y CONFIG_FTRACE=y \
 	CONFIG_IRINGBUF=y CONFIG_PERF_DIC_ARCH_COUNTER=y
 
-OFF_RTL := $(OFF_RTL_DIR)/ysyx_26030103_npc.sv
-ON_RTL := $(ON_RTL_DIR)/ysyx_26030103_npc.sv
-PERF_RTL := $(PERF_RTL_DIR)/ysyx_26030103_npc.sv
-FILE_RTL := $(FILE_RTL_DIR)/ysyx_26030103_npc.sv
+OFF_RTL := $(OFF_RTL_DIR)/npc.sv
+ON_RTL := $(ON_RTL_DIR)/npc.sv
+PERF_RTL := $(PERF_RTL_DIR)/npc.sv
+FILE_RTL := $(FILE_RTL_DIR)/npc.sv
 
 .PHONY: all test clean
 
@@ -107,7 +107,7 @@ test: $(OFF_RTL) $(ON_RTL) $(PERF_RTL) $(FILE_RTL) $(OFF_BIN)
 		> $(BUILD_DIR)/off-core.sv
 	@! grep -Eq '^  reg .*io_debug_' $(BUILD_DIR)/off-core.sv
 	@grep -Fq 'reg  [31:0] ArchitecturalPC' $(OFF_RTL)
-	@awk '/^module ysyx_26030103_RegisterFile\(/,/^endmodule/' $(OFF_RTL) \
+	@awk '/^module RegisterFile\(/,/^endmodule/' $(OFF_RTL) \
 		> $(BUILD_DIR)/off-register-file.sv
 	@! grep -q 'io_DebugRaddr' $(BUILD_DIR)/off-register-file.sv
 	@grep -Eq 'assign io_DebugRdata = registers_[0-9]+' \
@@ -116,7 +116,7 @@ test: $(OFF_RTL) $(ON_RTL) $(PERF_RTL) $(FILE_RTL) $(OFF_BIN)
 	@grep -q 'io_debug_commit_REG' $(ON_RTL)
 	@grep -q 'assign io_debug_CSRMstatus = retireMstatus' $(ON_RTL)
 	@grep -q 'assign io_debug_MTraceAddress = MTraceAddress' $(ON_RTL)
-	@awk '/^module ysyx_26030103_RegisterFile\(/,/^endmodule/' $(ON_RTL) | \
+	@awk '/^module RegisterFile\(/,/^endmodule/' $(ON_RTL) | \
 		grep -q 'io_DebugRaddr'
 	@# PERF-only must retain registered trap accounting while still omitting
 	@# DiffTest-only CSR state and the third dynamic GPR read port.
@@ -124,7 +124,7 @@ test: $(OFF_RTL) $(ON_RTL) $(PERF_RTL) $(FILE_RTL) $(OFF_BIN)
 	@grep -q 'io_debug_TrapValid_REG' $(PERF_RTL)
 	@grep -q "assign io_debug_CSRMstatus = 32'h0" $(PERF_RTL)
 	@grep -q "assign io_debug_MTraceAddress = 32'h0" $(PERF_RTL)
-	@! awk '/^module ysyx_26030103_RegisterFile\(/,/^endmodule/' $(PERF_RTL) | \
+	@! awk '/^module RegisterFile\(/,/^endmodule/' $(PERF_RTL) | \
 		grep -q 'io_DebugRaddr'
 	@# File-only itrace is still a retire-trace consumer.
 	@grep -q 'io_debug_commit_REG' $(FILE_RTL)

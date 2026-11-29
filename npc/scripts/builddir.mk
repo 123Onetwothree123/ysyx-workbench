@@ -91,7 +91,7 @@ BIN = $(CONFIG_BUILD_DIR)/$(TOPNAME)
 BIN_NPC = $(CONFIG_BUILD_DIR)/$(TOPNAME)_npc
 NPC_OBJ_DIR = $(CONFIG_BUILD_DIR)/obj_dir_$(TOPNAME)_npc
 
-VSRCS = $(shell find $(CONFIG_BUILD_DIR) -maxdepth 1 -type f -name "*.sv" ! -name "riscv32e_npc*" ! -name "ysyx_*_npc*" ! -name "*_yosys*" ! -name "*_merged*" 2>/dev/null | sort) \
+VSRCS = $(shell find $(CONFIG_BUILD_DIR) -maxdepth 1 -type f -name "*.sv" ! -name "riscv32e_npc*" ! -name "npc.sv" ! -name "CPU.sv" ! -name "ysyx_26030103.sv" ! -name "ysyx_*_npc*" ! -name "*_yosys*" ! -name "*_merged*" 2>/dev/null | sort) \
         $(YSYXSOC_FULL_V) \
         $(shell find $(CONFIG_BUILD_DIR)/verification -type f -name "*.sv" 2>/dev/null | sort) \
         $(shell find $(YSYXSOC_PERIP_DIR) -type f -name "*.v" 2>/dev/null | sort)
@@ -100,13 +100,13 @@ VINCDIRS = $(CONFIG_BUILD_DIR) \
            $(YSYXSOC_PERIP_INCDIRS)
 
 # Chisel 生成的 SimTop 已包含 CPU/AXIRAM 的完整层次；再单独加入
-# ysyx_26030103_npc.sv 或 riscv32e_npc_AXIRAM.sv 会让 Verilator 看到重复模块。
+# npc.sv 或 riscv32e_npc_AXIRAM.sv 会让 Verilator 看到重复模块。
 NPC_VSRCS = $(CONFIG_BUILD_DIR)/riscv32e_npc_SimTop.sv \
             $(shell find $(CONFIG_BUILD_DIR)/verification -type f -name "*.sv" 2>/dev/null | sort)
 NPC_VINCDIRS = $(CONFIG_BUILD_DIR) \
                $(shell find $(CONFIG_BUILD_DIR)/verification -type d 2>/dev/null | sort)
 
-# 旧路径兼容：build/ysyx_26030103_npc 等仍可 make，成功后更新为指向当前
+# 旧路径兼容：build/npc 等仍可 make，成功后更新为指向当前
 # 配置+签名目录的 symlink。symlink 由真实构建产物作为普通依赖驱动，构建
 # 失败时不会被更新，因此不会指向半成品。
 LEGACY_BIN := $(BUILD_DIR)/$(TOPNAME)
@@ -184,7 +184,7 @@ $(CONFIG_HASH_MK): $(NPC_CONFIG_TYPED_STAGE) $(NPC_CONFIG_EFFECTIVE_STAGE) \
 	$(call npc_copy_if_changed,$(NPC_CONFIG_EFFECTIVE_STAGE),$$config_dir/NPCConfigEffective.json); \
 	$(call npc_copy_if_changed,$(NPC_CONFIG_TYPED_STAGE),$$config_dir/NPCConfigTyped.json); \
 	$(call npc_copy_if_changed,$(NPC_CONFIG_MODULE_STAGE),$$config_dir/NPCConfigModule.ixx); \
-	$(call npc_copy_if_changed,$(NPC_CONFIG_SCALA_DEFAULTS),$$config_dir/ysyx_26030103_ConfigDefaults.scala); \
+	$(call npc_copy_if_changed,$(NPC_CONFIG_SCALA_DEFAULTS),$$config_dir/ConfigDefaults.scala); \
 	mkdir -p "$(CSRC_DIR)/generated"; \
 	$(call npc_copy_if_changed,$$config_dir/NPCConfigModule.ixx,$(CSRC_DIR)/generated/NPCConfigModule.ixx); \
 	{ \

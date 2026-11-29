@@ -141,7 +141,7 @@ $(GSIM_BIN): $(GSIM_MODEL) $(GSIM_HARNESS) $(GSIM_CONFIG_STAMP) $(GSIM_MODULE_OB
 		$(GSIM_CXX) $(GSIM_LDFLAGS) "$(GSIM_OBJ_DIR)"/*.o $(GSIM_MODULE_OBJS) -o "$(GSIM_BIN)"
 
 .PHONY: gsim gsim-run
-# 旧路径 build/ysyx_26030103_gsim 在 GSIM 构建成功后更新为 symlink；
+# 旧路径 build/gsim 在 GSIM 构建成功后更新为 symlink；
 # 构建失败时保留原链接，不会指向半成品。
 $(LEGACY_GSIM_BIN): $(GSIM_BIN) build-links-force
 	@set -eu; \
@@ -209,7 +209,7 @@ $(BIN_NPC): $(SIM_GUARD) $(NVBOARD_DIRECT_GUARD) npc-direct-soc-xlen-check $(NPC
 	soc_xlen="$$($(NPC_CONFIG_GEN_BIN) --config-json '$(NPC_CONFIG_EFFECTIVE_JSON)' --get SOC_XLEN_EFFECTIVE)"; \
 	addr_msb=$$((soc_xlen - 1)); \
 	strb_msb=$$((soc_xlen / 8 - 1)); \
-	npc_rtl="$(CONFIG_BUILD_DIR)/ysyx_26030103_npc.sv"; \
+	npc_rtl="$(CONFIG_BUILD_DIR)/npc.sv"; \
 	ram_rtl="$(CONFIG_BUILD_DIR)/riscv32e_npc_AXIRAM.sv"; \
 	if ! grep -Eq "output[[:space:]]+(logic[[:space:]]+|wire[[:space:]]+)?\\[$$addr_msb:0\\][[:space:]]+io_master_awaddr" "$$npc_rtl" || \
 	   ! grep -Eq "output[[:space:]]+(logic[[:space:]]+|wire[[:space:]]+)?\\[$$addr_msb:0\\][[:space:]]+io_master_araddr" "$$npc_rtl" || \
@@ -217,7 +217,7 @@ $(BIN_NPC): $(SIM_GUARD) $(NVBOARD_DIRECT_GUARD) npc-direct-soc-xlen-check $(NPC
 	   ! grep -Eq "input[[:space:]]+(logic[[:space:]]+|wire[[:space:]]+)?\\[$$addr_msb:0\\][[:space:]]+io_master_rdata" "$$npc_rtl" || \
 	   ! grep -Eq "output[[:space:]]+(logic[[:space:]]+|wire[[:space:]]+)?\\[$$strb_msb:0\\][[:space:]]+io_master_wstrb" "$$npc_rtl"; then \
 		echo "错误：$$npc_rtl 的 master AXI 宽度与 EffectiveSocXLEN=$$soc_xlen 不一致。" >&2; \
-		echo "      请重新运行 make build/ysyx_26030103_npc，不要复用其他配置的 RTL。" >&2; \
+		echo "      请重新运行 make build/npc，不要复用其他配置的 RTL。" >&2; \
 		exit 2; \
 	fi; \
 	if ! grep -Eq "input[[:space:]]+(logic[[:space:]]+|wire[[:space:]]+)?\\[$$addr_msb:0\\][[:space:]]+io_AXI_AW_AWADDR" "$$ram_rtl" || \

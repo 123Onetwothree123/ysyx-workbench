@@ -7,7 +7,7 @@ NPC_HOME := ../../../..
 include $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../xlen.mk)
 CROSS64 ?= riscv64-unknown-elf-
 CROSS32 ?= riscv32-unknown-elf-
-BIN ?= $(NPC_HOME)/build/ysyx_26030103_npc
+BIN ?= $(NPC_HOME)/build/npc
 REF_SO64 ?= $(NPC_HOME)/../nemu/build/riscv64-nemu-interpreter-so
 REF_SO32 ?= $(NPC_HOME)/../nemu/build/riscv32-nemu-interpreter-so
 OBJCOPY64 := $(CROSS64)objcopy

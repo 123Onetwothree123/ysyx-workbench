@@ -1,7 +1,7 @@
 {
   "tests": [
     {
-      "name": "scala.ysyx_26030103.audit.ysyx_26030103_MMUVIPTConfigAuditTest",
+      "name": "scala.ysyx_26030103.audit.MMUVIPTConfigAuditTest",
       "tier": "functional",
       "command": [
         "mill",
@@ -9,7 +9,7 @@
         "-j",
         "1",
         "test.testOnly",
-        "ysyx_26030103.audit.ysyx_26030103_MMUVIPTConfigAuditTest"
+        "ysyx_26030103.audit.MMUVIPTConfigAuditTest"
       ],
       "timeout": 120,
       "tags": [

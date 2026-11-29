@@ -6,7 +6,7 @@
 void nvboard_init(int vga_clk_cycle = 1);
 void nvboard_quit();
 #endif
-import ysyx_26030103_TargetTop;
+import TargetTop;
 extern void nvboard_bind_all_pins(TargetTop* top);
 import std;
 import npc.Output;

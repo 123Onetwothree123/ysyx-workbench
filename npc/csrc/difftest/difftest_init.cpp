@@ -1,7 +1,7 @@
 module;
 #include <dlfcn.h>
 module npc.difftest.difftest;
-import ysyx_26030103_Platform;
+import Platform;
 import std;
 import npc.Output;
 import npc.NPCConfig;

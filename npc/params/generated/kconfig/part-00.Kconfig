@@ -90,7 +90,7 @@ menu "CPU 与平台"
         default FPU_IMPL_NONE if !RISCV_F
         help
           选择浮点数据通路的来源。所有后端都通过统一的
-          ysyx_26030103_FPUInterface（Decoupled 请求/响应）接入，
+          FPUInterface（Decoupled 请求/响应）接入，
           上层只依赖该接口，不直接引用 vendor 内部信号或内部变量。
           none: 不生成 FPU；RISCV_F=y 时非法。
           hardfloat: Berkeley HardFloat，vendor 接入后可用。
@@ -204,7 +204,7 @@ menu "CPU 与平台"
       depends on RISCV_M
       default MDU_IMPL_STANDARD
       help
-        所有 MDU 实现都必须提供统一的 ysyx_26030103_MDUInterface。
+        所有 MDU 实现都必须提供统一的 MDUInterface。
         standard：内置 MUL+DIV 路由和 NPC 自研乘除法核心。
         rocket：移植 Rocket Chip 的 MulDiv 引擎，作为独立 MDU 后端。
         nutshell：移植 NutShell 的 MDU 乘除法引擎，支持 RV32/RV64。
@@ -491,7 +491,7 @@ menu "CPU 与平台"
         prompt "ALU 实现后端"
         default ALU_IMPL_STANDARD
         help
-          所有 ALU 后端共享统一的 ysyx_26030103_ALUInterface，上层只依赖
+          所有 ALU 后端共享统一的 ALUInterface，上层只依赖
           A/B/ALUCtrl/result，不直接引用子模块实现。
           standard：加法、减法、移位、位逻辑并行计算，结果浅 mux。
           compact：复用一个算术单元完成加减，减少一个宽加法器，面积更小，

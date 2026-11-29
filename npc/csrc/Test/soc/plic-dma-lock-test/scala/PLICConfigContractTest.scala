@@ -1,6 +1,6 @@
 package ysyx_26030103.test
 
-import _root_.ysyx_26030103.config.ysyx_26030103_MMUProfile
+import _root_.ysyx_26030103.config.MMUProfile
 
 /** Elaboration-time PLIC configuration contract.
   *
@@ -18,7 +18,7 @@ object PLICConfigContractTest extends App {
     }
   }
 
-  val defaults = ysyx_26030103_MMUProfile()
+  val defaults = MMUProfile()
   assert(defaults.PLICSources > 10, "default PLIC must include source 10")
   assert(defaults.PLICSize >= 0x202000L,
     "default PLIC must cover the S-context claim window")
@@ -26,16 +26,16 @@ object PLICConfigContractTest extends App {
     "default PLIC must be page aligned")
 
   expectRejected("PLIC_SOURCES=10") {
-    ysyx_26030103_MMUProfile(PLICSources = 10)
+    MMUProfile(PLICSources = 10)
   }
   expectRejected("PLIC_SIZE below S claim window") {
-    ysyx_26030103_MMUProfile(PLICSize = 0x201000L)
+    MMUProfile(PLICSize = 0x201000L)
   }
   expectRejected("unaligned PLIC_BASE") {
-    ysyx_26030103_MMUProfile(PLICBase = 0x0c000001L)
+    MMUProfile(PLICBase = 0x0c000001L)
   }
   expectRejected("unaligned PLIC_SIZE") {
-    ysyx_26030103_MMUProfile(PLICSize = 0x202001L)
+    MMUProfile(PLICSize = 0x202001L)
   }
 
   println("[PASS] PLIC configuration contract")

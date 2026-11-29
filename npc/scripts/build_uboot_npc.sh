@@ -305,5 +305,5 @@ fi
 if [[ -n "$EFI_APP" ]]; then
 	info "EFI 应用：0x$(printf '%x' "$EFI_APP_ADDR_NUM")（$(stat -c '%s' "$EFI_APP") 字节）"
 fi
-info "运行：cd $NPC_HOME && ./build/ysyx_26030103_npc $OUT/npc-uboot.bin --batch"
+info "运行：cd $NPC_HOME && ./build/npc $OUT/npc-uboot.bin --batch"
 info "摘要：$PACK_INFO"

@@ -13,7 +13,7 @@ import _root_.ysyx_26030103.mem._
 import _root_.ysyx_26030103.wbu._
 import _root_.ysyx_26030103.mmu._
 
-private[ysyx_26030103] trait PipelineConnect { this: ysyx_26030103 =>
+private[ysyx_26030103] trait PipelineConnect { this: RISCV =>
   def connectPipeline(): Unit = {
     idu.io.ExValid := exu.io.HazardValid
     idu.io.ExRd := exu.io.HazardRd

@@ -13,7 +13,7 @@ import _root_.ysyx_26030103.mem._
 import _root_.ysyx_26030103.wbu._
 import _root_.ysyx_26030103.mmu._
 
-private[ysyx_26030103] trait ObservabilityConnect { this: ysyx_26030103 =>
+private[ysyx_26030103] trait ObservabilityConnect { this: RISCV =>
   def connectObservability(): Unit = {
     // 仿真 halt 是 custom-0 指令的提交事件，而不是架构 EBREAK。再寄存
     // 一拍后暴露给 C++，保证上升沿上的所有更老 GPR 写回已经生效。
@@ -344,63 +344,63 @@ private[ysyx_26030103] trait ObservabilityConnect { this: ysyx_26030103 =>
       if (config.EnablePerfDicArchCounter(key)) { signal }
       else { 0.U(width.W) }
     def MmuPerf(perf: => Option[Bool]): Bool = perf.getOrElse(false.B)
-    // 架构 PMU 事件总线。事件编号与 ysyx_26030103_PMUEventId 一致；
+    // 架构 PMU 事件总线。事件编号与 PMUEventId 一致；
     // 未打开 PMU 时总线保持 0，综合可以删除全部事件选择逻辑。
     val pmuEventBits =
-      Wire(Vec(ysyx_26030103_PMUEventID.BusWidth, Bool()))
-    pmuEventBits := VecInit(Seq.fill(ysyx_26030103_PMUEventID.BusWidth)(false.B))
+      Wire(Vec(PMUEventID.BusWidth, Bool()))
+    pmuEventBits := VecInit(Seq.fill(PMUEventID.BusWidth)(false.B))
     if (config.RISCVArchPMU) {
-      pmuEventBits(ysyx_26030103_PMUEventID.Cycles) := true.B
-      pmuEventBits(ysyx_26030103_PMUEventID.Instructions) := exu.io.RetireCommit
-      pmuEventBits(ysyx_26030103_PMUEventID.CacheReference) :=
+      pmuEventBits(PMUEventID.Cycles) := true.B
+      pmuEventBits(PMUEventID.Instructions) := exu.io.RetireCommit
+      pmuEventBits(PMUEventID.CacheReference) :=
         ICache.io.perf_hit || ICache.io.perf_miss ||
           LSU.io.DCachePerfHit || LSU.io.DCachePerfMiss
-      pmuEventBits(ysyx_26030103_PMUEventID.CacheMiss) :=
+      pmuEventBits(PMUEventID.CacheMiss) :=
         ICache.io.perf_miss || LSU.io.DCachePerfMiss
-      pmuEventBits(ysyx_26030103_PMUEventID.DCacheAccess) :=
+      pmuEventBits(PMUEventID.DCacheAccess) :=
         LSU.io.DCachePerfHit || LSU.io.DCachePerfMiss
-      pmuEventBits(ysyx_26030103_PMUEventID.DCacheMiss) := LSU.io.DCachePerfMiss
-      pmuEventBits(ysyx_26030103_PMUEventID.BranchInstruction) :=
+      pmuEventBits(PMUEventID.DCacheMiss) := LSU.io.DCachePerfMiss
+      pmuEventBits(PMUEventID.BranchInstruction) :=
         exu.io.PerfBranchOp || exu.io.PerfJalOp || exu.io.PerfJalrOp
-      pmuEventBits(ysyx_26030103_PMUEventID.BranchMispredict) :=
+      pmuEventBits(PMUEventID.BranchMispredict) :=
         exu.io.PerfBranchMispredict
-      pmuEventBits(ysyx_26030103_PMUEventID.LoadInstruction) := exu.io.PerfLoadOp
+      pmuEventBits(PMUEventID.LoadInstruction) := exu.io.PerfLoadOp
       pmuEventBits(
-        ysyx_26030103_PMUEventID.StoreInstruction
+        PMUEventID.StoreInstruction
       ) := exu.io.PerfStoreOp
-      pmuEventBits(ysyx_26030103_PMUEventID.CSRInstruction) := exu.io.PerfCSROp
-      pmuEventBits(ysyx_26030103_PMUEventID.Trap) := exu.io.PerfTrap
-      pmuEventBits(ysyx_26030103_PMUEventID.ITLBMiss) :=
+      pmuEventBits(PMUEventID.CSRInstruction) := exu.io.PerfCSROp
+      pmuEventBits(PMUEventID.Trap) := exu.io.PerfTrap
+      pmuEventBits(PMUEventID.ITLBMiss) :=
         MmuPerf(MMUUnitOpt.map(_.io.perf_itlb_miss))
-      pmuEventBits(ysyx_26030103_PMUEventID.DTLBMiss) :=
+      pmuEventBits(PMUEventID.DTLBMiss) :=
         MmuPerf(MMUUnitOpt.map(_.io.perf_dtlb_miss))
-      pmuEventBits(ysyx_26030103_PMUEventID.TLBRefill) :=
+      pmuEventBits(PMUEventID.TLBRefill) :=
         MmuPerf(MMUUnitOpt.map(_.io.perf_tlb_refill))
-      pmuEventBits(ysyx_26030103_PMUEventID.PTWWalk) :=
+      pmuEventBits(PMUEventID.PTWWalk) :=
         MmuPerf(MMUUnitOpt.map(_.io.perf_ptw_walk))
-      pmuEventBits(ysyx_26030103_PMUEventID.AXIRead) :=
+      pmuEventBits(PMUEventID.AXIRead) :=
         io.master.rvalid && io.master.rready
-      pmuEventBits(ysyx_26030103_PMUEventID.AXIWrite) :=
+      pmuEventBits(PMUEventID.AXIWrite) :=
         io.master.bvalid && io.master.bready
-      pmuEventBits(ysyx_26030103_PMUEventID.IFUStall) :=
+      pmuEventBits(PMUEventID.IFUStall) :=
         ICache.io.ResponseValid && !ICache.io.ResponseReady
-      pmuEventBits(ysyx_26030103_PMUEventID.FlushCycle) := pipeFlush
-      pmuEventBits(ysyx_26030103_PMUEventID.InterruptTaken) :=
+      pmuEventBits(PMUEventID.FlushCycle) := pipeFlush
+      pmuEventBits(PMUEventID.InterruptTaken) :=
         exu.io.PerfInterruptTaken
-      pmuEventBits(ysyx_26030103_PMUEventID.ExternalIRQ) := exu.io.Interrupt
-      pmuEventBits(ysyx_26030103_PMUEventID.TimerIRQ) := exu.io.TimerInterrupt
-      pmuEventBits(ysyx_26030103_PMUEventID.FPUActive) := exu.io.PerfFPUActive
-      pmuEventBits(ysyx_26030103_PMUEventID.MDUActive) := exu.io.PerfMDUActive
-      pmuEventBits(ysyx_26030103_PMUEventID.WBUfFull) := LSU.io.StallWriteRequest
-      pmuEventBits(ysyx_26030103_PMUEventID.UncachedAccess) :=
+      pmuEventBits(PMUEventID.ExternalIRQ) := exu.io.Interrupt
+      pmuEventBits(PMUEventID.TimerIRQ) := exu.io.TimerInterrupt
+      pmuEventBits(PMUEventID.FPUActive) := exu.io.PerfFPUActive
+      pmuEventBits(PMUEventID.MDUActive) := exu.io.PerfMDUActive
+      pmuEventBits(PMUEventID.WBUfFull) := LSU.io.StallWriteRequest
+      pmuEventBits(PMUEventID.UncachedAccess) :=
         LSU.io.Complete && !LSU.io.DCachePerfHit && !LSU.io.DCachePerfMiss
-      pmuEventBits(ysyx_26030103_PMUEventID.ICacheLineFill) :=
+      pmuEventBits(PMUEventID.ICacheLineFill) :=
         ICache.io.perf_line_fill
-      pmuEventBits(ysyx_26030103_PMUEventID.DCacheLineFill) :=
+      pmuEventBits(PMUEventID.DCacheLineFill) :=
         LSU.io.DCachePerfLineFill
-      pmuEventBits(ysyx_26030103_PMUEventID.ICacheAccess) :=
+      pmuEventBits(PMUEventID.ICacheAccess) :=
         ICache.io.perf_hit || ICache.io.perf_miss
-      pmuEventBits(ysyx_26030103_PMUEventID.ICacheMiss) := ICache.io.perf_miss
+      pmuEventBits(PMUEventID.ICacheMiss) := ICache.io.perf_miss
     }
     exu.io.PMUEvents := pmuEventBits.asUInt
     // 基础吞吐
@@ -519,7 +519,7 @@ private[ysyx_26030103] trait ObservabilityConnect { this: ysyx_26030103 =>
       perfDicArchBool("jal_btb_hit")(fetchPredictFire && JalBTB.io.hit)
     io.perf.ras_hit := perfDicArchBool("ras_hit")(
       fetchPredictFire && JalBTB.io.hit &&
-        JalBTB.io.HitKind.get === ysyx_26030103_BTBKind.Ret &&
+        JalBTB.io.HitKind.get === BTBKind.Ret &&
         RAS.io.nonempty
     )
     io.perf.branch_mispredict :=
@@ -604,7 +604,7 @@ private[ysyx_26030103] trait ObservabilityConnect { this: ysyx_26030103 =>
       )
     io.perf.ras_miss := perfDicArchBool("ras_miss")(
       fetchPredictFire && JalBTB.io.hit &&
-        JalBTB.io.HitKind.get === ysyx_26030103_BTBKind.Ret &&
+        JalBTB.io.HitKind.get === BTBKind.Ret &&
         !RAS.io.nonempty
     )
     io.perf.redirect_branch :=

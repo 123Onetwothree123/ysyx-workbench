@@ -1,11 +1,11 @@
 # RV64 trap tval/stval DiffTest 裸机回归。
 # 页表以镜像数据预置，测试本身不执行 store。
-#   make run BIN=/path/to/ysyx_26030103_npc REF_SO=/path/to/riscv64-nemu-ref.so
+#   make run BIN=/path/to/npc REF_SO=/path/to/riscv64-nemu-ref.so
 NPC_HOME := ../../../..
 CROSS ?= riscv64-unknown-elf-
 CC := $(CROSS)gcc
 OBJCOPY := $(CROSS)objcopy
-BIN ?= $(NPC_HOME)/build/ysyx_26030103_npc
+BIN ?= $(NPC_HOME)/build/npc
 REF_SO ?= $(NPC_HOME)/../nemu/build/riscv64-nemu-interpreter-so
 HOST_CXX ?= g++
 LEGACY_SHIM := build/legacy-no-tval.so

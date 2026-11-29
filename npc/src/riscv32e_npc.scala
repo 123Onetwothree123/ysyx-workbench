@@ -6,10 +6,10 @@ import _root_.ysyx_26030103.common._
 import _root_.ysyx_26030103.infra._
 
 class riscv32e_npc_AXIRAM(
-    val RAMBytes: Long = ysyx_26030103_KconfigDefaults.NpcRamSize,
+    val RAMBytes: Long = KconfigDefaults.NpcRamSize,
     val SOCXLEN: Int = 32,
-    val UARTBase: Long = ysyx_26030103_PMAOptions.Default.UARTBase,
-    val RAMBase: Long = ysyx_26030103_PMAOptions.Default.NpcRAMBase
+    val UARTBase: Long = PMAOptions.Default.UARTBase,
+    val RAMBase: Long = PMAOptions.Default.NpcRAMBase
 ) extends Module {
   require(RAMBytes > 0, "direct-NPC RAM 大小必须为正")
   require(SOCXLEN == 32 || SOCXLEN == 64,
@@ -20,7 +20,7 @@ class riscv32e_npc_AXIRAM(
   val wordBytesLog2 = log2Ceil(bytesPerWord)
   require(SOCXLEN != 64 || RAMBytes % 8 == 0,
     "direct-NPC 64 位 RAM 大小必须是 8 字节的倍数")
-  ysyx_26030103_PMAOptions.ValidateNpcRam(
+  PMAOptions.ValidateNpcRam(
     RAMBase,
     RAMBytes,
     "direct-NPC RAM 大小必须是 2 的幂",
@@ -32,7 +32,7 @@ class riscv32e_npc_AXIRAM(
   // AXIRAM的地址/数据同宽，WSTRB随字宽变化；SimTop对32/64都直接
   // 同宽连接，不再插入宽度桥
   val io = IO(new Bundle {
-    val AXI = Flipped(new ysyx_26030103_AXI5IO(SOCXLEN, SOCXLEN, 4))
+    val AXI = Flipped(new AXI5IO(SOCXLEN, SOCXLEN, 4))
     // direct-NPC 在构造 DUT 后由 C++ 将命令行镜像写入 RAM，使 RTL 和
     // DiffTest/调试器共用同一份 FlashMemory，不再依赖当前目录下可能过期的
     // program.hex。地址端口固定 32 位，由 wordIndexBits 截取实际深度，这样
@@ -57,7 +57,7 @@ class riscv32e_npc_AXIRAM(
   val wordIndexBits = log2Ceil(depth)
   val mem = SyncReadMem(depth, UInt(SOCXLEN.W))
   // 16550 兼容的 UART：TX 保持 printf 行为，RX 由仿真顶层注入。
-  val UART = Module(new ysyx_26030103_UART16550())
+  val UART = Module(new UART16550())
 
   val OKAY = 0.U(2.W)
   val SLVERR = 2.U(2.W)

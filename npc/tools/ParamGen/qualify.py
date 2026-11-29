@@ -10,7 +10,7 @@ L0  Kconfig + contract
 L1  ``NPCConfigGenerator``
     * typed JSON, effective JSON, Scala defaults and the C++ module projection
 L2  Chisel elaboration
-    * ``mill -i runMain ysyx_26030103_Elaborate --target-dir <case>/elaborate``
+    * ``mill -i runMain Elaborate --target-dir <case>/elaborate``
 
 L3/L4 (full Verilator build, simulation) are intentionally not run.
 
@@ -422,7 +422,7 @@ def run_case_l2(
         args.mill,
         "-i",
         "runMain",
-        "ysyx_26030103_Elaborate",
+        "Elaborate",
         "--target-dir",
         str(target),
     ]

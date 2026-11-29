@@ -5,11 +5,11 @@
 // elaborated with a PMA region that covers the PLIC window but marks it
 // Readable=false/Writable=false.  Neither a read nor a write may reach the
 // PLIC port; both must terminate locally with DECERR.
-#include "Vysyx_26030103_AXI5Xbar.h"
+#include "VAXI5Xbar.h"
 #include "test_common.hpp"
 #include <verilated.h>
 
-using DUT = Vysyx_26030103_AXI5Xbar;
+using DUT = VAXI5Xbar;
 
 static constexpr uint32_t PLIC_CLAIM = 0x0c201004U;
 

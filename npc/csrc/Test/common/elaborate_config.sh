@@ -21,5 +21,5 @@ JSON="$BUILD/generated/NPCConfigTyped.json"
 test -f "$JSON" || { echo "missing $JSON" >&2; exit 1; }
 
 cd "$NPC"
-NPC_CONFIG_JSON="$JSON" mill -i runMain ysyx_26030103_Elaborate \
+NPC_CONFIG_JSON="$JSON" mill -i runMain Elaborate \
   --target-dir "$TARGET_DIR"

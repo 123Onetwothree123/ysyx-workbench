@@ -6,7 +6,7 @@
 # 典型用法：
 #   make -C npc rv32_c_defconfig
 #   make -C npc verilog
-#   make -C npc build/ysyx_26030103_npc
+#   make -C npc build/npc
 #   make -C npc/csrc/Test/pipeline/rvc-test test
 #
 # 关闭 C 的负向用例：
@@ -21,7 +21,7 @@ include $(TEST_DIR)/../../xlen.mk
 CROSS ?= riscv64-unknown-elf-
 CC := $(CROSS)gcc
 OBJCOPY := $(CROSS)objcopy
-NPC_BIN ?= $(NPC_DIR)/build/ysyx_26030103_npc
+NPC_BIN ?= $(NPC_DIR)/build/npc
 REF_SO ?= $(NPC_DIR)/../nemu/build/$(if $(XLEN_IS_64),riscv64,riscv32)-nemu-interpreter-so
 RUNNER := $(TEST_DIR)/run.sh
 

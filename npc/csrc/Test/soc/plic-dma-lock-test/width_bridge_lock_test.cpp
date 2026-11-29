@@ -5,11 +5,11 @@
 // the internal transaction until the matching B / final R.  The old top-level
 // wiring sampled io.slave_awlock/arlock live, which loses exclusive requests
 // once the external master deasserts LOCK after the handshake.
-#include "Vysyx_26030103_AXI5WidthBridge.h"
+#include "VAXI5WidthBridge.h"
 #include "test_common.hpp"
 #include <verilated.h>
 
-using DUT = Vysyx_26030103_AXI5WidthBridge;
+using DUT = VAXI5WidthBridge;
 
 static void defaults(DUT &dut) {
   dut.io_in_AW_AWVALID = 0;

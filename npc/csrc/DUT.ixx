@@ -1,5 +1,5 @@
 export module npc.DUT;
-export import ysyx_26030103_TargetTop;
+export import TargetTop;
 import npc.NPCConfig;
 import std;
 import npc.DicArchCounterStats;

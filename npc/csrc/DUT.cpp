@@ -12,7 +12,7 @@ import npc.DebugStateMirror;
 import npc.ImageWords;
 import npc.ResetSequencer;
 import npc.CSRSnapshot;
-import ysyx_26030103_Platform;
+import Platform;
 import npc.Output;
 import npc.NPCConfig;
 import npc.trace.itrace;

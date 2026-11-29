@@ -43,8 +43,8 @@ run_one() {
 
 LOG_DIR="${LOG_DIR:-/tmp/opencode/rv32d-cfp}"
 NPC_DIR="$(cd "$(dirname "$0")/../../../.." && pwd)"
-BIN32="${BIN32:-$NPC_DIR/build/ysyx_26030103_npc}"
-BIN64="${BIN64:-$NPC_DIR/build-rv64/ysyx_26030103_npc}"
+BIN32="${BIN32:-$NPC_DIR/build/npc}"
+BIN64="${BIN64:-$NPC_DIR/build-rv64/npc}"
 REF32="${REF32:-$NPC_DIR/../nemu/build/riscv32-nemu-interpreter-so}"
 REF64="${REF64:-$NPC_DIR/../nemu/build/riscv64-nemu-interpreter-so}"
 TEST_DIR="$(cd "$(dirname "$0")" && pwd)"

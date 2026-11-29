@@ -24,7 +24,7 @@ VERILATOR_FLAGS := --cc --exe --build -j 0 -Wall -Wno-fatal --no-timing \
 SCALA_SOURCES := $(shell find $(NPC_DIR)/src -type f -name '*.scala' | sort)
 SOC_SCALA := $(shell find $(SOC_DIR)/src -type f -name '*.scala' | sort)
 PERIP_VSRCS := $(shell find $(SOC_DIR)/perip -type f -name '*.v' | sort)
-NPC_RTL := $(RTL_DIR)/ysyx_26030103.sv
+NPC_RTL := $(RTL_DIR)/RISCV.sv
 SOC_RTL := $(SOC_DIR)/build/ysyxSoCFull.v
 # 用本次 RV32 elaboration 的 typed JSON 生成 SoC，避免误用仓库本地
 # npc/.config（可能是 RV64）留下的旧配置。

@@ -4,7 +4,7 @@
 # include/config/auto.conf。运行前需先按目标 defconfig 构建 direct-NPC，
 # 并提供与当前 XLEN 匹配的 NEMU REF 共享库：
 #   make -C npc nanos_defconfig
-#   make -C npc build/ysyx_26030103_npc
+#   make -C npc build/npc
 #   make -C npc/csrc/Test/xlen/xlen-dual-test test \
 #       REF_SO=/path/to/riscv32-nemu-interpreter-so
 #
@@ -20,7 +20,7 @@ CROSS ?= $(XLEN_CROSS_COMPILE)
 CC := $(CROSS)gcc
 OBJCOPY := $(CROSS)objcopy
 HOST_CXX ?= g++
-NPC_BIN ?= $(NPC_DIR)/build/ysyx_26030103_npc
+NPC_BIN ?= $(NPC_DIR)/build/npc
 # DiffTest REF 必须与 DUT 的 CONFIG_XLEN 一致；脚本/CI 可显式覆盖。
 REF_SO ?= $(NPC_DIR)/../nemu/build/$(if $(XLEN_IS_64),riscv64,riscv32)-nemu-interpreter-so
 LEGACY_REF_SO := $(BUILD_DIR)/legacy-ref32-$(NPC_XLEN).so

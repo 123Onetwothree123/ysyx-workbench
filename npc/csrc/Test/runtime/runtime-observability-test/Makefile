@@ -3,7 +3,7 @@ SHELL := /bin/bash
 NPC_DIR := $(abspath ../../../..)
 BUILD_DIR := $(CURDIR)/build
 NPC_BUILD_DIR := $(BUILD_DIR)/npc-build
-NPC_BIN := $(NPC_BUILD_DIR)/ysyx_26030103_npc
+NPC_BIN := $(NPC_BUILD_DIR)/npc
 SOC_BUILD_DIR := $(BUILD_DIR)/soc-build
 SOC_BIN := $(SOC_BUILD_DIR)/ysyx_26030103
 GOOD_BIN := $(BUILD_DIR)/good.bin
@@ -47,7 +47,7 @@ test: $(GOOD_BIN) $(MEMORY_BIN) $(ILLEGAL_BIN)
 	# A non-SDB simulator must not contain the retired-store unordered_map
 	# machinery at all: performance runs cannot pay per-store hash/allocation
 	# overhead for a debugger that is not present.
-	! nm -C $(NPC_BUILD_DIR)/obj_dir_ysyx_26030103_npc/DUT.o | \
+	! nm -C $(NPC_BUILD_DIR)/obj_dir_npc/DUT.o | \
 		grep -Eq 'unordered_map|_Hashtable'
 	rm -rf $(BUILD_DIR)/console-run
 	mkdir -p $(BUILD_DIR)/console-run

@@ -44,7 +44,7 @@ GSIM_THREADS_FLAG := --threads=$(GSIM_THREADS)
 GSIM_DIR := $(abspath $(CONFIG_BUILD_DIR)/gsim)
 GSIM_CHIRRTL := $(abspath $(CONFIG_BUILD_DIR)/riscv32e_npc_SimTop.fir)
 GSIM_MODEL := $(GSIM_DIR)/riscv32e_npc_SimTop0.cpp
-GSIM_BIN := $(abspath $(CONFIG_BUILD_DIR)/ysyx_26030103_gsim)
+GSIM_BIN := $(abspath $(CONFIG_BUILD_DIR)/gsim)
 GSIM_HARNESS := $(abspath $(CSRC_DIR)/gsim/main.cpp)
 GSIM_OBJ_DIR := $(abspath $(CONFIG_BUILD_DIR)/gsim_obj)
 # gsim 侧只需要这两个共享模块（镜像打包与复位拍数）；AbiRegisterNames/
@@ -250,7 +250,7 @@ USER_CXXFLAGS = $(USER_CXX_STD_FLAG) $(MODULE_CFLAGS) $(WALL_CFLAGS) $(WERROR_CF
 VERILATOR_OPT_FLAG ?= -O3
 # 可选：生成带 Verilator --savable 状态序列化的 direct-NPC 仿真器。
 # 默认关闭，不影响正常构建；检查点实验/调试时用
-#   make VERILATOR_SAVABLE=y BUILD_DIR=... build-xxx/ysyx_26030103_npc
+#   make VERILATOR_SAVABLE=y BUILD_DIR=... build-xxx/npc
 VERILATOR_SAVABLE ?= n
 SAVABLE_VERILATOR_FLAG = $(if $(filter y,$(VERILATOR_SAVABLE)),--savable,)
 # NPC 顶层比 ysyxSoC 的 CPU 黑盒多出直接仿真别名（如 perf_trap_count）；

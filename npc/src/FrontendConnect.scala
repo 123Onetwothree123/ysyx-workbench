@@ -13,12 +13,12 @@ import _root_.ysyx_26030103.mem._
 import _root_.ysyx_26030103.wbu._
 import _root_.ysyx_26030103.mmu._
 
-private[ysyx_26030103] trait FrontendConnect { this: ysyx_26030103 =>
+private[ysyx_26030103] trait FrontendConnect { this: RISCV =>
   def connectFrontend(): Unit = {
     // ICache 响应(携带取指地址和错误标志)经冲刷流水寄存器直接进 IDU。
     // C 模式下响应先进入 IFU 的半字拼装状态机，由 IFU 输出完整指令；
     // 非 C 模式保持原有“ICache 响应直连 IDU + PC 快照队列”的数据通路。
-    val IFUResponse = Wire(Decoupled(new ysyx_26030103_IFUMessage(XLEN)))
+    val IFUResponse = Wire(Decoupled(new IFUMessage(XLEN)))
     val IFUFaultPC = RegInit(0.U(XLEN.W))
     // 取指故障写入 stval/mtval 的地址可能不同于指令起点：C 模式下 32 位
     // 指令跨字/跨页时，故障发生在第二个字（如 ...1000），而 sepc 仍是
@@ -48,8 +48,8 @@ private[ysyx_26030103] trait FrontendConnect { this: ysyx_26030103 =>
     // 两表项虚拟 PC 队列（仅非 C 路径）：允许响应与下一笔接受同拍发生。
     // C 路径由 IFU 内部串行状态机保存 arch PC，不依赖 ICache 响应级重新
     // 对齐 PC，因此不需要这个队列。
-    val fetchTag0 = RegInit(0.U.asTypeOf(new ysyx_26030103_IFUMessage(XLEN)))
-    val fetchTag1 = RegInit(0.U.asTypeOf(new ysyx_26030103_IFUMessage(XLEN)))
+    val fetchTag0 = RegInit(0.U.asTypeOf(new IFUMessage(XLEN)))
+    val fetchTag1 = RegInit(0.U.asTypeOf(new IFUMessage(XLEN)))
     val fetchTagCount = RegInit(0.U(2.W))
     // C 模式没有 fetchTagCount：只有 IFU 当前没有待交付指令、ICache 也没有
     // 更老响应时才注入 PMP 故障，保证故障指令严格排在已取指令之后。
@@ -57,13 +57,13 @@ private[ysyx_26030103] trait FrontendConnect { this: ysyx_26030103 =>
       if (config.UseC)
         PMPFetchFaultValid && !ifu.io.Out.valid && !ICache.io.ResponseValid
       else PMPFetchFaultValid && fetchTagCount === 0.U && !ICache.io.ResponseValid
-    val pushTag = WireInit(0.U.asTypeOf(new ysyx_26030103_IFUMessage(XLEN)))
+    val pushTag = WireInit(0.U.asTypeOf(new IFUMessage(XLEN)))
     // FetchPC 是架构 PC（指令起点）；非 C 时与 FetchAddr 相同。
     pushTag.PC := ifu.io.FetchPC
     pushTag.PredTaken := ifu.io.PredHit
     pushTag.PredTarget := ifu.io.PredTarget
     val popFetch = ICache.io.ResponseValid && ICache.io.ResponseReady
-    val responseTag = WireInit(0.U.asTypeOf(new ysyx_26030103_IFUMessage(XLEN)))
+    val responseTag = WireInit(0.U.asTypeOf(new IFUMessage(XLEN)))
     if (!config.UseC) {
       responseTag := Mux(fetchTagCount === 0.U, pushTag, fetchTag0)
       val pushAndPop = fetchAccept && popFetch
@@ -165,7 +165,7 @@ private[ysyx_26030103] trait FrontendConnect { this: ysyx_26030103 =>
       else 1.U(4.W)
     val fetchFaultInject =
       (if (MMUEnabled) IFUFaultValid else false.B) || PMPFetchInject
-    val faultBits = WireInit(0.U.asTypeOf(new ysyx_26030103_IFUMessage(XLEN)))
+    val faultBits = WireInit(0.U.asTypeOf(new IFUMessage(XLEN)))
     faultBits.Instruction := "h00000013".U(32.W)
     faultBits.IsCompressed := false.B
     faultBits.PC := FetchFaultPC
@@ -182,7 +182,7 @@ private[ysyx_26030103] trait FrontendConnect { this: ysyx_26030103 =>
       ifu.io.Out.ready := IFUResponse.ready && !fetchFaultInject
       ICache.io.ResponseReady := ifu.io.ResponseReady && !fetchFaultInject
     } else {
-      val normalBits = WireInit(0.U.asTypeOf(new ysyx_26030103_IFUMessage(XLEN)))
+      val normalBits = WireInit(0.U.asTypeOf(new IFUMessage(XLEN)))
       normalBits.Instruction := ICache.io.ResponseData
       normalBits.IsCompressed := false.B
       normalBits.PC := responseTag.PC
@@ -207,7 +207,7 @@ private[ysyx_26030103] trait FrontendConnect { this: ysyx_26030103 =>
         )
       }
     }
-    ysyx_26030103_StageConnect(IFUResponse, idu.io.in, pipeFlush)
+    StageConnect(IFUResponse, idu.io.in, pipeFlush)
 
     // BTB 查询使用架构 PC（C 模式下可能落在字内高半字），并按 IALIGN
     // 决定去掉 1 位还是 2 位对齐位。预测只在 IFU 的指令起点取指上生效。
@@ -268,7 +268,7 @@ private[ysyx_26030103] trait FrontendConnect { this: ysyx_26030103 =>
     ICache.io.SnoopValid :=
       (if (
          config.ICacheCoherence ==
-           ysyx_26030103_ICacheCoherence.HardwareSnoop
+           ICacheCoherence.HardwareSnoop
        ) LSU.io.StoreCommit
        else false.B)
     ICache.io.SnoopAddress := LSU.io.StoreCommitAddress

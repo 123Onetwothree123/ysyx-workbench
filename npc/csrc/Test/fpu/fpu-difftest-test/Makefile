@@ -66,8 +66,8 @@ FP_MISMATCH_SHIM := $(BUILD_DIR)/corrupt-fp-ref.so
 LEGACY_FP_SHIM := $(BUILD_DIR)/legacy-fp-ref.so
 
 # DUT/REF 默认来自当前工作树；RV32/RV64 必须分别指向对应 XLEN 的资产。
-BIN_RV32 ?= $(NPC_DIR)/build/ysyx_26030103_npc
-BIN_RV64 ?= $(NPC_DIR)/build/ysyx_26030103_npc
+BIN_RV32 ?= $(NPC_DIR)/build/npc
+BIN_RV64 ?= $(NPC_DIR)/build/npc
 # REF 默认由本目录的 fd 规则构建到 build/，不再依赖 NEMU 工作树里
 # 可能不存在的共享库。显式传入 REF_RV*=/path 可覆写。
 REF_RV32 ?= $(BUILD_DIR)/riscv32-nemu-interpreter-so
@@ -79,7 +79,7 @@ NEG_XLEN ?= $(NPC_XLEN)
 # 负向用例默认使用本目录构建的 no-F/D NPC。构建走独立 BUILD_DIR，
 # 并以命令行覆盖关闭 F/D，不修改用户的 npc/.config。
 NEG_BUILD_DIR ?= $(BUILD_DIR)/negative
-NEG_BIN := $(NEG_BUILD_DIR)/ysyx_26030103_npc
+NEG_BIN := $(NEG_BUILD_DIR)/npc
 BIN_NEG_PROVIDED := $(filter-out undefined,$(origin BIN_NEG))
 BIN_NEG ?= $(NEG_BIN)
 NEG_BIN_PREREQ := $(if $(BIN_NEG_PROVIDED),,$(NEG_BIN))

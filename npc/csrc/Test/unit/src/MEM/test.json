@@ -1,7 +1,7 @@
 {
   "tests": [
     {
-      "name": "scala.ysyx_26030103.mem.ysyx_26030103_LSUHelpersTest",
+      "name": "scala.ysyx_26030103.mem.LSUHelpersTest",
       "tier": "functional",
       "command": [
         "mill",
@@ -9,7 +9,7 @@
         "-j",
         "1",
         "test.testOnly",
-        "ysyx_26030103.mem.ysyx_26030103_LSUHelpersTest"
+        "ysyx_26030103.mem.LSUHelpersTest"
       ],
       "timeout": 180,
       "tags": [
@@ -21,7 +21,7 @@
       "cwd": "../../../bug-confirm"
     },
     {
-      "name": "scala.ysyx_26030103.mem.ysyx_26030103_LSUSegmentTest",
+      "name": "scala.ysyx_26030103.mem.LSUSegmentTest",
       "tier": "functional",
       "command": [
         "mill",
@@ -29,7 +29,7 @@
         "-j",
         "1",
         "test.testOnly",
-        "ysyx_26030103.mem.ysyx_26030103_LSUSegmentTest"
+        "ysyx_26030103.mem.LSUSegmentTest"
       ],
       "timeout": 180,
       "tags": [

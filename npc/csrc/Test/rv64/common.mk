@@ -11,7 +11,7 @@ NPC_HOME := ../../../..
 CROSS ?= riscv64-unknown-elf-
 CC := $(CROSS)gcc
 OBJCOPY := $(CROSS)objcopy
-BIN ?= $(NPC_HOME)/build/ysyx_26030103_npc
+BIN ?= $(NPC_HOME)/build/npc
 MARCH ?= rv64im_zicsr
 
 .PHONY: all run clean

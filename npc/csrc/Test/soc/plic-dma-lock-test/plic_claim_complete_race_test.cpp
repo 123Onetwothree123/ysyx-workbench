@@ -4,11 +4,11 @@
 //      claim update overwrite the complete clear (Chisel last-connect).
 //   2. The advertised UART source 10 and the S-context enable/threshold/claim
 //      window (0x2080/0x201000/0x201004) must remain usable.
-#include "Vysyx_26030103_PLIC.h"
+#include "VPLIC.h"
 #include "test_common.hpp"
 #include <verilated.h>
 
-using DUT = Vysyx_26030103_PLIC;
+using DUT = VPLIC;
 
 static constexpr uint32_t BASE = 0x0c000000U;
 static constexpr uint32_t CLAIM = BASE + 0x201004U;

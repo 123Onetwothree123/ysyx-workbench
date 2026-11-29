@@ -53,8 +53,8 @@ GUESTS := $(PROBE_RV32) $(PROBE_RV64) $(GUEST_RV32) $(GUEST_RV64)
 
 # DUT 默认来自当前 worktree 的构建目录；可通过变量覆盖。RV32/RV64 必须
 # 分别指向对应 XLEN 的 binary，不能拿 RV32 guest 去跑 RV64 DUT。
-BIN_RV32 ?= $(NPC_DIR)/build/ysyx_26030103_npc
-BIN_RV64 ?= $(NPC_DIR)/build/ysyx_26030103_npc
+BIN_RV32 ?= $(NPC_DIR)/build/npc
+BIN_RV64 ?= $(NPC_DIR)/build/npc
 # REF 默认由本目录的 rvc 规则构建到 build/，不再依赖 NEMU 工作树里
 # 可能不存在的共享库。显式传入 REF_RV*=/path 可覆写。
 REF_RV32 ?= $(BUILD_DIR)/riscv32-nemu-interpreter-so
