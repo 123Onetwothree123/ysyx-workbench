@@ -21,7 +21,7 @@ private[exu] trait EXUPerf { this: EXU =>
       !activeInst.MemoryValid && !ActiveIsMDU && !activeInst.IsCSRRW &&
       !activeInst.IsCSRRS && !activeInst.IsCSRRC && !activeInst.IsBranch && !activeInst.IsJal &&
       !activeInst.IsJalr && !activeInst.IsEcall && !activeInst.IsEbreak &&
-      !activeInst.IsMret && !activeInst.IsSimHalt && !activeInst.IsFence &&
+      !activeInst.IsMret && !activeSimHalt && !activeInst.IsFence &&
       !activeInst.IsFenceI && !activeInst.ExceptionValid
     val perfEventKind = Mux(
       !activeCommit,
@@ -54,7 +54,7 @@ private[exu] trait EXUPerf { this: EXU =>
       !activeInst.MemoryValid && !ActiveIsMDU && !activeInst.IsCSRRW &&
         !activeInst.IsCSRRS && !activeInst.IsCSRRC && !activeInst.IsBranch && !activeInst.IsJal &&
         !activeInst.IsJalr && !activeInst.IsEcall && !activeInst.IsEbreak &&
-        !activeInst.IsMret && !activeInst.IsSimHalt && !activeInst.IsFence &&
+        !activeInst.IsMret && !activeSimHalt && !activeInst.IsFence &&
         !activeInst.IsFenceI && !activeInstructionTrapValid
     io.PerfALUOp := ActiveALUClass
     io.PerfMemOp := activeInst.MemoryValid && !activeInstructionTrapValid

@@ -10,6 +10,11 @@ menu "运行时与调试"
       bool "启用SDB调试器"
       depends on !SIM_BACKEND_GSIM
       default y
+    config SIMULATION_ABI
+      bool "启用仿真 ABI（custom halt/trap_valid）"
+      default y
+      help
+        仿真专用：允许 custom-0 halt 指令 0x0000000b 和 trap_valid 退出端口；关闭后该指令按非法指令处理，综合不含退出 ABI。
     config PERF_DIC_ARCH_COUNTER
       bool "数字集成电路计算机体系结构性能计数器"
       depends on !SIM_BACKEND_GSIM

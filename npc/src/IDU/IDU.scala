@@ -190,7 +190,7 @@ class IDU(
   val isWfi            = instruction === "h10500073".U(32.W)
   // custom-0 编码只用于仿真器的 AM halt ABI。标准 EBREAK 始终保留其
   // breakpoint 异常语义，不能再被宿主机无条件当成退出请求。
-  val isSimHalt        = instruction === "h0000000b".U(32.W)
+  val isSimHalt        = config.SimulationABI.B && instruction === "h0000000b".U(32.W)
   // FENCE 和 FENCE.I 都属于 MISC-MEM 操作码类别，但在下游具有不同的
   // 顺序约束和冲刷语义。
   // 基础实现可以保守地把所有fm/pred/succ配置都执行成完整FENCE。

@@ -276,9 +276,10 @@ class EXU(
   // 带异常标记或动态发现异常的指令只提交异常，不产生访存/CSR/GPR 写、重定向、
   // 预测器训练副作用；CSR/异常/IRQ/FPU 等年长 MEM 越过精确边界，branch/jal 只等年长访存
   // （否则故障前会留下不可回滚的 BTB/RAS 状态）。
+  val instSimHalt = if (config.SimulationABI) inst.IsSimHalt else false.B
   val requiresPipelineDrain =
     inst.IsCSRRW || inst.IsCSRRS || inst.IsCSRRC || inst.IsEcall || inst.IsEbreak ||
-      inst.IsSimHalt || inst.IsMret ||
+      instSimHalt || inst.IsMret ||
       (if (hasS) inst.IsSret || inst.IsSfenceVma else false.B) ||
       (if (useF) inst.IsFPU else false.B) ||
       instructionTrapValid
@@ -346,6 +347,7 @@ class EXU(
   }.elsewhen(FPPending) {
     activeInst := FPInstReg
   }
+  val activeSimHalt = if (config.SimulationABI) activeInst.IsSimHalt else false.B
   val ActiveIsMDU = if (config.UseM) activeInst.IsMDU else false.B
   val ActiveMDUOp                        =
     if (config.UseM) activeInst.MDUOp else 0.U(MDUOperation.Width.W)
@@ -472,7 +474,7 @@ class EXU(
   // 同步异常指令不退休；IRQ抢占的指令会从mepc重做，也不退休。
   // load/store先携带退休意图进入MEM，若总线故障则由LSU清除。
   io.out.bits.Retire         := !activeInst.IsEcall && !activeInst.IsEbreak &&
-    !activeInst.IsSimHalt && activeWriteEnable
+    !activeSimHalt && activeWriteEnable
   // 只有真正提交的 CSR 写才打标记；该指令随后仍可正常退休并计入 PMU。
   io.out.bits.WritesMinstret :=
     instructionCommit && CSRUnit.io.MinstretWriteCommit

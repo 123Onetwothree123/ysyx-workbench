@@ -12,12 +12,38 @@ import std;
 import npc.Output;
 import npc;
 
+namespace
+{
+class ScopeExit
+{
+public:
+    explicit ScopeExit(std::function<void()> action) : action{std::move(action)} {}
+    ScopeExit(const ScopeExit &) = delete;
+    ScopeExit &operator=(const ScopeExit &) = delete;
+    ~ScopeExit() { Run(); }
+    void Run()
+    {
+        if (done)
+        {
+            return;
+        }
+        done = true;
+        action();
+    }
+
+private:
+    std::function<void()> action;
+    bool done{false};
+};
+}
+
 int main(int argc, char const *argv[])
 {
     setvbuf(stdout, NULL, _IONBF, 0);
     SimulationContext simulation;
     SimulationContext::SetActive(simulation);
     auto &out{simulation.Out()};
+    std::optional<ScopeExit> logGuard;
     if constexpr (npc::LogLevel > 0)
     {
         if (auto logResult{log_init(out)}; !logResult)
@@ -26,6 +52,7 @@ int main(int argc, char const *argv[])
             log_close(out);
             return 1;
         }
+        logGuard.emplace([&out] { log_close(out); });
     }
     if constexpr (npc::LogLevel > 0)
     {
@@ -34,10 +61,6 @@ int main(int argc, char const *argv[])
 
     const auto failBeforeDUT = [&out](std::string_view error) {
         out.Error("{}", error);
-        if constexpr (npc::LogLevel > 0)
-        {
-            log_close(out);
-        }
         return 1;
     };
 
@@ -61,11 +84,22 @@ int main(int argc, char const *argv[])
             }
             remaining.remove_prefix(LineEnd + 1);
         }
-        if constexpr (npc::LogLevel > 0)
-        {
-            log_close(out);
-        }
         return 0;
+    }
+    if constexpr (!npc::HasSimulationABI)
+    {
+        if constexpr (!npc::HasSDB)
+        {
+            return failBeforeDUT(
+                "当前配置关闭 SIMULATION_ABI，仿真器没有 custom halt 退出路径；"
+                "请启用 CONFIG_SIMULATION_ABI");
+        }
+        if (options->GetBatchMode())
+        {
+            return failBeforeDUT(
+                "当前配置关闭 SIMULATION_ABI，批处理模式没有 custom halt 退出路径；"
+                "请启用 CONFIG_SIMULATION_ABI");
+        }
     }
     if constexpr (!npc::HasPerfSave)
     {
@@ -120,10 +154,10 @@ int main(int argc, char const *argv[])
     DUT dut{simulation};
     // DUT/NVBoard 创建后的退出路径都必须经过这里。
     bool nvboardReady{false};
-    const auto finalize = [&dut, &nvboardReady, &out]() {
+    const auto finalize = [&dut, &logGuard, &nvboardReady]() {
         if constexpr (npc::LogLevel > 0)
         {
-            log_close(out);
+            logGuard->Run();
         }
         dut.final();
         if constexpr (npc::HasNvBoard)
@@ -134,7 +168,9 @@ int main(int argc, char const *argv[])
             }
         }
     };
-    dut.SetShutdownHook(finalize);
+    ScopeExit cleanup{finalize};
+    // 检查点走 _Exit，不经过栈析构。
+    dut.SetShutdownHook([&cleanup] { cleanup.Run(); });
     bool restored{false};
     if (const auto &restoreFile{options->GetRestoreFile()}; restoreFile)
     {
@@ -143,7 +179,6 @@ int main(int argc, char const *argv[])
             if (auto result{dut.RestoreCheckpoint(*restoreFile)}; !result)
             {
                 out.Error("{}", result.error());
-                finalize();
                 return 1;
             }
             out.Info("已恢复 Verilator 状态：{}", restoreFile->string());
@@ -153,7 +188,6 @@ int main(int argc, char const *argv[])
         {
             out.Error("--restore 需要在构建时启用 Verilator --savable "
                       "（make VERILATOR_SAVABLE=y）");
-            finalize();
             return 1;
         }
     }
@@ -178,14 +212,12 @@ int main(int argc, char const *argv[])
         if (!load)
         {
             out.Error("DiffTest 需要同时指定程序镜像");
-            finalize();
             return 1;
         }
         auto diffResult{DifftestInitialize(dut, options->GetDiffFile(), *load)};
         if (!diffResult)
         {
             out.Error("DiffTest 初始化失败：{}", diffResult.error());
-            finalize();
             return 1;
         }
     }
@@ -262,6 +294,5 @@ int main(int argc, char const *argv[])
         }
     }
     // 收尾只执行一次，且须在所有 DUT 读取之后。
-    finalize();
     return result;
 }

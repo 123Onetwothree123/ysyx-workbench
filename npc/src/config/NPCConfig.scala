@@ -104,6 +104,8 @@ case class NPCConfig(
   // 软件功能后，端口会绑常量，内部动态读 mux/事件快照寄存器可被裁剪。
   // 默认打开是为了保持直接实例化本配置的单元测试兼容；生产 elaborator
   // 会根据 Kconfig 对每一项显式赋值。
+  // 仿真专用 ABI：custom-0 halt 与 trap_valid；关闭后 custom-0 halt 按非法指令处理。
+  SimulationABI:                Boolean = true,
   SDBEnable:                    Boolean = true,
   DiffTestEnable:               Boolean = true,
   MemoryTraceEnable:            Boolean = true,
@@ -746,7 +748,8 @@ case class NPCConfig(
       s"icache_coherence=$iCacheCoherenceDesc, dma_coherence=$DMACoherenceDesc, " +
       s"icache_storage=${ICacheStorage.Name}, dcache_storage=${DCacheStorage.Name}, WBuf=$WBufDepth, " +
       s"BTB=${1 << BTBBits}x$BTBWays, JalBTB=${1 << JalBTBBits}x$JalBTBWays, " +
-      s"RAS=${1 << RASBits}, observe=${Validation.OnOff(EnableAnyObservability)}, " +
+      s"RAS=${1 << RASBits}, simulation_abi=${Validation.OnOff(SimulationABI)}, " +
+      s"observe=${Validation.OnOff(EnableAnyObservability)}, " +
       s"gpr_debug=${Validation.OnOff(EnableDynamicGPRDebug)}, dic_arch_counter=${Validation.OnOff(DicArchCounterEnable)}, " +
       s"riscv_arch_pmu=${Validation.OnOff(RISCVArchPMU)}, " +
       s"riscv_arch_pmu_zihpm=${Validation.OnOff(RiscvArchPMUZihpm)}, " +

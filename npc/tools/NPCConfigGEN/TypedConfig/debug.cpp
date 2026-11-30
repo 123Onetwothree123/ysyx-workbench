@@ -63,6 +63,8 @@ void addInterrupt(TypedFields &root, const Config &values)
 void addDebug(TypedFields &root, const Config &values)
 {
     TypedFields debug;
+    addField(debug, "simulation_abi",
+             TypedJson::boolean(flatBool(values, "SIMULATION_ABI")));
     addField(debug, "sdb", TypedJson::boolean(flatBool(values, "SDB")));
     addField(debug, "difftest",
              TypedJson::boolean(flatBool(values, "DIFFTEST")));

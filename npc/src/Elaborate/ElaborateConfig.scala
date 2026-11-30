@@ -182,6 +182,7 @@ object ElaborateConfig {
       JalBTBBits = JalBTBBits,
       JalBTBWays = JalBTBWays,
       RASBits = RASBits,
+      SimulationABI = config.bool("debug.simulation_abi", true),
       SDBEnable = sdbEnable,
       DiffTestEnable = diffTestEnable,
       MemoryTraceEnable = MemoryTraceEnable,

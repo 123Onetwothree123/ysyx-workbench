@@ -15,6 +15,7 @@
       "ICACHE_STORAGE_SRAM_NOBYPASS",
       "LINUX_INITRAMFS_ENABLE",
       "SBI_PMU_ENABLE",
+      "SIMULATION_ABI",
       "SOC_XLEN_FOLLOW_CPU"
     ],
     "enum": {

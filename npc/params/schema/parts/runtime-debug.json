@@ -150,6 +150,18 @@
           {
             "file": "npc/kconfig/Kconfig.debug",
             "kind": "symbol",
+            "line": 8,
+            "menu_path": [
+              "NPC配置菜单",
+              "运行时与调试",
+              "调试、追踪与性能"
+            ],
+            "name": "SIMULATION_ABI",
+            "order": 654
+          },
+          {
+            "file": "npc/kconfig/Kconfig.debug",
+            "kind": "symbol",
             "line": 11,
             "menu_path": [
               "NPC配置菜单",
@@ -15388,6 +15400,75 @@
           "op": "symbol"
         },
         "op": "not"
+      },
+      "prompt_condition_local": "y",
+      "prompt_condition_local_expr": {
+        "op": "const",
+        "value": "y"
+      },
+      "prompt_exists": true,
+      "range": [],
+      "range_max": null,
+      "range_min": null,
+      "selects": [],
+      "tier": "build",
+      "type": "bool",
+      "visibility": "visible"
+    },
+    {
+      "choice_default": false,
+      "choice_group": null,
+      "choice_option": false,
+      "default": "y",
+      "default_value": "y",
+      "defaults": [
+        {
+          "condition": "y",
+          "condition_expr": {
+            "op": "const",
+            "value": "y"
+          },
+          "condition_local": "y",
+          "condition_local_expr": {
+            "op": "const",
+            "value": "y"
+          },
+          "kind": "constant",
+          "value": "y"
+        }
+      ],
+      "depends_expr": {
+        "op": "const",
+        "value": "y"
+      },
+      "depends_local_expr": {
+        "op": "const",
+        "value": "y"
+      },
+      "depends_on": "y",
+      "depends_on_local": "y",
+      "derived": false,
+      "derived_reason": null,
+      "file": "npc/kconfig/Kconfig.debug",
+      "file_order": 4,
+      "help": "仿真专用：允许 custom-0 halt 指令 0x0000000b 和 trap_valid 退出端口；关闭后该指令按非法指令处理，综合不含退出 ABI。",
+      "implies": [],
+      "is_menuconfig": false,
+      "kconfig_type": "bool",
+      "line": 8,
+      "menu_path": [
+        "NPC配置菜单",
+        "运行时与调试",
+        "调试、追踪与性能"
+      ],
+      "name": "SIMULATION_ABI",
+      "node_count": 1,
+      "order": 654,
+      "prompt": "启用仿真 ABI（custom halt/trap_valid）",
+      "prompt_condition": "y",
+      "prompt_condition_expr": {
+        "op": "const",
+        "value": "y"
       },
       "prompt_condition_local": "y",
       "prompt_condition_local_expr": {

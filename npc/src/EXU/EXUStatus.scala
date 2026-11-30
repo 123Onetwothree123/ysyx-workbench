@@ -8,7 +8,7 @@ import _root_.ysyx_26030103.fpu._
 // trap/CSR/重定向状态导出给顶层与 DiffTest。
 private[exu] trait EXUStatus { this: EXU =>
   def statusBody(): Unit = {
-    io.SimHaltValid := instructionCommit && inst.IsSimHalt
+    io.SimHaltValid := instructionCommit && instSimHalt
     io.SimHaltPC := inst.PC
     io.TrapCommit := CSRUnit.io.TrapCommit
     io.TrapPC := TrapBoundaryPC

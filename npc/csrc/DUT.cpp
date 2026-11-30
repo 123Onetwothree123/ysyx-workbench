@@ -248,7 +248,10 @@ DUT::DUT(SimulationContext &Context) : context{Context}
             std::_Exit(code);
         });
 }
-DUT::~DUT() = default;
+DUT::~DUT()
+{
+    final();
+}
 void DUT::InitializeMemory(std::span<const std::uint8_t> image)
 {
 #ifdef VRISCV32E_NPC
