@@ -272,7 +272,6 @@ class IDU(
                              IsFPOp && FPFmt === FPUFmt.D && funct3 === 0.U &&
                              FPDecoderModule.io.mvOp
                            } else false.B)
-  val FPMemEncodingLegal = !FPMemOpcode || FPMemFunct3Legal
   val FPOp5Legal         = !IsFPOp || FPDecoderModule.io.legal
   val FPFunct3Legal      = !IsFPOp || FPDecoderModule.io.funct3Ok
   val FPRs2Legal         = !IsFPOp || FPDecoderModule.io.rs2Ok
@@ -283,7 +282,7 @@ class IDU(
   val FPStateEnabled     = !useF.B || io.Mstatus(14, 13) =/= 0.U(2.W)
   val FPCSRIllegal       = IsCSRInstruction && useF.B &&
     csrAddressDecoder.io.fpcsr && !FPStateEnabled
-  val FPIllegal          = FPCSRIllegal || (IsFP && (!FPFmtLegal || !FPMemEncodingLegal ||
+  val FPIllegal          = FPCSRIllegal || (IsFP && (!FPFmtLegal ||
     !FPOp5Legal || !FPFunct3Legal || !FPRs2Legal ||
     !FPRmLegal || !FPStateEnabled || FPSourceFmtIllegal || FPMvDoubleIllegal))
 
