@@ -28,40 +28,14 @@ std::optional<AccessRecord> DTraceReader::next()
 
 std::optional<AccessRecord> DTraceReader::TryParse(std::string_view line)
 {
-    if (common::IsCommentLine(line))
+    const auto record{common::ParseTraceRecord<Addr>(
+        line, common::TraceParseOptions{
+                  common::TraceDialect::Access, true, false})};
+    if (!record)
     {
         return std::nullopt;
     }
-    // mtrace 格式: "Memory Read: PC=0x..., Addr=0x..., Data=..."
-    if (line.starts_with("Memory Read") || line.starts_with("Memory Write"))
-    {
-        const auto address{common::ParseMtraceAddress<Addr>(
-            line, "Addr=0x", common::MtraceAddressTerminator::AllowTrailing)};
-        if (!address)
-        {
-            return std::nullopt;
-        }
-        return AccessRecord{*address, line.starts_with("Memory Write")};
-    }
-    // 简单格式: r/w + 空白 + 十六进制地址(不带0x前缀)
-    const bool is_write{line[0] == 'w' || line[0] == 'W'};
-    if (line[0] != 'r' && line[0] != 'R' && !is_write)
-    {
-        return std::nullopt;
-    }
-    const auto end{line.data() + line.size()};
-    auto pointer1{line.data() + 1};
-    while (pointer1 < end && (*pointer1 == ' ' || *pointer1 == '\t'))
-    {
-        ++pointer1;
-    }
-    Addr addr{};
-    auto [pointer2, errorcode2] = std::from_chars(pointer1, end, addr, 16);
-    if (errorcode2 != std::errc{})
-    {
-        return std::nullopt;
-    }
-    return AccessRecord{addr, is_write};
+    return AccessRecord{record->address, record->is_write};
 }
 
 std::size_t DTraceReader::GetCount() const

@@ -8,14 +8,11 @@ import DCacheConfig;
 import AccessRecord;
 
 DCache::DCache(const DCacheConfig& config, common::ReplacementPolicy policy)
-    : index_bits{CeilingLog2(config.get_num_blocks() / config.get_ways())}
-    , offset_bits{CeilingLog2(config.get_block_size())}
-    , ways{config.get_ways()}
+    : geometry{config.get_block_size(), config.get_num_blocks(), config.get_ways()}
     , policy{policy}
 {
-    auto SetsNumber{std::size_t{1} << index_bits};
-    sets_flat.resize(SetsNumber * ways);
-    sets = std::mdspan{sets_flat.data(), SetsNumber, ways};
+    sets_flat.resize(geometry.num_sets * geometry.ways);
+    sets = std::mdspan{sets_flat.data(), geometry.num_sets, geometry.ways};
 }
 
 void DCache::fill(entry& e, Addr tag)
@@ -28,9 +25,9 @@ void DCache::fill(entry& e, Addr tag)
 AccessOutcome DCache::access(const AccessRecord& rec)
 {
     ++tick;
-    const auto tag{rec.GetAddr() >> offset_bits};
-    const auto index{static_cast<std::size_t>(tag & static_cast<Addr>((std::size_t{1} << index_bits) - 1))};
-    const std::span<entry> set{sets.data_handle() + index * ways, ways};
+    const auto tag{geometry.Tag(rec.GetAddr())};
+    const auto index{geometry.Index(tag)};
+    const std::span<entry> set{sets.data_handle() + index * geometry.ways, geometry.ways};
 
     if (const auto it{std::ranges::find_if(set, [tag](const entry& e) { return e.valid && e.tag == tag; })}; it != set.end())
     {

@@ -1,5 +1,6 @@
 export module cache;
 import std;
+import Math;
 import types;
 
 export class CacheSim {
@@ -18,9 +19,7 @@ private:
     };
 
     CacheConfig                     config_;
-    unsigned                        offset_bits_ = 0;
-    unsigned                        num_sets_    = 0;
-    unsigned                        ways_        = 0;
+    CacheGeometry                   geometry_;
     std::vector<Block>              sets_flat_;
     std::mdspan<Block, std::dextents<std::size_t, 2>> sets_;
     std::uint64_t                   tick_ = 0;

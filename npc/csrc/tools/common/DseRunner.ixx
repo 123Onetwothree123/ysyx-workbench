@@ -25,6 +25,14 @@ inline constexpr auto ReplacementPolicyTable{std::to_array<ReplacementPolicyInfo
     {ReplacementPolicy::Random, "Random", "random"},
 })};
 inline constexpr std::size_t ReplacementPolicyCount{ReplacementPolicyTable.size()};
+// 按表顺序导出策略编号，DSE 枚举时不需要再手工 transform。
+inline auto ReplacementPolicyValues() -> std::array<unsigned, ReplacementPolicyCount>
+{
+    std::array<unsigned, ReplacementPolicyCount> values{};
+    for (std::size_t index{0}; index < ReplacementPolicyCount; ++index)
+        values[index] = std::to_underlying(ReplacementPolicyTable[index].policy);
+    return values;
+}
 static_assert(std::to_underlying(ReplacementPolicy::Random) + 1 == ReplacementPolicyCount);
 // 名称表按编号索引，顺序必须与枚举值一致。
 static_assert([] {

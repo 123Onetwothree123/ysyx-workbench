@@ -5,14 +5,11 @@ import DseRunner;
 
 CacheSim::CacheSim(const CacheConfig& cfg)
     : config_(cfg)
+    , geometry_(cfg.block_size, cfg.num_blocks, cfg.ways)
 {
-    offset_bits_ = static_cast<unsigned>(CeilingLog2(cfg.block_size));
-    num_sets_    = cfg.num_blocks / cfg.ways;
-    ways_        = cfg.ways;
-
     // 实际 cache 为连续内存 + mdspan 二维视图。
-    sets_flat_.resize(static_cast<std::size_t>(num_sets_) * ways_);
-    sets_ = std::mdspan{sets_flat_.data(), num_sets_, ways_};
+    sets_flat_.resize(geometry_.num_sets * geometry_.ways);
+    sets_ = std::mdspan{sets_flat_.data(), geometry_.num_sets, geometry_.ways};
 
     // 全相联对照 cache，用于检测 capacity miss。
     fa_ways_ = cfg.num_blocks;
@@ -66,10 +63,8 @@ auto CacheSim::access(Addr addr) -> void
     ++tick_;
     ++stats_.total;
 
-    Addr tag = addr >> offset_bits_;
-    const unsigned index = (num_sets_ > 1)
-        ? static_cast<unsigned>(tag & static_cast<Addr>(num_sets_ - 1))
-        : 0;
+    Addr tag = geometry_.Tag(addr);
+    const auto index = geometry_.Index(tag);
 
     bool first_seen = !seen_tags_.contains(tag);
     if (first_seen)
@@ -78,7 +73,7 @@ auto CacheSim::access(Addr addr) -> void
     // 全相联对照 cache 用于判定 capacity miss。
     bool fa_hit = fa_access(tag);
 
-    const std::span<Block> set{sets_.data_handle() + static_cast<std::size_t>(index) * ways_, ways_};
+    const std::span<Block> set{sets_.data_handle() + index * geometry_.ways, geometry_.ways};
     const auto hit_way{std::ranges::find_if(set, [tag](const Block& b) { return b.valid && b.tag == tag; })};
 
     if (hit_way != set.end()) {

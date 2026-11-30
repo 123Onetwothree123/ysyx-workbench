@@ -80,6 +80,77 @@ inline auto ParseMtraceAddress(std::string_view line, std::string_view marker,
     }
     return ParseFull<Address>(addressText, 16);
 }
+// 统一的 trace 解析结果：地址 + 是否写。
+template <typename Address>
+struct TraceRecord
+{
+    Address address{};
+    bool is_write{};
+};
+// 两个工具原本接受的格式不同，用显式方言保留各自行为。
+enum struct TraceDialect
+{
+    AddressOnly, // cachesim：纯地址 / mtrace，不识别 r/w 前缀
+    Access,      // dcachesim：mtrace 或 r/w + 十六进制地址
+};
+struct TraceParseOptions
+{
+    TraceDialect dialect{};
+    bool mtrace_allow_trailing{};      // 地址后允许有额外内容
+    bool mtrace_uppercase_fallback{};  // "Addr=0x" 失败后尝试 "Addr=0X"
+};
+template <typename Address>
+inline auto ParseTraceRecord(std::string_view line, TraceParseOptions options)
+    -> std::optional<TraceRecord<Address>>
+{
+    if (IsCommentLine(line))
+        return std::nullopt;
+
+    if (line.starts_with("Memory Read") || line.starts_with("Memory Write"))
+    {
+        const auto terminator{options.mtrace_allow_trailing
+                                  ? MtraceAddressTerminator::AllowTrailing
+                                  : MtraceAddressTerminator::RequireDelimiter};
+        auto address{ParseMtraceAddress<Address>(line, "Addr=0x", terminator)};
+        if (!address && options.mtrace_uppercase_fallback)
+            address = ParseMtraceAddress<Address>(line, "Addr=0X", terminator);
+        if (!address)
+            return std::nullopt;
+        return TraceRecord<Address>{*address, line.starts_with("Memory Write")};
+    }
+
+    if (options.dialect == TraceDialect::AddressOnly)
+    {
+        if (line.starts_with("0x") || line.starts_with("0X"))
+        {
+            const auto address{ParseFull<Address>(line.substr(2), 16)};
+            if (!address)
+                return std::nullopt;
+            return TraceRecord<Address>{*address, false};
+        }
+        // 统一按十进制解析，避免 stoul(base 0) 把 "0123" 当八进制
+        const auto address{ParseFull<Address>(line, 10)};
+        if (!address)
+            return std::nullopt;
+        return TraceRecord<Address>{*address, false};
+    }
+
+    // Access：r/w + 空白 + 十六进制地址；地址后的内容忽略，保持原语义。
+    if (line.empty())
+        return std::nullopt;
+    const bool is_write{line[0] == 'w' || line[0] == 'W'};
+    if (line[0] != 'r' && line[0] != 'R' && !is_write)
+        return std::nullopt;
+    auto pointer{line.data() + 1};
+    const auto end{line.data() + line.size()};
+    while (pointer < end && (*pointer == ' ' || *pointer == '\t'))
+        ++pointer;
+    Address address{};
+    const auto result{std::from_chars(pointer, end, address, 16)};
+    if (result.ec != std::errc{})
+        return std::nullopt;
+    return TraceRecord<Address>{address, is_write};
+}
 class LineReader
 {
 public:

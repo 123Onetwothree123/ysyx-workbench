@@ -35,12 +35,7 @@ void dse_run(const char* trace_path, unsigned bus_width)
     const unsigned num_blocks_list[] = {4, 8, 16, 32, 64, 128, 256, 512};
     const unsigned ways_list[] = {1, 2, 4, 8};
     // 策略编号由共享策略表导出，新增策略不会漏跑。
-    std::array<unsigned, common::ReplacementPolicyCount> repl_list{};
-    std::ranges::transform(common::ReplacementPolicyTable, repl_list.begin(),
-        [](const common::ReplacementPolicyInfo& info)
-        {
-            return std::to_underlying(info.policy);
-        });
+    const auto repl_list{common::ReplacementPolicyValues()};
     auto results = run_dse(trace_path, block_sizes, num_blocks_list, ways_list, repl_list);
     constexpr std::string_view Header{
         "块大小,块总数,容量(B),相联度,替换策略,总访问,命中,缺失,强制缺失,容量缺失,冲突缺失,命中率,缺失代价(事务数)"};
