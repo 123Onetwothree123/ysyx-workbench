@@ -25,6 +25,31 @@ using ProgramHeader = std::conditional_t<IsELF64, Elf64_Phdr, Elf32_Phdr>;
 using Half = std::conditional_t<IsELF64, Elf64_Half, Elf32_Half>;
 using Word = std::conditional_t<IsELF64, Elf64_Word, Elf32_Word>;
 using Xword = std::conditional_t<IsELF64, Elf64_Xword, Elf32_Word>;
+// ImageLoader 按文件自身 ELF class 读取，不要求与 build XLEN 一致。
+enum class ELFClassPolicy
+{
+    RequireNativeClass,
+    FollowFileClass,
+};
+struct ELFImageHeader
+{
+    std::uint8_t FileClass{};
+    std::uint16_t Type{};
+    std::uint64_t Entry{};
+    std::uint64_t ProgramHeaderOffset{};
+    std::uint16_t ProgramHeaderEntrySize{};
+    std::uint16_t ProgramHeaderCount{};
+};
+// 字段保留 ELF 原始值，不按 build XLEN 截断。
+struct ELFImageSegment
+{
+    std::uint32_t Type{};
+    std::uint64_t Offset{};
+    std::uint64_t VirtualAddress{};
+    std::uint64_t PhysicalAddress{};
+    std::uint64_t FileSize{};
+    std::uint64_t MemorySize{};
+};
 class ELFFile final
 {
 public:
@@ -85,6 +110,10 @@ private:
     std::ifstream file_{};
     std::optional<std::uint64_t> size_{};
 };
+[[nodiscard]] std::expected<ELFImageHeader, std::string> ReadImageHeader(ELFFile &file,
+                                                                        ELFClassPolicy policy = ELFClassPolicy::RequireNativeClass);
+[[nodiscard]] std::expected<std::vector<ELFImageSegment>, std::string> ReadImageSegments(ELFFile &file,
+                                                                                        const ELFImageHeader &header);
 // 校验 RISC-V 小端 ELF 头。
 [[nodiscard]] std::expected<void, std::string> validate_header(const Header &header);
 [[nodiscard]] std::expected<std::vector<SectionHeader>, std::string> read_section_headers(ELFFile &file,

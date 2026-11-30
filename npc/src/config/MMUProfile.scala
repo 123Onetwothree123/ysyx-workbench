@@ -561,14 +561,6 @@ object MMUProfile {
     (readMask, readSet, writeMask)
   }
 
-  private val mstatusFields = Seq(
-    "mie" -> BigInt("00000008", 16), "mpie" -> BigInt("00000080", 16),
-    "mpp" -> BigInt("00001800", 16), "sie" -> BigInt("00000002", 16),
-    "spie" -> BigInt("00000020", 16), "spp" -> BigInt("00000100", 16),
-    "mprv" -> BigInt("00020000", 16), "sum" -> BigInt("00040000", 16),
-    "mxr" -> BigInt("00080000", 16), "tvm" -> BigInt("00100000", 16),
-    "tw" -> BigInt("00200000", 16), "tsr" -> BigInt("00400000", 16)
-  )
   private val satpFields = Seq(
     "mode" -> BigInt("80000000", 16), "ASID" -> BigInt("7fc00000", 16),
     "PPN" -> BigInt("003fffff", 16)
@@ -589,7 +581,7 @@ object MMUProfile {
     // 而不是悄悄保留一个没有 S 入口的 U 状态。
     val hasU = envBool(env, "HAS_U", hasS)
     val (mstatusReadMask, mstatusReadSet, mstatusWriteMask) =
-      fieldMasks(mstatusFields, env, "CSR_MSTATUS", fieldDefaultRead, fieldDefaultWrite)
+      fieldMasks(MStatusMasks.fields, env, "CSR_MSTATUS", fieldDefaultRead, fieldDefaultWrite)
     val (satpReadMask, satpReadSet, satpWriteMask) =
       fieldMasks(if (xlen == 64) satpFields64 else satpFields,
         env, "CSR_SATP", fieldDefaultRead, fieldDefaultWrite)

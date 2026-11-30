@@ -5,7 +5,7 @@ import chisel3.util._
 import scala.collection.mutable
 
 import _root_.ysyx_26030103.common._
-import _root_.ysyx_26030103.config.MMUProfile
+import _root_.ysyx_26030103.config.{MMUProfile, MStatusMasks}
 
 /** CSR 地址/权限/实现的唯一表。
   *
@@ -167,7 +167,7 @@ object CSRAddressMap {
       UseF: Boolean
   ): BigInt =
     (BigInt(profile.CSRMstatusWriteMask) & 0xffffffffL) |
-      (if (UseF) MStatus.FsMask else BigInt(0))
+      (if (UseF) MStatusMasks.FsMask else BigInt(0))
 
   /** 构造当前配置的 CSR 表。
     *

@@ -24,17 +24,24 @@ class CLINTIO(
 class AXI5CLINTSlave(
     AddressWidth: Int = KconfigDefaults.NpcAddressWidth,
     DataWidth: Int = KconfigDefaults.NpcInternalBusWidth,
-    IDWidth: Int = KconfigDefaults.AXIIDWidth
+    IDWidth: Int = KconfigDefaults.AXIIDWidth,
+    CLINTBase: BigInt = BigInt("02000000", 16),
+    CLINTSize: BigInt = BigInt("10000", 16)
 ) extends Module with AXI5ChannelFire {
+  require(CLINTBase >= 0, "CLINT 基地址不能为负")
+  require(CLINTBase % 4096 == 0, "CLINT 基地址必须 4KiB 对齐")
+  require(CLINTSize >= 0x4008, "CLINT 窗口容不下 mtimecmp 高字")
+  require(CLINTBase + CLINTSize <= (BigInt(1) << AddressWidth),
+    "CLINT 地址窗口超出地址宽度")
   val io = IO(new CLINTIO(AddressWidth, DataWidth, IDWidth))
   private val addressWidth = AddressWidth
   private val dataWidth = DataWidth
   val OKAY = AXI5Resp.OKAY
   val SLVERR = AXI5Resp.SLVERR
-  val mtimeLowAddress = "h0200bff8".U(addressWidth.W) // RISC-V标准CLINT的mtime寄存器
-  val mtimeHighAddress = "h0200bffc".U(addressWidth.W)
-  val mtimecmpLowAddress = "h02004000".U(addressWidth.W)
-  val mtimecmpHighAddress = "h02004004".U(addressWidth.W)
+  val mtimeLowAddress = (CLINTBase + 0xbff8).U(addressWidth.W) // RISC-V标准CLINT的mtime寄存器
+  val mtimeHighAddress = (CLINTBase + 0xbffc).U(addressWidth.W)
+  val mtimecmpLowAddress = (CLINTBase + 0x4000).U(addressWidth.W)
+  val mtimecmpHighAddress = (CLINTBase + 0x4004).U(addressWidth.W)
   private val busWide = DataWidth == 64
   private val busWideBit = busWide.B
   private val busNarrowBit = (!busWide).B

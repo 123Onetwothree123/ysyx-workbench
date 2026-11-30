@@ -4,6 +4,7 @@ import chisel3._
 import chisel3.util._
 import _root_.ysyx_26030103.common._
 import _root_.ysyx_26030103.fpu.{FPUFlags, FPURm}
+import _root_.ysyx_26030103.config.MStatusMasks
 import CSRAddressMap.Address
 
 // 机器/监管者 CSR 与精确异常入口。页表翻译本身在 MMU 中完成；这里负责
@@ -172,13 +173,12 @@ class CSR(
   val mimpidReadData              = 0.U(32.W)
   val mhartidReadData             = 0.U(32.W)
   // SIE SPIE SPP SUM MXR；RISCV_F 时 sstatus 也包含 FS[14:13]。
-  val sstatusMask                 = "h000c0122".U(32.W) |
-    (if (UseF) FsMask.U(32.W) else 0.U(32.W))
+  val sstatusMask                 = MStatusMasks.SstatusMask.U(32.W) |
+    (if (UseF) MStatusMasks.FsMask.U(32.W) else 0.U(32.W))
   // FS 是 mstatus/sstatus 的同一份架构状态；independent 视图只把 S 模式
   // 其余字段做成独立寄存器，FS/SD 仍必须跟随 mstatus 和 FP dirty。
-  private val sstatusFsMaskValue  = if (UseF) FsMask.toLong else 0L
-  private val sstatusOwnMaskValue =
-    (0x000c0122L | sstatusFsMaskValue) & ~sstatusFsMaskValue
+  private val sstatusFsMaskValue  = if (UseF) MStatusMasks.FsMask.toLong else 0L
+  private val sstatusOwnMaskValue = MStatusMasks.SstatusOwnMask.toLong
   def isCSRAddress(address: Int): Bool = io.CSRAddress === address.U(12.W)
   // 唯一的 CSR 地址/权限/写掩码表。IDU 与 CSR 各自例化一个组合译码器，
   // 两边共用这张表，不各自维护地址比较树和实现集合。
@@ -190,7 +190,7 @@ class CSR(
   val CSRImplemented                 = csrAddressDecoder.io.valid
   // mstatus.FS 只有在 RISCV_F 时存在；profile 默认读/写掩码没有包含
   // bit[14:13]，这里按 F 开关补上，避免软件写 mstatus 后 FS 被静默清零。
-  private val mstatusFsMask          = if (UseF) FsMask.toLong else 0L
+  private val mstatusFsMask          = if (UseF) MStatusMasks.FsMask.toLong else 0L
   private val mstatusProfileReadMask =
     profile.CSRMstatusReadMask.toLong & 0xffffffffL
   private val mstatusReadMaskValue   = mstatusProfileReadMask | mstatusFsMask

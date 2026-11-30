@@ -106,7 +106,9 @@ class RISCV(
   val CLINT = Module(
     new AXI5CLINTSlave(
       AddressWidth = config.AddressWidth,
-      DataWidth = busDataWidth
+      DataWidth = busDataWidth,
+      CLINTBase = BigInt(config.CLINTBase),
+      CLINTSize = BigInt(config.CLINTSize)
     )
   )
   val PLIC = Module(

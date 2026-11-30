@@ -5,6 +5,7 @@ import Platform;
 import npc.Output;
 import npc.NPCConfig;
 import npc.SimulationContext;
+import npc.elf.ELFFile;
 
 // CACHE_PADDING 仅 direct-NPC 生效，ResetPC 同步加 padding。
 #ifdef VRISCV32E_NPC
@@ -21,6 +22,7 @@ namespace
 {
 // RV32 不允许把 64 位地址截断。
 constexpr npc::XWord kImageBase{npc::MBase};
+#ifndef VRISCV32E_NPC
 std::expected<std::vector<std::uint8_t>, std::string> ReadWholeFile(
     const std::filesystem::path &Path,
     std::uintmax_t FileSize)
@@ -42,66 +44,56 @@ std::expected<std::vector<std::uint8_t>, std::string> ReadWholeFile(
     }
     return bytes;
 }
+#endif
 // PT_LOAD 段展开为从 MBase 开始的连续镜像，使用 p_paddr。
-template <typename Ehdr, typename Phdr>
 std::expected<std::size_t, std::string> LoadELFImage(
     const std::filesystem::path &Path,
-    std::span<const std::uint8_t> File,
+    npc::elf::ELFFile &File,
     std::uintmax_t FileSize,
     SimulationContext &Context)
 {
-    if (File.size() < sizeof(Ehdr))
+    auto HeaderResult{npc::elf::ReadImageHeader(
+        File, npc::elf::ELFClassPolicy::FollowFileClass)};
+    if (!HeaderResult)
     {
-        return std::unexpected{"ELF 文件头不完整"};
+        return std::unexpected{HeaderResult.error()};
     }
-    Ehdr header{};
-    std::memcpy(&header, File.data(), sizeof(header));
-    if (header.e_ident[EI_MAG0] != ELFMAG0 ||
-        header.e_ident[EI_MAG1] != ELFMAG1 ||
-        header.e_ident[EI_MAG2] != ELFMAG2 ||
-        header.e_ident[EI_MAG3] != ELFMAG3)
-    {
-        return std::unexpected{"镜像不是 ELF 文件，也不是裸二进制"};
-    }
-    if (header.e_ident[EI_DATA] != ELFDATA2LSB)
-    {
-        return std::unexpected{"仅支持小端 ELF 镜像"};
-    }
-    if (header.e_machine != EM_RISCV)
-    {
-        return std::unexpected{std::format("ELF 目标架构不是 RISC-V：e_machine={}", static_cast<unsigned>(header.e_machine))};
-    }
-    if (header.e_type != ET_EXEC)
+    const auto &header{*HeaderResult};
+    if (header.Type != ET_EXEC)
     {
         return std::unexpected{"ELF 镜像必须是 ET_EXEC（固定地址可执行文件）"};
     }
-    if (header.e_phentsize != sizeof(Phdr) || header.e_phnum == 0)
+    const auto ProgramHeaderSize{
+        header.FileClass == ELFCLASS64 ? sizeof(Elf64_Phdr) : sizeof(Elf32_Phdr)};
+    if (header.ProgramHeaderEntrySize != ProgramHeaderSize ||
+        header.ProgramHeaderCount == 0)
     {
-        return std::unexpected{std::format("ELF 程序头格式不匹配：e_phentsize={}，期望 {}", static_cast<unsigned>(header.e_phentsize), sizeof(Phdr))};
+        return std::unexpected{std::format("ELF 程序头格式不匹配：e_phentsize={}，期望 {}", static_cast<unsigned>(header.ProgramHeaderEntrySize), ProgramHeaderSize)};
     }
-    if (header.e_phoff > FileSize ||
-        header.e_phnum > (FileSize - header.e_phoff) / sizeof(Phdr))
+    auto SegmentsResult{npc::elf::ReadImageSegments(File, header)};
+    if (!SegmentsResult)
     {
-        return std::unexpected{"ELF 程序头表超出文件范围"};
+        return std::unexpected{SegmentsResult.error()};
     }
+    const auto &segments{*SegmentsResult};
     npc::XWord imageEnd{kImageBase};
-    const auto hasLoadSegment{[&](const Phdr &Segment) {
-        if (Segment.p_type != PT_LOAD || Segment.p_memsz == 0)
+    const auto hasLoadSegment{[&](const npc::elf::ELFImageSegment &Segment) {
+        if (Segment.Type != PT_LOAD || Segment.MemorySize == 0)
         {
             return true;
         }
-        if (Segment.p_filesz > Segment.p_memsz)
+        if (Segment.FileSize > Segment.MemorySize)
         {
             return false;
         }
         // RV32 收到高位 ELF64 段必须报错，不能截断。
-        if (!npc::FitsXWord(Segment.p_paddr) ||
-            !npc::FitsXWord(Segment.p_memsz))
+        if (!npc::FitsXWord(Segment.PhysicalAddress) ||
+            !npc::FitsXWord(Segment.MemorySize))
         {
             return false;
         }
-        const auto paddr{static_cast<npc::XWord>(Segment.p_paddr)};
-        const auto memsz{static_cast<npc::XWord>(Segment.p_memsz)};
+        const auto paddr{static_cast<npc::XWord>(Segment.PhysicalAddress)};
+        const auto memsz{static_cast<npc::XWord>(Segment.MemorySize)};
         if (paddr < kImageBase ||
             paddr > std::numeric_limits<npc::XWord>::max() - memsz)
         {
@@ -110,13 +102,9 @@ std::expected<std::size_t, std::string> LoadELFImage(
         imageEnd = std::max(imageEnd, paddr + memsz);
         return true;
     }};
-    for (std::size_t Index{0}; Index < header.e_phnum; ++Index)
+    for (std::size_t Index{0}; Index < segments.size(); ++Index)
     {
-        Phdr segment{};
-        std::memcpy(&segment,
-                    File.data() + header.e_phoff + Index * sizeof(Phdr),
-                    sizeof(segment));
-        if (!hasLoadSegment(segment))
+        if (!hasLoadSegment(segments[Index]))
         {
             return std::unexpected{std::format("ELF 程序头 {} 非法（p_filesz/p_memsz/p_paddr 越界）", Index)};
         }
@@ -133,39 +121,44 @@ std::expected<std::size_t, std::string> LoadELFImage(
     }
     std::vector<std::uint8_t> image(
         static_cast<std::size_t>(imageEnd - kImageBase + kCachePadding), 0);
-    for (std::size_t Index{0}; Index < header.e_phnum; ++Index)
+    for (std::size_t Index{0}; Index < segments.size(); ++Index)
     {
-        Phdr segment{};
-        std::memcpy(&segment,
-                    File.data() + header.e_phoff + Index * sizeof(Phdr),
-                    sizeof(segment));
-        if (segment.p_type != PT_LOAD || segment.p_filesz == 0)
+        const auto &Segment{segments[Index]};
+        if (Segment.Type != PT_LOAD || Segment.FileSize == 0)
         {
             continue;
         }
-        if (segment.p_offset > FileSize ||
-            segment.p_filesz > FileSize - segment.p_offset)
+        if (!ysyx_26030103::FitsWithinCapacity(
+                Segment.Offset,
+                Segment.FileSize,
+                static_cast<std::uint64_t>(FileSize)))
         {
             return std::unexpected{std::format("ELF 段 {} 的文件范围超出镜像大小", Index)};
         }
         // 镜像从 padding 之后开始，ResetPC 也含 padding。
         const auto destination{static_cast<std::size_t>(
-            static_cast<npc::XWord>(segment.p_paddr) - kImageBase +
+            static_cast<npc::XWord>(Segment.PhysicalAddress) - kImageBase +
             kCachePadding)};
-        std::memcpy(image.data() + destination,
-                    File.data() + segment.p_offset,
-                    static_cast<std::size_t>(segment.p_filesz));
+        auto ReadResult{File.read_at(
+            Segment.Offset,
+            image.data() + destination,
+            static_cast<std::size_t>(Segment.FileSize),
+            std::format("ELF 段 {}", Index))};
+        if (!ReadResult)
+        {
+            return std::unexpected{ReadResult.error()};
+        }
     }
     // 入口须等于 RTL 的 ResetPC。
-    if (!npc::FitsXWord(header.e_entry) ||
-        static_cast<npc::XWord>(header.e_entry) !=
+    if (!npc::FitsXWord(header.Entry) ||
+        static_cast<npc::XWord>(header.Entry) !=
             static_cast<npc::XWord>(npc::ResetPC))
     {
-        return std::unexpected{std::format("ELF 入口 0x{:x} 与仿真复位 PC 0x{:x} 不一致", static_cast<std::uint64_t>(header.e_entry), static_cast<std::uint64_t>(npc::ResetPC))};
+        return std::unexpected{std::format("ELF 入口 0x{:x} 与仿真复位 PC 0x{:x} 不一致", static_cast<std::uint64_t>(header.Entry), static_cast<std::uint64_t>(npc::ResetPC))};
     }
     Context.Out().Info("ELF 镜像加载完成: {}，{} 个程序头，镜像 {} 字节",
                        Path.string(),
-                       static_cast<unsigned>(header.e_phnum),
+                       static_cast<unsigned>(header.ProgramHeaderCount),
                        image.size());
     Context.Flash() = std::move(image);
     Context.Mrom() = Context.Flash();
@@ -210,29 +203,18 @@ std::expected<std::size_t, std::string> ImageLoader::LoadFromCLI(
         }
         // 按 ELF 魔数选择加载路径，保留裸 .bin。
         {
-            std::ifstream probe(path, std::ios::binary);
-            std::array<unsigned char, EI_NIDENT> ident{};
-            probe.read(reinterpret_cast<char *>(ident.data()), ident.size());
-            if (probe && ident[EI_MAG0] == ELFMAG0 &&
-                ident[EI_MAG1] == ELFMAG1 && ident[EI_MAG2] == ELFMAG2 &&
-                ident[EI_MAG3] == ELFMAG3)
+            auto ELFResult{npc::elf::ELFFile::open(path)};
+            if (ELFResult)
             {
-                auto file{ReadWholeFile(path, FileSize)};
-                if (!file)
+                std::array<unsigned char, EI_NIDENT> identification{};
+                auto IdentificationResult{ELFResult->read_at(
+                    0, identification.data(), identification.size(), "ELF标识(ELF identification)")};
+                if (IdentificationResult && identification[EI_MAG0] == ELFMAG0 &&
+                    identification[EI_MAG1] == ELFMAG1 && identification[EI_MAG2] == ELFMAG2 &&
+                    identification[EI_MAG3] == ELFMAG3)
                 {
-                    return std::unexpected{file.error()};
+                    return LoadELFImage(path, *ELFResult, FileSize, Context);
                 }
-                if (ident[EI_CLASS] == ELFCLASS64)
-                {
-                    return LoadELFImage<Elf64_Ehdr, Elf64_Phdr>(
-                        path, *file, FileSize, Context);
-                }
-                if (ident[EI_CLASS] == ELFCLASS32)
-                {
-                    return LoadELFImage<Elf32_Ehdr, Elf32_Phdr>(
-                        path, *file, FileSize, Context);
-                }
-                return std::unexpected{std::format("不支持的 ELF class：{}", static_cast<unsigned>(ident[EI_CLASS]))};
             }
         }
 #ifndef VRISCV32E_NPC
