@@ -26,9 +26,6 @@ auto TraceReader::try_parse(const std::string& line) -> std::optional<Addr>
 }
 auto TraceReader::next() -> std::optional<Addr>
 {
-    if (!impl_)
-        return std::nullopt;
-
     return common::ReadNextRecord(impl_->reader, count_,
                                   [this](const std::string& line) { return try_parse(line); });
 }

@@ -25,10 +25,6 @@ std::expected<std::vector<std::uint8_t>, std::string> ReadWholeFile(
     const std::filesystem::path &Path,
     std::uintmax_t FileSize)
 {
-    if (FileSize > std::numeric_limits<std::size_t>::max())
-    {
-        return std::unexpected{"ELF 文件过大，无法放入进程地址空间"};
-    }
     std::ifstream ifs(Path, std::ios::binary);
     if (!ifs)
     {
@@ -265,12 +261,6 @@ std::expected<std::size_t, std::string> ImageLoader::LoadFromCLI(
                     return std::unexpected{std::format(
                         "MROM stub {} 字节超过 MROM 窗口 {} 字节",
                         stub.size(), npc::SocMSize)};
-                }
-                if (payload.size() > npc::SocFlashSize)
-                {
-                    return std::unexpected{std::format(
-                        "Flash payload {} 字节超过 Flash 窗口 {} 字节",
-                        payload.size(), npc::SocFlashSize)};
                 }
                 Context.Mrom() = std::move(stub);
                 Context.Flash() = std::move(payload);

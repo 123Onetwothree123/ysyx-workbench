@@ -29,7 +29,7 @@ std::span<const char> original_string_bytes(const std::vector<char> &table)
 }
 std::optional<std::string_view> string_at(std::span<const char> table, std::size_t offset)
 {
-    if (table.empty() || offset >= table.size())
+    if (offset >= table.size())
     {
         return std::nullopt;
     }

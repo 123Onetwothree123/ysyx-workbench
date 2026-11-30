@@ -31,6 +31,8 @@ int main() {
     32, 64, 100, 4096, 40 * 1024, 1024 * 1024, 64, 256 * 1024,
     128, 512 * 1024, 48, 2048, 64 * 1024, 96, 1024, 8 * 1024,
   };
+  static_assert(sizeof(pattern) / sizeof(pattern[0]) <=
+                static_cast<size_t>(SLOTS));
   bool ok = true;
 
   // size + 内部块头不得回绕成一个小分配。
@@ -206,7 +208,6 @@ int main() {
         break;
       }
       n++;
-      if (n >= SLOTS) break;
     }
     // 2. 填充并校验
     for (int i = 0; i < n && ok; i++) {

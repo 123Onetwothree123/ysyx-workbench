@@ -15,7 +15,6 @@ public:
     ~Output();
     Output(const Output &) = delete;
     Output &operator=(const Output &) = delete;
-    void SetMinLevel(OutputLevel Level) noexcept;
     [[nodiscard]] std::expected<void, std::string>
         OpenFile(const std::filesystem::path &Path);
     void CloseFile();
@@ -45,10 +44,7 @@ private:
     template<typename... Args>
     void Emit(OutputLevel Level, std::format_string<Args...> Format, Args &&...args)
     {
-        if (Level <= min_level)
-        {
-            Write(Level, std::format(Format, std::forward<Args>(args)...));
-        }
+        Write(Level, std::format(Format, std::forward<Args>(args)...));
     }
     [[nodiscard]] std::ostream &StreamFor(OutputLevel Level) noexcept;
     [[nodiscard]] bool UseColor(OutputLevel Level) const noexcept;
@@ -56,7 +52,6 @@ private:
     // 换行须在 ANSI 复位码之前写出，故由参数控制而不是调用方补。
     void WriteImpl(OutputLevel level, std::string_view text, bool AppendNewline);
     std::ofstream file;
-    OutputLevel min_level{OutputLevel::Debug};
     bool stdout_color{false};
     bool stderr_color{false};
 };

@@ -20,10 +20,6 @@ Output::~Output()
 {
     CloseFile();
 }
-void Output::SetMinLevel(OutputLevel Level) noexcept
-{
-    min_level = Level;
-}
 std::expected<void, std::string> Output::OpenFile(const std::filesystem::path &Path)
 {
     CloseFile();

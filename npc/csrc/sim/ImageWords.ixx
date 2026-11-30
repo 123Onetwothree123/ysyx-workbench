@@ -142,10 +142,6 @@ template <typename Word, typename Emit>
         for (std::size_t ByteIndex{0}; ByteIndex < Width; ++ByteIndex)
         {
             const std::uint64_t Absolute{ByteBase + ByteIndex};
-            if (Absolute < StartOffset)
-            {
-                continue;
-            }
             const std::uint64_t ImageIndex{Absolute - StartOffset};
             if (ImageIndex < ImageBytes)
             {

@@ -87,10 +87,6 @@ std::vector<ReadelfFunction> build_functions(std::span<const Symbol> symbols, st
 std::optional<ReadelfFunction> find_function(std::span<const ReadelfFunction> functions,
                                              std::size_t address) noexcept
 {
-    if (functions.empty())
-    {
-        return std::nullopt;
-    }
     const auto it{std::ranges::upper_bound(functions, address, {}, &ReadelfFunction::start)};
     if (it == functions.begin())
     {

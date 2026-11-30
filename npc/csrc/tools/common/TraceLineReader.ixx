@@ -136,8 +136,6 @@ inline auto ParseTraceRecord(std::string_view line, TraceParseOptions options)
     }
 
     // Access：r/w + 空白 + 十六进制地址；地址后的内容忽略，保持原语义。
-    if (line.empty())
-        return std::nullopt;
     const bool is_write{line[0] == 'w' || line[0] == 'W'};
     if (line[0] != 'r' && line[0] != 'R' && !is_write)
         return std::nullopt;

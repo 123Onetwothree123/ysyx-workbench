@@ -94,7 +94,7 @@ private:
         catch (...) { return std::nullopt; }
     }
     std::optional<Json> ObjectValue() {
-        if (!Eat('{')) return std::nullopt;
+        Eat('{');
         Json::Object obj;
         if (Eat('}')) return Json{std::move(obj)};
         while (true) {
@@ -108,7 +108,7 @@ private:
         }
     }
     std::optional<Json> ArrayValue() {
-        if (!Eat('[')) return std::nullopt;
+        Eat('[');
         Json::Array arr;
         if (Eat(']')) return Json{std::move(arr)};
         while (true) {
