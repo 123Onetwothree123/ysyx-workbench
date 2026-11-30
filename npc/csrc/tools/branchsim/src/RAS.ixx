@@ -1,6 +1,15 @@
 export module RAS;
 import std;
 import BranchRecord;
+namespace
+{
+auto RasCapacity(std::size_t bits) -> std::size_t
+{
+    if (bits >= 64)
+        throw std::runtime_error(std::format("RAS bits 必须小于 64: {}", bits));
+    return std::size_t{1} << bits;
+}
+}
 // call 压入 pc+4，ret 弹出；循环缓冲，满覆盖最旧，空栈返回 nullopt。
 export class RAS
 {
@@ -10,7 +19,7 @@ private:
     std::size_t count{0};
 public:
     RAS() = default;
-    explicit RAS(std::size_t bits) : buf(std::size_t{1} << bits) {}
+    explicit RAS(std::size_t bits) : buf(RasCapacity(bits)) {}
     void push(Addr addr)
     {
         buf[top] = addr;

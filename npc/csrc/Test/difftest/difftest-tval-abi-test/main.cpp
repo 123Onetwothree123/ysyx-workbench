@@ -95,17 +95,16 @@ struct Csr32 {
 static_assert(sizeof(Csr32) == 16);
 static_assert(sizeof(Csr64) == 32);
 
-template <typename State, typename Csr, typename Word>
+template <typename State, typename Csr, typename Word, std::size_t CodeSize>
 class Harness {
+  static_assert(CodeSize <= 4096, "code too large");
 public:
-  Harness(Ref &ref, std::size_t codeSize) : ref_(ref) {
+  Harness(Ref &ref) : ref_(ref) {
     check(sizeof(State) == ref.stateSize(), "state width mismatch");
     std::array<std::uint8_t, 4096> code{};
-    check(codeSize <= code.size(), "code too large");
     code_ = code;
   }
   void writeCode(std::size_t offset, std::initializer_list<std::uint32_t> words) {
-    check(offset + words.size() * 4 <= code_.size(), "code overflow");
     std::size_t i = 0;
     for (const auto word : words) {
       std::memcpy(code_.data() + offset + i * 4, &word, 4);
@@ -157,7 +156,7 @@ constexpr std::uint32_t kCsrwPmpCfg0 = 0x3a029073U;
 
 template <typename State, typename Csr, typename Word>
 void runChecks(Ref &ref, Word expectedTval) {
-  Harness<State, Csr, Word> h(ref, 0x200);
+  Harness<State, Csr, Word, 0x200> h(ref);
   // M 模式 trap 目标：读 mtval。
   h.writeCode(0x00, {kCsrrMtval, kMret});
   // S 模式 trap 目标：读 stval。

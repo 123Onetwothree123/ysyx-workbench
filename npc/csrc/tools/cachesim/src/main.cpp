@@ -11,12 +11,12 @@ import stats;
 import dse;
 
 namespace {
-auto parse_repl(std::string_view s) -> common::ReplacementPolicy
+auto parse_repl(std::string_view s) -> std::optional<common::ReplacementPolicy>
 {
     if (const auto policy{common::ParseReplacementPolicy(s)})
-        return *policy;
-    std::println(std::cerr, "未知替换策略: {}, 使用默认 FIFO", s);
-    return common::ReplacementPolicy::FIFO;
+        return policy;
+    std::println(std::cerr, "错误: 未知替换策略: {}", s);
+    return std::nullopt;
 }
 void single_run(CacheConfig config, const char* trace_path)
 {
@@ -109,8 +109,12 @@ auto main(int argc, char* argv[]) -> int
             return 1;
         }
     }
-    if (const auto value{cli.Value("--replacement")})
-        config.repl_policy = parse_repl(*value);
+    if (const auto value{cli.Value("--replacement")}) {
+        const auto policy{parse_repl(*value)};
+        if (!policy)
+            return 1;
+        config.repl_policy = *policy;
+    }
 
     const auto traceArgument{common::RequireSinglePositionalArgument(
         cli, common::PositionalArgumentSide::Back, "未指定 trace 文件")};

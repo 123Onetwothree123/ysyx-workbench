@@ -130,7 +130,7 @@ static void PrintGPR(DUT &dut, Output &out)
             rows[i].arch_name = "pc";
             rows[i].abi_name = "pc";
             auto result{dut.ReadPC()};
-            rows[i].value = result ? *result : 0;
+            rows[i].value = result.value();
         }
         else
         {
@@ -138,7 +138,7 @@ static void PrintGPR(DUT &dut, Output &out)
             rows[i].arch_name = std::format("x{}", reg_idx);
             rows[i].abi_name = get_reg_abi_name(reg_idx);
             auto result{dut.ReadGPR(static_cast<std::uint32_t>(reg_idx))};
-            rows[i].value = result ? *result : 0;
+            rows[i].value = result.value();
         }
         rows[i].desc =
             GetRegisterStyle(ClassifyRegister(rows[i].arch_name, rows[i].abi_name)).description;

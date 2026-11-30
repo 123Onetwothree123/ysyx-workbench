@@ -1,3 +1,4 @@
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <fcntl.h>
@@ -148,7 +149,7 @@ bool ReadFile(const fs::path &path, std::string &out) {
     out.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
     return true;
 }
-std::optional<TestCase> MakeTest(const Json &j, const fs::path &base) {
+std::optional<TestCase> MakeTest(const Json &j, const fs::path &base, std::string *error = nullptr) {
     TestCase t;
     if (!j.IsObject()) return std::nullopt;
     const auto &o = j.Obj();
@@ -158,7 +159,10 @@ std::optional<TestCase> MakeTest(const Json &j, const fs::path &base) {
     it = o.find("tier");
     if (it == o.end() || !it->second.IsString()) return std::nullopt;
     t.tier = it->second.Str();
-    if (t.tier != "functional" && t.tier != "performance") return std::nullopt;
+    if (t.tier != "functional" && t.tier != "performance") {
+        if (error) *error = std::format("测试 {} 的 tier 非法: {}", t.name, t.tier);
+        return std::nullopt;
+    }
     it = o.find("command");
     if (it == o.end() || !it->second.IsArray()) return std::nullopt;
     for (const auto &a : it->second.Arr()) {
@@ -260,7 +264,7 @@ std::optional<std::string> FollowArch(const fs::path &testDir) {
     ::pclose(pipe);
     return arch;
 }
-std::vector<TestCase> Scan(const fs::path &root) {
+std::vector<TestCase> Scan(const fs::path &root, bool &hadError) {
     std::vector<TestCase> tests;
     std::error_code ec;
     for (auto it = fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, ec);
@@ -274,19 +278,34 @@ std::vector<TestCase> Scan(const fs::path &root) {
         }
         if (p.filename() != "test.json") continue;
         std::string text;
-        if (!ReadFile(p, text)) continue;
+        if (!ReadFile(p, text)) {
+            std::println(std::cerr, "无法读取测试文件: {}", p.string());
+            hadError = true;
+            continue;
+        }
         auto parsed = Parser(text).Parse();
-        if (!parsed) { std::println(std::cerr, "JSON 解析失败: {}", p.string()); continue; }
+        if (!parsed) {
+            std::println(std::cerr, "JSON 解析失败: {}", p.string());
+            hadError = true;
+            continue;
+        }
         const auto base = p.parent_path();
+        auto addTest = [&](const Json &entry) {
+            std::string error;
+            if (auto t = MakeTest(entry, base, &error)) {
+                tests.push_back(std::move(*t));
+            } else if (!error.empty()) {
+                std::println(std::cerr, "{}: {}", p.string(), error);
+                hadError = true;
+            }
+        };
         if (parsed->IsObject()) {
             const auto &o = parsed->Obj();
             auto list = o.find("tests");
             if (list != o.end() && list->second.IsArray()) {
-                for (const auto &e : list->second.Arr()) {
-                    if (auto t = MakeTest(e, base)) tests.push_back(std::move(*t));
-                }
-            } else if (auto t = MakeTest(*parsed, base)) {
-                tests.push_back(std::move(*t));
+                for (const auto &e : list->second.Arr()) addTest(e);
+            } else {
+                addTest(*parsed);
             }
         }
     }
@@ -294,8 +313,7 @@ std::vector<TestCase> Scan(const fs::path &root) {
     for (std::size_t i = 1; i < tests.size(); ++i) {
         if (tests[i - 1].name == tests[i].name) {
             std::println(std::cerr, "重复的测试名: {}", tests[i].name);
-            tests.clear();
-            break;
+            hadError = true;
         }
     }
     return tests;
@@ -352,8 +370,18 @@ Result RunOnce(const TestCase &t, const std::string &arch, const fs::path &logDi
     if (pid == 0) {
         std::error_code ec;
         fs::current_path(t.cwd, ec);
+        if (ec) {
+            std::println(std::cerr, "测试 {} 无法切换到工作目录 {}: {}",
+                         t.name, t.cwd.string(), ec.message());
+            _exit(127);
+        }
         int fd = ::open(logPath.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0644);
-        if (fd >= 0) { ::dup2(fd, STDOUT_FILENO); ::dup2(fd, STDERR_FILENO); ::close(fd); }
+        if (fd < 0) {
+            std::println(std::cerr, "测试 {} 无法打开日志 {}: {}", t.name,
+                         logPath.string(), std::error_code{errno, std::generic_category()}.message());
+            _exit(127);
+        }
+        ::dup2(fd, STDOUT_FILENO); ::dup2(fd, STDERR_FILENO); ::close(fd);
         ::execvp(argv[0], argv.data());
         _exit(127);
     }
@@ -447,7 +475,8 @@ int main(int argc, char **argv) {
     if (arch.empty() && !sel.archCustom && (cmd == "list" || cmd == "run" || cmd == "config")) {
         if (auto followed = FollowArch(testDir)) arch = *followed;
     }
-    const auto tests = Scan(testDir);
+    bool hadError = false;
+    const auto tests = Scan(testDir, hadError);
     if (jobs != 1) std::println(std::cerr, "警告：当前只实现串行执行，忽略 --jobs {}", jobs);
 
     if (cmd == "list") {
@@ -461,7 +490,7 @@ int main(int argc, char **argv) {
                 std::print("  {{\"name\":\"{}\",\"tier\":\"{}\"}}", t.name, t.tier);
             }
             std::println("\n]");
-            return 0;
+            return hadError ? 1 : 0;
         }
         for (const auto &t : tests) {
             if (!Match(t, tier, tag, nameFilter, arch, allTiers)) continue;
@@ -469,7 +498,7 @@ int main(int argc, char **argv) {
             for (const auto &x : t.tags) std::print(" {}", x);
             std::println("");
         }
-        return 0;
+        return hadError ? 1 : 0;
     }
     if (cmd == "config") {
         const auto archs = AvailableArchs(testDir);
@@ -499,7 +528,7 @@ int main(int argc, char **argv) {
             std::println(std::cerr, "可用 ARCH: {}", JoinArchs(archs));
             return 2;
         }
-        return 0;
+        return hadError ? 1 : 0;
     }
     if (cmd == "menu") {
         const fs::path kconfig = testDir / "Kconfig";
@@ -540,6 +569,10 @@ int main(int argc, char **argv) {
         const fs::path logDir = testDir / "build" / "test-logs";
         std::error_code ec;
         fs::remove_all(logDir, ec);
+        if (ec) {
+            std::println(std::cerr, "清理 {} 失败: {}", logDir.string(), ec.message());
+            return 1;
+        }
         std::println("已清理 {}", logDir.string());
         return 0;
     }
@@ -603,5 +636,5 @@ int main(int argc, char **argv) {
     std::println("----------------------------------------");
     std::println("total={} pass={} fail={} hang={} build-only={}",
                  pass + fail + hang + buildOnly, pass, fail, hang, buildOnly);
-    return (fail + hang) == 0 ? 0 : 1;
+    return (fail + hang) == 0 && !hadError ? 0 : 1;
 }

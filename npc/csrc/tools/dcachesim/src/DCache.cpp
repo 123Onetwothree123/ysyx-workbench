@@ -7,8 +7,33 @@ import DseRunner;
 import DCacheConfig;
 import AccessRecord;
 
+namespace
+{
+auto MakeGeometry(const DCacheConfig& config) -> CacheGeometry
+{
+    const auto block_size{config.get_block_size()};
+    const auto num_blocks{config.get_num_blocks()};
+    const auto ways{config.get_ways()};
+    if (!std::has_single_bit(block_size))
+        throw std::runtime_error(std::format(
+            "DCache block_size 必须是大于 0 的 2 的幂: {}", block_size));
+    if (!std::has_single_bit(num_blocks))
+        throw std::runtime_error(std::format(
+            "DCache num_blocks 必须是大于 0 的 2 的幂: {}", num_blocks));
+    if (ways == 0)
+        throw std::runtime_error(std::format("DCache ways 必须大于 0: {}", ways));
+    if (ways > num_blocks)
+        throw std::runtime_error(std::format(
+            "DCache ways ({}) 不能大于 num_blocks ({})", ways, num_blocks));
+    if (num_blocks % ways != 0)
+        throw std::runtime_error(std::format(
+            "DCache num_blocks ({}) 必须能被 ways ({}) 整除", num_blocks, ways));
+    return CacheGeometry{block_size, num_blocks, ways};
+}
+}
+
 DCache::DCache(const DCacheConfig& config, common::ReplacementPolicy policy)
-    : geometry{config.get_block_size(), config.get_num_blocks(), config.get_ways()}
+    : geometry{MakeGeometry(config)}
     , policy{policy}
 {
     sets_flat.resize(geometry.num_sets * geometry.ways);

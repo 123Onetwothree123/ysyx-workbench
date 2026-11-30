@@ -172,7 +172,7 @@ struct DifftestReport
     const auto Add{[](std::string &Text, std::string_view Line)
                    {
                        Text.append(Line);
-                       if (!Text.empty() && Text.back() != '\n')
+                       if (Text.back() != '\n')
                            Text.push_back('\n');
                    }};
     Add(Out, std::format("DiffTest 校验失败: event={}, cycle={}",

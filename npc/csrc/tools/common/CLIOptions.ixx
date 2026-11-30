@@ -12,7 +12,7 @@ inline auto ParseUint(std::string_view text, unsigned& out) -> bool
     const auto* begin{text.data()};
     const auto* end{begin + text.size()};
     const auto [ptr, ec]{std::from_chars(begin, end, value, 10)};
-    if (ec != std::errc{} || ptr != end || ptr == begin)
+    if (ec != std::errc{} || ptr != end)
         return false;
     out = value;
     return true;

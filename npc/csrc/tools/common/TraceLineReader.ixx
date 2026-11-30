@@ -46,7 +46,7 @@ inline auto ParseFull(std::string_view text, int base = 10) -> std::optional<T>
     const auto* begin{text.data()};
     const auto* end{begin + text.size()};
     const auto [ptr, ec]{std::from_chars(begin, end, value, base)};
-    if (ec != std::errc{} || ptr != end || ptr == begin)
+    if (ec != std::errc{} || ptr != end)
         return std::nullopt;
     return value;
 }

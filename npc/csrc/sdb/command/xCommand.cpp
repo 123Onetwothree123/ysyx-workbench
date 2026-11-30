@@ -138,10 +138,6 @@ SDBCommandResult xCommand::execute(SDBCommandContext &context, std::string_view 
                          npc::XHexDigits, Value);
             break;
         }
-        default:
-        {
-            break;
-        }
         }
     }
     return SDBCommandResult::Continue;

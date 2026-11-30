@@ -35,10 +35,6 @@ token lexer::next()
 }
 std::expected<token, std::string> lexer::scan()
 {
-    if (HasError())
-    {
-        return std::unexpected(error);
-    }
     token Token{next()};
     if (HasError())
     {
@@ -115,11 +111,6 @@ token lexer::ScanNumber()
         error = "十进制数字超出 uint64_t 范围: " + std::string(text);
         return token::MakeEnd(position);
     }
-    if (ec != std::errc{} || ptr != text.data() + text.size())
-    {
-        error = "无效的编号: " + std::string(text);
-        return token::MakeEnd(position);
-    }
     return token::MakeNumber(text, value, start);
 }
 token lexer::ScanHexNumber()
@@ -144,11 +135,6 @@ token lexer::ScanHexNumber()
     if (ec == std::errc::result_out_of_range)
     {
         error = "十六进制数字超出 uint64_t 范围: " + std::string(text);
-        return token::MakeEnd(position);
-    }
-    if (ec != std::errc{} || ptr != digits.data() + digits.size())
-    {
-        error = "无效的十六进制数字: " + std::string(text);
         return token::MakeEnd(position);
     }
     return token::MakeNumber(text, value, start);

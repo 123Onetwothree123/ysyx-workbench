@@ -40,7 +40,7 @@ DifftestCPUState DifftestCPUState::ReadDUTState(DUT &dut)
     {
         auto result{dut.ReadCachedGPR(static_cast<std::uint32_t>(Index))};
         // DUT 缓存已经是完整 XWord，这里禁止再向 32 位截断。
-        State.gpr[Index] = result ? *result : npc::XWord{0};
+        State.gpr[Index] = result.value();
     }
     State.pc = dut.ReadCachedPC();
     return State;

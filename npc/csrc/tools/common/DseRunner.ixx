@@ -58,14 +58,18 @@ inline auto ParseReplacementPolicy(std::string_view text) -> std::optional<Repla
             return policy;
     return std::nullopt;
 }
-// 按编号取名字；越界按 FIFO 处理，保持原 stats 输出行为。
+// 按编号取名字；越界直接失败。
 inline auto ReplacementPolicyName(std::size_t value) -> std::string_view
 {
-    return ReplacementPolicyTable[value < ReplacementPolicyCount ? value : 0].name;
+    if (value >= ReplacementPolicyCount)
+        throw std::out_of_range(std::format("替换策略编号越界: {}", value));
+    return ReplacementPolicyTable[value].name;
 }
 inline auto ReplacementPolicyCsvName(std::size_t value) -> std::string_view
 {
-    return ReplacementPolicyTable[value < ReplacementPolicyCount ? value : 0].csv_name;
+    if (value >= ReplacementPolicyCount)
+        throw std::out_of_range(std::format("替换策略编号越界: {}", value));
+    return ReplacementPolicyTable[value].csv_name;
 }
 // 组内淘汰：优先填无效项；否则 FIFO 取填充时间最早、LRU 取最后访问时间最早。
 // Random 由调用方 random_index(size) 提供，保留各模型原有随机源。
@@ -87,8 +91,10 @@ auto SelectVictimIndex(std::span<const Entry> set, ReplacementPolicy policy,
         return static_cast<std::size_t>(
             std::ranges::min_element(set, std::ranges::less{}, access_time) - set.begin());
     case ReplacementPolicy::Random:
-    default:
         return random_index(set.size());
+    default:
+        throw std::invalid_argument(std::format(
+            "非法的替换策略编号: {}", std::to_underlying(policy)));
     }
 }
 // cache 合法相联度：不超过块数且整除块数

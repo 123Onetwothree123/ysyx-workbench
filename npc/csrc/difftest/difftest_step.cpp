@@ -31,6 +31,10 @@ SnapshotDiff CompareSnapshots(const Snapshot &ref, const Snapshot &dut)
     SnapshotDiff diff;
     diff.regsOk = ref.regs.CheckRegs(dut.regs);
     diff.csrOk = CheckCSR(ref.csr, dut.csr);
+    if (ref.fp.has_value() != dut.fp.has_value())
+    {
+        throw std::logic_error{"CompareSnapshots: REF 与 DUT 的浮点快照存在性不一致"};
+    }
     if (ref.fp && dut.fp)
     {
         diff.fpOk = ref.fp->Check(*dut.fp);

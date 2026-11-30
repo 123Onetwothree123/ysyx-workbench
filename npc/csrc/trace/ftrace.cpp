@@ -119,7 +119,7 @@ namespace
     {
         if (Event.GetType() == FtraceEventType::Call)
         {
-            return Event.GetDepth() == 0 ? 0 : Event.GetDepth() - 1;
+            return Event.GetDepth() - 1;
         }
         return Event.GetDepth();
     }

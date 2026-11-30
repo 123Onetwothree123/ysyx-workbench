@@ -207,7 +207,7 @@ int main(int argc, char const *argv[])
     if (!DifftestFinalCheck(dut))
     {
         const auto pc{dut.ReadPC()};
-        NPCTrap::Halt(pc ? *pc : 0U, 1U);
+        NPCTrap::Halt(pc.value(), 1U);
     }
     int result;
     if constexpr (npc::HasSDB)

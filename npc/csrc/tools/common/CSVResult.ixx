@@ -10,7 +10,10 @@ inline auto CreateTimestampDir(const std::filesystem::path& base, std::string_vi
 {
     const auto now{std::chrono::system_clock::now()};
     const auto time_t{std::chrono::system_clock::to_time_t(now)};
-    const auto tm{*std::localtime(&time_t)};
+    const auto* local_time{std::localtime(&time_t)};
+    if (!local_time)
+        throw std::runtime_error("无法获取本地时间");
+    const auto tm{*local_time};
     auto dirname{std::format("{:04}{:02}{:02}-{:02}{:02}{:02}", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec)};
     if (!tag.empty())
         dirname += std::format("-{}", tag);

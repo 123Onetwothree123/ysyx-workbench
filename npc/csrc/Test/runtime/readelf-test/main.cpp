@@ -154,9 +154,7 @@ public:
     {
         std::error_code error;
         std::filesystem::remove(riscv, error);
-        error.clear();
         std::filesystem::remove(non_riscv, error);
-        error.clear();
         std::filesystem::remove(wrong_class, error);
     }
 

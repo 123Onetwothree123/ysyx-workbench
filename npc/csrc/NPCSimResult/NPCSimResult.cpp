@@ -76,10 +76,6 @@ std::filesystem::path NPCSimResult::CreateDefaultResultDirectory()
 
     std::ostringstream timestamp_stream;
     timestamp_stream << std::put_time(local_time, "%Y%m%d-%H%M%S");
-    if (!timestamp_stream)
-    {
-        throw std::runtime_error{"无法格式化性能结果时间戳"};
-    }
     const auto timestamp{timestamp_stream.str()};
 
     const std::filesystem::path result_root{"NPCSimResult"};

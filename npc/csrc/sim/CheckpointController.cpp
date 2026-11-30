@@ -24,7 +24,15 @@ std::optional<std::size_t> EnvCycle(const char *name)
 {
     if (const auto value{EnvValue(name)})
     {
-        return static_cast<std::size_t>(std::stoull(std::string{*value}));
+        std::size_t cycle{0};
+        const auto [ptr, error]{std::from_chars(
+            value->data(), value->data() + value->size(), cycle, 10)};
+        if (error != std::errc{} || ptr != value->data() + value->size())
+        {
+            throw std::invalid_argument{std::format(
+                "{} 不是合法的非负整数：{}", name, *value)};
+        }
+        return cycle;
     }
     return std::nullopt;
 }
@@ -67,8 +75,7 @@ void CheckpointController::SetCallbacks(SaveFn save, ExitFn exit)
 void CheckpointController::OnCycle(std::size_t cycle)
 {
     cycle_ = cycle;
-    if (checkpoint_cycle_ && cycle == *checkpoint_cycle_ &&
-        !checkpoint_file_.empty())
+    if (checkpoint_cycle_ && cycle == *checkpoint_cycle_)
     {
         checkpoint_cycle_.reset();
         SaveNow();

@@ -69,7 +69,8 @@ bool WatchpointPool::DeleteWatchpoint(std::size_t NO)
         OutOf(output).Error("DeleteWatchpoint监视点编号{0}超出范围", NO);
         return false;
     }
-    if (!watchpoints[NO].IsEnabled())
+    auto it{std::ranges::find(UsedWatchpointIndices, NO)};
+    if (it == UsedWatchpointIndices.end())
     {
         OutOf(output).Error("DeleteWatchpoint: 监视点{0}不在使用中", NO);
         return false;
@@ -80,11 +81,7 @@ bool WatchpointPool::DeleteWatchpoint(std::size_t NO)
     watchpoints[NO].SetOldValue(0);
     watchpoints[NO].SetPC(0);
     watchpoints[NO].SetHasPC(0);
-    auto it{std::ranges::find(UsedWatchpointIndices, NO)};
-    if (it != UsedWatchpointIndices.end())
-    {
-        UsedWatchpointIndices.erase(it);
-    }
+    UsedWatchpointIndices.erase(it);
     FreeWatchpointIndices.push_back(NO);
     return true;
 }

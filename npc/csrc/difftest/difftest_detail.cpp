@@ -235,7 +235,7 @@ namespace npc::difftest::detail
                          npc::difftest::ReportCSRState &refCSR,
                          npc::difftest::ReportCSRState &dutCSR)
     {
-        if (!report.HasTrap || !report.TrapTvalAvailable)
+        if (!report.TrapTvalAvailable)
             return;
         dutCSR.HasMtval = true;
         dutCSR.Mtval = report.TrapTval;
@@ -330,7 +330,7 @@ namespace npc::difftest::detail
         const auto text{npc::difftest::FormatDifftestReport(report)};
         auto &out{dut.Context().Out()};
         out.WriteRaw(OutputLevel::Error, text);
-        if (!text.empty() && text.back() != '\n')
+        if (text.back() != '\n')
             out.WriteRaw(OutputLevel::Error, "\n");
         NPCTrap::Halt(dutPC, 1);
     }

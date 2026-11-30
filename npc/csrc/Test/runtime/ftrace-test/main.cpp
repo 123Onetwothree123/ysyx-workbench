@@ -76,9 +76,7 @@ public:
     {
         std::error_code ignored;
         std::filesystem::remove(executable, ignored);
-        ignored.clear();
         std::filesystem::remove(relocatable, ignored);
-        ignored.clear();
         std::filesystem::remove(dynamic, ignored);
     }
 

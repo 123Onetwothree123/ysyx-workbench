@@ -9,6 +9,10 @@ BTB::BTB(const BPConfig &config)
 BTB::BTB(std::size_t bits, std::size_t ways)
     : index_bits{bits}, ways{ways}
 {
+    if (bits >= 64)
+        throw std::runtime_error(std::format("BTB bits 必须小于 64: {}", bits));
+    if (ways == 0)
+        throw std::runtime_error(std::format("BTB ways 必须大于 0: {}", ways));
     auto SetsNumber{std::size_t{1} << index_bits};
     sets_flat.resize(SetsNumber * ways);
     sets = std::mdspan{sets_flat.data(), SetsNumber, ways};

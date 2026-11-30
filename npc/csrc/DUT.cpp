@@ -326,6 +326,11 @@ TransferCheckpoint(Top &top,
         {
             Stream stream;
             stream.open(path.string());
+            if (!stream.isOpen())
+            {
+                return std::unexpected{std::format(
+                    "{}检查点 {} 失败：无法打开文件", action, path.string())};
+            }
             if constexpr (Direction == CheckpointTransferDirection::Save)
             {
                 stream << top;
@@ -333,6 +338,12 @@ TransferCheckpoint(Top &top,
             else
             {
                 stream >> top;
+            }
+            if (!stream.isOpen())
+            {
+                return std::unexpected{std::format(
+                    "{}检查点 {} 失败：传输后文件流已关闭",
+                    action, path.string())};
             }
             stream.close();
         }
@@ -746,10 +757,10 @@ bool DUT::PollSimulationHalt()
     if (!dut->trap_valid || NPCTrap::HasHalted())
         return false;
     context.Out().Info("收到仿真 halt 请求");
-    const auto halt_code{ReadGPR(10)}; // x10 = a0
+    const auto halt_code{ReadGPR(10).value()}; // x10 = a0
     // custom halt 返回码是 32 位 ABI；地址部分保持完整 XWord。
     NPCTrap::Halt(ReadHaltPC(),
-                  halt_code ? static_cast<std::uint32_t>(*halt_code) : 1u);
+                  static_cast<std::uint32_t>(halt_code));
     return true;
 }
 std::size_t DUT::GetCycle() const
