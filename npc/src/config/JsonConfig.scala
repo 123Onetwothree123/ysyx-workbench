@@ -29,7 +29,6 @@ object JsonConfig {
     final case class Bool(value: Boolean) extends JsonValue
     case object Null extends JsonValue
   }
-
   /** 解析配置来源：优先环境变量，其次仓库内默认生成位置。
     *
     * 显式环境变量指向的文件不存在时立即报错，不静默退回，避免误用上一次构建的陈旧配置。
@@ -57,7 +56,6 @@ object JsonConfig {
         )
       }
   }
-
   def load(path: Path): Config =
     parseDocument(new String(Files.readAllBytes(path), StandardCharsets.UTF_8))
       .withSource(path)
@@ -85,7 +83,6 @@ object JsonConfig {
         }
       case _ => Map.empty
     }
-
     override def get(key: String): Option[String] = {
       val direct = flat.get(key)
       if (direct.nonEmpty || !key.contains("."))
@@ -93,11 +90,8 @@ object JsonConfig {
       else
         lookup(key).flatMap(valueText)
     }
-
     override def iterator: Iterator[(String, String)] = flat.iterator
-
     override def removed(key: String): Map[String, String] = flat.removed(key)
-
     override def updated[V1 >: String](key: String, value: V1):
         Map[String, V1] = flat.updated(key, value)
 
@@ -109,25 +103,21 @@ object JsonConfig {
         case None | Some(JsonValue.Null) => default
         case Some(value) => valueToLong(path, value).toInt
       }
-
     def long(path: String, default: Long): Long =
       lookup(path) match {
         case None | Some(JsonValue.Null) => default
         case Some(value) => valueToLong(path, value)
       }
-
     def bool(path: String, default: Boolean): Boolean =
       lookup(path) match {
         case None | Some(JsonValue.Null) => default
         case Some(value) => valueToBool(path, value)
       }
-
     def string(path: String, default: String): String =
       lookup(path) match {
         case None | Some(JsonValue.Null) => default
         case Some(value) => valueToText(path, value)
       }
-
     def ints(path: String, default: Seq[Int]): Seq[Int] =
       lookup(path) match {
         case None | Some(JsonValue.Null) => default
@@ -142,7 +132,6 @@ object JsonConfig {
             .map(parseLong(path, _).toInt)
             .toSeq
       }
-
     private def lookup(path: String): Option[JsonValue] = {
       val segments =
         path.split('.').iterator.map(_.trim).filter(_.nonEmpty).toVector
@@ -153,7 +142,6 @@ object JsonConfig {
         legacy.flatMap(flat.get).map(JsonValue.Str)
       }
     }
-
     private def lookupTyped(segments: Vector[String]): Option[JsonValue] = {
       def descend(value: JsonValue, remaining: List[String]): Option[JsonValue] =
         remaining match {
@@ -168,7 +156,6 @@ object JsonConfig {
       if (segments.isEmpty) None
       else descend(root, segments.toList)
     }
-
     private def flattenTyped(value: JsonValue): Map[String, String] = {
       val result = mutable.LinkedHashMap.empty[String, String]
 
@@ -195,7 +182,6 @@ object JsonConfig {
       result.toMap
     }
   }
-
   private def valueText(value: JsonValue): Option[String] = value match {
     case JsonValue.Str(text)  => Some(text)
     case JsonValue.Num(text)  => Some(text)
@@ -203,14 +189,12 @@ object JsonConfig {
     case JsonValue.Bool(false) => Some("n")
     case _                    => None
   }
-
   private def valueToText(path: String, value: JsonValue): String =
     valueText(value).getOrElse {
       throw new IllegalArgumentException(
         s"配置项 $path 不是标量，实际为 ${value.getClass.getSimpleName}"
       )
     }
-
   private def valueToLong(path: String, value: JsonValue): Long = value match {
     case JsonValue.Num(text)  => parseLong(path, text)
     case JsonValue.Str(text)  => parseLong(path, text)
@@ -221,7 +205,6 @@ object JsonConfig {
         s"配置项 $path 不是整数，实际为 ${other.getClass.getSimpleName}"
       )
   }
-
   private def valueToBool(path: String, value: JsonValue): Boolean = value match {
     case JsonValue.Bool(flag) => flag
     case JsonValue.Num(text)  => parseLong(path, text) != 0L
@@ -239,7 +222,6 @@ object JsonConfig {
         s"配置项 $path 不是布尔值，实际为 ${other.getClass.getSimpleName}"
       )
   }
-
   private def parseLong(path: String, text: String): Long =
     try ParseLongText(text)
     catch {
@@ -248,7 +230,6 @@ object JsonConfig {
           s"配置项 $path 不是整数: '$text'"
         )
     }
-
   private def HasHexPrefix(text: String): Boolean =
     text.startsWith("0x") || text.startsWith("0X")
 
@@ -451,7 +432,6 @@ object JsonConfig {
         case _                => fail("顶层 JSON 必须是对象")
       }
     }
-
     private def parseValue(): JsonValue = {
       skipWhitespace()
       peek() match {
@@ -467,7 +447,6 @@ object JsonConfig {
         case other    => fail(s"无法识别的 JSON 值，实际 '$other'")
       }
     }
-
     private def parseObject(): JsonValue = {
       expect('{')
       skipWhitespace()
@@ -499,7 +478,6 @@ object JsonConfig {
       }
       JsonValue.Obj(fields.toMap)
     }
-
     private def parseArray(): JsonValue = {
       expect('[')
       skipWhitespace()
@@ -525,7 +503,6 @@ object JsonConfig {
       }
       JsonValue.Arr(items.result())
     }
-
     private def parseLiteral(literal: String, value: JsonValue): JsonValue = {
       if (position + literal.length > text.length ||
           text.substring(position, position + literal.length) != literal)
@@ -533,7 +510,6 @@ object JsonConfig {
       position += literal.length
       value
     }
-
     private def parseNumber(): JsonValue = {
       val start = position
       if (peek() == '-')
@@ -564,7 +540,6 @@ object JsonConfig {
       }
       JsonValue.Num(text.substring(start, position))
     }
-
     private def peek(): Char =
       if (position < text.length) text.charAt(position) else '\u0000'
 
@@ -573,13 +548,11 @@ object JsonConfig {
         fail(s"期望 '$expected'")
       position += 1
     }
-
     private def skipWhitespace(): Unit =
       while (position < text.length &&
              Character.isWhitespace(text.charAt(position))) {
         position += 1
       }
-
     private def parseString(): String = {
       expect('"')
       val result = new StringBuilder
@@ -611,7 +584,6 @@ object JsonConfig {
       }
       fail("JSON 字符串未闭合")
     }
-
     private def appendUnicode(result: StringBuilder): Unit = {
       val first = readHex4()
       if (Character.isHighSurrogate(first)) {
@@ -633,7 +605,6 @@ object JsonConfig {
         result.append(first)
       }
     }
-
     private def readHex4(): Char = {
       if (position + 4 > text.length)
         fail("Unicode 转义不完整")
@@ -649,7 +620,6 @@ object JsonConfig {
       position += 4
       value.toChar
     }
-
     private def fail(message: String): Nothing =
       throw new IllegalArgumentException(
         s"JSON 解析失败（位置 $position）：$message"

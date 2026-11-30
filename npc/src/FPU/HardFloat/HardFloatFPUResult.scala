@@ -57,7 +57,6 @@ trait HardFloatFPUResult {
     )
     (result, flags)
   }
-
   private def sgnjS(operation: UInt): UInt = {
     val sign = MuxLookup(operation, bS(31))(
       Seq(

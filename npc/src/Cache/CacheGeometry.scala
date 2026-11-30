@@ -84,7 +84,6 @@ private[cache] trait CacheAliasSupport { this: CacheGeometry =>
       }
     }
   }
-
   protected def dmaLineOfSet(set: Int): UInt =
     if (params.viptAliasSafe) tag(set)
     else Cat(tag(set), set.U(params.indexBits.W))
@@ -126,7 +125,6 @@ private[cache] trait CacheAliasSupport { this: CacheGeometry =>
     } else {
       None
     }
-
   protected def AXIDefaults(
       axi: AXI5IO,
       readReady: Bool,

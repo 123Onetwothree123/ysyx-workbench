@@ -42,7 +42,6 @@ private[mem] trait LSUPMP {
       DCache.io.AXI.R.RVALID := false.B
     }
   }
-
   def pmpAndStallBody(): Unit = {
     // 年轻 CSR/异常提交不能撤销仍在执行或当拍启动的原子事务的 reservation。
     // 普通 store 不主动清 reservation：RISC-V 允许 SC 因任意理由失败，

@@ -104,7 +104,6 @@ object FPUFormat {
       Mux(value(63, 32) === allOnes32.U(32.W), value(31, 0),
         canonicalNaN32.U(32.W))
     }
-
   def boxS(value: UInt, flen: Int): UInt =
     if (flen == 32) value else Cat(allOnes32.U(32.W), value(31, 0))
 

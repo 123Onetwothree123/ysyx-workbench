@@ -256,7 +256,6 @@ class TLB(
       }
     }
   }
-
   private def vpnOf(address: UInt): UInt = address(vaBits - 1, pageBits)
   private def setOf(VPN: UInt): UInt =
     if (setBits == 0) 0.U else VPN(setBits - 1, 0)
@@ -526,5 +525,4 @@ class TLB(
       doFill(port.valid, port.VirtualAddress, port.ASID, port.PTE, port.level, port.napot)
     }
   }
-
 }

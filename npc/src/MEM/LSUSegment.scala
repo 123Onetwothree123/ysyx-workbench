@@ -59,7 +59,6 @@ private[mem] object LSUSegment {
     )
     Page1Base | VirtualAddress(11, 0)
   }
-
   /** 某个粒度段的物理地址：第一页直接用基页，第二页走 Page1PhysicalAddress。
     *
     * `CrossPage` 是整笔访问是否跨页；只有跨页访问才可能落到第二页。

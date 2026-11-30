@@ -17,7 +17,6 @@ object ICacheCoherence {
   case object HardwareSnoop extends ICacheCoherence {
     val Name = "hardware_snoop"
   }
-
   def FromString(value: String): ICacheCoherence = {
     val table: Seq[(String, ICacheCoherence)] =
       Seq("fence_i" -> FenceI, "hardware_snoop" -> HardwareSnoop)
@@ -58,7 +57,6 @@ object DMACoherence {
   case object HardwareSnoop extends DMACoherence {
     val Name = "hardware_snoop"
   }
-
   def FromString(value: String): DMACoherence = {
     val table: Seq[(String, DMACoherence)] =
       Seq(

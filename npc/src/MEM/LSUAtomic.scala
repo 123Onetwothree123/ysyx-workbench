@@ -25,7 +25,6 @@ private[mem] trait LSUAtomic {
       state := stateIdle
     }
   }
-
   private def CompleteTrap(fault: Bool, resp: UInt): Unit = {
     accessFaultReg := fault
     accessFaultResponseReg := resp
@@ -34,13 +33,11 @@ private[mem] trait LSUAtomic {
     atomicActive := false.B
     state := stateIdle
   }
-
   private def DrainTrap(resp: UInt): Unit = {
     accessFaultReg := true.B
     accessFaultResponseReg := resp
     state := stateReadDrain
   }
-
   def FinishAtomicRead(data: UInt, responseBad: Bool, word: Boolean): Unit = {
     val value = if (word) atomicSignExtend32(data) else data
     val fault = accessFaultReg || responseBad
@@ -69,7 +66,6 @@ private[mem] trait LSUAtomic {
       state := stateAtomicWriteRequest
     }
   }
-
   private def FinishWordAtomicBeat(responseBad: Bool): Unit = {
     when(io.DataBus.R.RLAST) {
       FinishAtomicRead(
@@ -81,7 +77,6 @@ private[mem] trait LSUAtomic {
       DrainTrap(Mux(responseBad, io.DataBus.R.RRESP, 2.U))
     }
   }
-
   def atomicQuietBody(): Unit = {
     when(atomicPhysicalAddressReady && io.BusQuiet && !dataCacheBusActive) {
       atomicAddressReg := addressOf(EffectiveALUResult)
@@ -95,7 +90,6 @@ private[mem] trait LSUAtomic {
       state := stateAtomicReadRequest
     }
   }
-
   def atomicReadRequestBody(): Unit = {
     io.DataBus.AR.ARVALID := true.B
     io.DataBus.AR.ARADDR := atomicAddressReg
@@ -108,7 +102,6 @@ private[mem] trait LSUAtomic {
       state := stateAtomicReadResponse
     }
   }
-
   def atomicReadResponseBody(): Unit = {
     io.DataBus.R.RREADY := true.B
     when(io.DataBus.R.RVALID) {
@@ -152,7 +145,6 @@ private[mem] trait LSUAtomic {
       }
     }
   }
-
   def atomicWriteRequestBody(): Unit = {
     val atomicHigh =
       if (XLEN == 64) atomicNewData(63, 32) else 0.U(32.W)
@@ -194,7 +186,6 @@ private[mem] trait LSUAtomic {
       state := stateAtomicWriteWaitB
     }
   }
-
   def atomicWriteWaitResponseBody(): Unit = {
     io.DataBus.B.BREADY := true.B
     when(io.DataBus.B.BVALID) {

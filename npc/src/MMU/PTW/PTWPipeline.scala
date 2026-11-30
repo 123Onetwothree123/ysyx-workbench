@@ -501,7 +501,6 @@ class PTWPipeline(
     }
     nextAge := nextAge + 1.U
   }
-
   // 响应排序：in_order 只允许最老的未返回请求先走；out_of_order 可选任意
   // 已完成请求。多个响应端口按年龄/优先级依次消去，单拍可回填多个 TLB 表项。
   def olderThan(a: UInt, b: UInt): Bool = (a - b)(ageBits - 1)

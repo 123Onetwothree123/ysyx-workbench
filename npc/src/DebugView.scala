@@ -13,7 +13,6 @@ object DebugView {
     lo := value(31, 0)
     hi := highWord(value, XLEN)
   }
-
   def Snapshot(
       src: UInt,
       lo: UInt,
@@ -25,7 +24,6 @@ object DebugView {
     val snap = RegEnable(src, reset, en)
     Publish64(lo, hi, snap, XLEN)
   }
-
   // CSR 退休快照在首条指令退休前也必须与 CSR 读口一致：RV64 的
   // mstatus.SXL/UXL 固定为 2（bit[35:32]=0xA）。
   def mstatusResetValue(XLEN: Int): UInt =

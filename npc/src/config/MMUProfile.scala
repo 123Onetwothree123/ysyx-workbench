@@ -462,7 +462,6 @@ object MMUProfile {
       else Seq(0xc00, 0xc01, 0xc02)
     baseAddresses ++ PMUCSR.UserAddresses(xlen, zihpm, count)
   }
-
   def FPCSRAddresses(useF: Boolean): Seq[Int] =
     if (useF) Seq(0x001, 0x002, 0x003) else Seq.empty
 

@@ -14,7 +14,6 @@ class NutShellDivider(val length: Int = 64) extends Module {
     val IterationCount = Output(UInt(16.W))
     val EarlyOut = Output(Bool())
   })
-
   private def abs(value: UInt, signed: Bool): (Bool, UInt) = {
     val negative = value(length - 1) && signed
     (negative, Mux(negative, -value, value))

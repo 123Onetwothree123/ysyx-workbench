@@ -52,7 +52,6 @@ private[mem] object LSUAXIBeat {
     val Size = Mux(wide && BusWide.B, 3.U(3.W), WidthSize(width))
     AXIBeatPlan(BurstLength(TwoBeat), Size, TwoBeat)
   }
-
   /** LR/AMO 读：.W 恒单拍，.D 在 32 位总线上两拍。 */
   def Atomic(
       wide: Bool,
@@ -62,7 +61,6 @@ private[mem] object LSUAXIBeat {
     val Size = Mux(wide && BusWide.B, 3.U(3.W), 2.U(3.W))
     AXIBeatPlan(BurstLength(TwoBeat), Size, TwoBeat)
   }
-
   /** 普通 store：非对齐分段单拍；对齐 .D 在 32 位总线上两拍。
     *
     * `WidthSize` 是单 word 的 AXI AxSIZE 编码（wbHeadSize），不是原始
@@ -83,7 +81,6 @@ private[mem] object LSUAXIBeat {
     )
     AXIBeatPlan(BurstLength(TwoBeat), Size, TwoBeat)
   }
-
   /** 对齐写的 WDATA：低/高 32 位 word 按总线宽度和 beat 放置。 */
   def WriteData(
       low: UInt,

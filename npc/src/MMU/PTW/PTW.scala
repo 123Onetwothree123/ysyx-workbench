@@ -346,7 +346,6 @@ class PTW(
     fillNapotReg := false.B
     state := done
   }
-
   def finishLeaf(PTE: UInt, fault: Bool, napot: Bool = false.B): Unit = {
     responseReg.paddr := paddrOf(PTE, levelReg, napot)
     responseReg.fault := fault
@@ -361,7 +360,6 @@ class PTW(
       (napot || fillSuperpage.B || levelReg === (levels - 1).U)
     state := done
   }
-
   def processPTE(PTE: UInt, raw: UInt, busFault: Bool): Unit = {
     // cache 保存原始 PTE；4B 时 raw 就是 32 位字，8B 时是低/高字拼接。
     // 总线错误的读数据不是有效 PTE，不能写入 cache。flush 当拍或该 walk

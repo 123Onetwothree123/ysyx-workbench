@@ -70,7 +70,6 @@ abstract class FudianFPUBase(
     }
     cls
   }
-
   // RISC-V FMIN/FMAX：NaN 传播规则、-0/+0 顺序与 NV 标志。
   protected def minMaxBits(
       lhs: UInt,

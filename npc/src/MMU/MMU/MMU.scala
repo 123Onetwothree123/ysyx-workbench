@@ -251,7 +251,6 @@ class MMU(
   for (port <- 0 until lookupPorts) {
     when(lookupValid(port)) { lookupRequest(port) := context(lookupIndex(port)).request }
   }
-
   def connectTLB(TLB: TLB):                          Unit = {
     for (port <- 0 until lookupPorts) {
       TLB.io.lookup(port).vaddr     := lookupRequest(port).vaddr
@@ -399,7 +398,6 @@ class MMU(
   val laneBypassDone = VecInit((0 until lookupPorts).map { port =>
     !AnyPTWDone && lookupValid(port) && laneBypass(port)
   })
-
   def writeResponse(valid: Bool, index: UInt, seq: UInt, response: MMUResponse): Unit = {
     when(valid) {
       responseValid(seq(tableBits - 1, 0)) := true.B
@@ -418,7 +416,6 @@ class MMU(
     PTWResponseVec(port).cause := PTWResponsePayloadVec(port).cause
     PTWResponseVec(port).tval  := PTWResponsePayloadVec(port).tval
   }
-
   def BuildResponse(responseID: UInt, physicalAddress: UInt, fault: Bool,
       cause: UInt, trapValue: UInt): MMUResponse = {
     val response = WireInit(0.U.asTypeOf(new MMUResponse(xlen, addressWidth)))

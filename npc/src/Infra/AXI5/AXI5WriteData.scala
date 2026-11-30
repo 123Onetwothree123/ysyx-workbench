@@ -5,7 +5,6 @@ import chisel3.util._
 
 /** AXI 字节写：只覆盖 WSTRB 选中的字节，其余字节保留寄存器原值。 */
 private[infra] object AXI5WriteData {
-
   def merge32(old: UInt, data: UInt, strobe: UInt): UInt = {
     val OldWord = old.pad(32)
     val DataWord = data.pad(32)

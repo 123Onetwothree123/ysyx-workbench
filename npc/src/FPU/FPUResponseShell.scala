@@ -32,17 +32,14 @@ trait FPUResponseShell {
     responseResult := result
     responseFlags := flags
   }
-
   protected def CaptureFastResponse(enable: Bool): Unit =
     when(enable) {
       PublishResponse(fastResult, fastFlags)
     }
-
   protected def ReleaseResponse(): Unit =
     when(responseValid && responsePipeReady) {
       responseValid := false.B
     }
-
   protected def ClearResponseOnFlush(): Unit =
     responseValid := false.B
 }

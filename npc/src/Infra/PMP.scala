@@ -27,7 +27,6 @@ class PMP(entries: Int = 16, AddressWidth: Int = 32) extends Module {
     val dataWrite = Input(Bool())
     val dataFault = Output(Bool())
   })
-
   private def trailingOnes(value: UInt): UInt = {
     // pmpaddr 的低 AddressWidth-2 位有效；统计末尾连续 1 的个数。
     // 有效位全 1 时 PriorityEncoder 的输入为 0，会错误地返回 0，必须
@@ -37,7 +36,6 @@ class PMP(entries: Int = 16, AddressWidth: Int = 32) extends Module {
     val inverted = ~value(bits - 1, 0)
     Mux(!inverted.orR, bits.U, PriorityEncoder(inverted))
   }
-
   private def matchEntry(index: Int, pmpAddress: UInt): Bool = {
     if (index >= entries) false.B
     else {
@@ -69,7 +67,6 @@ class PMP(entries: Int = 16, AddressWidth: Int = 32) extends Module {
           Mux(mode === 3.U, napot, false.B)))
     }
   }
-
   private def checkRange(
       start: UInt,
       end: UInt,

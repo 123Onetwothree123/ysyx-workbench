@@ -30,7 +30,6 @@ object AXI5BurstShape {
 }
 
 object AXI5Burst {
-
   def beatBytes(size: UInt, width: Int): UInt =
     (1.U << size).pad(width)
 
@@ -62,7 +61,6 @@ object AXI5Burst {
       )
     )
   }
-
   def WithinWindow(
       address: UInt,
       length: UInt,
@@ -77,7 +75,6 @@ object AXI5Burst {
     extendedAddress >= base.U(width.W) &&
     lastAddress < endExclusive.U(width.W)
   }
-
   def HighBitsSet(
       address: UInt,
       length: UInt,

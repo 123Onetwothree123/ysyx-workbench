@@ -54,7 +54,6 @@ class AXIWriteMux(
       wDone := false.B
     }
   }
-
   def drive(selected: AXI5IO, isA: Boolean): Unit = {
     io.out.AW.AWVALID := selected.AW.AWVALID && !AWDone
     io.out.AW.AWID := selected.AW.AWID

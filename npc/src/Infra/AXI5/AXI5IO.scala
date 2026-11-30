@@ -63,7 +63,6 @@ object AXI5Idle {
       axiPort.R.RREADY := false.B
     }
   }
-
   def SlaveOut(
       axiPort: AXI5IO,
       write: Boolean = true,

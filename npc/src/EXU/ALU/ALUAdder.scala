@@ -20,13 +20,11 @@ class ALUAdder(
     // RV64 ADDW：只保留低 32 位，最终由顶层做符号扩展。
     val sumWord = Output(UInt(32.W))
   })
-
   // 一位全加器：返回和与进位。
   private def fullAdder(a: Bool, b: Bool, cin: Bool): (Bool, Bool) = {
     val propagate = a ^ b
     (propagate ^ cin, (a & b) | (propagate & cin))
   }
-
   // 展成 width 位 ripple-carry 加法器。width 必须是正数；用于整行或
   // carry-select 的每个分组。
   private def ripple(width: Int, a: UInt, b: UInt, cin: Bool):
@@ -41,7 +39,6 @@ class ALUAdder(
     }
     (Cat(sums.reverse), carry)
   }
-
   // 4 位块内超前进位，块之间仍 ripple。对 32/64 位，4 位分组能完整覆盖。
   private def carryLookahead4(a: UInt, b: UInt, cin: Bool):
       (UInt, Bool) = {
@@ -59,7 +56,6 @@ class ALUAdder(
     )
     (sum, c4)
   }
-
   private def carrySelect(width: Int, a: UInt, b: UInt, cin: Bool):
       (UInt, Bool) = {
     val group = config.ALUProfile.AdderParams.CarrySelectGroup

@@ -141,5 +141,4 @@ trait HardFloatFPUArith {
   cvtDtoS.io.in := aRecD
   cvtDtoS.io.roundingMode := rm
   cvtDtoS.io.detectTininess := detectTininessUInt
-
 }

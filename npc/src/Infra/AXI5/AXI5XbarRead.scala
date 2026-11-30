@@ -27,7 +27,6 @@ private[infra] trait AXI5XbarRead {
       }
     }
   }
-
   // 下游未接收时保持已发出的 AR；接收后释放 hold。
   private def HoldReadRequest(
       held: Bool,
@@ -44,7 +43,6 @@ private[infra] trait AXI5XbarRead {
       held := false.B
     }
   }
-
   def readBody(): Unit = {
     when(InARFire) {
       val target = decode(

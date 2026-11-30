@@ -121,7 +121,6 @@ private[mem] trait LSUWrite {
       wbCount := wbCount + wbPush.asUInt - wbPop.asUInt
     }
   }
-
   def idleBody(): Unit = {
     when(startMem) {
       // 这些寄存器属于已接受的访存指令。总线状态机返回Idle后仍要保持其稳定，
@@ -176,7 +175,6 @@ private[mem] trait LSUWrite {
         }
     }
   }
-
   def storeWaitResponseBody(): Unit = {
     // 等到自己的写事务拿到B响应: 之前的项都已按序完成, 队首就是本指令的项
     when(wbPop && wbHead === storeBufferIndex) {

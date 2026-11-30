@@ -29,7 +29,6 @@ private[mmu] object PTEDecode {
       if (PTEConfig.PPNLow > 8) 0.U((PTEConfig.PPNLow - 8).W) else 0.U,
       flags)
   }
-
   def adRaw(PTE: UInt, isStore: Bool, PTEConfig: PTEConfig,
       pteWidth: Int): UInt =
     PTE | (1.U << PTEConfig.aBit) |
@@ -39,7 +38,6 @@ private[mmu] object PTEDecode {
     Cat(PTE(2), PTE(1), PTE(3)) =/= 0.U
 
   def reservedEncoding(PTE: UInt): Bool = !PTE(1) && PTE(2)
-
   def reservedFault(PTE: UInt, PTEConfig: PTEConfig,
       pteWidth: Int): Bool =
     if (PTEConfig.PPNHigh + 1 >= pteWidth) false.B
@@ -57,7 +55,6 @@ private[mmu] object PTEDecode {
         Mux(svnapotLeaf, highWithoutN =/= 0.U, high =/= 0.U)
       }
     }
-
   def superpageMisaligned(PTE: UInt, level: UInt,
       PTEConfig: PTEConfig, pageBits: Int, levels: Int,
       vaBits: Int): Bool = {
@@ -71,7 +68,6 @@ private[mmu] object PTEDecode {
       (PTE(PTEConfig.PPNHigh, PTEConfig.PPNLow) & mask) =/= 0.U
     }
   }
-
   def ppnFits(PTE: UInt, PTEConfig: PTEConfig, pageBits: Int,
       addressWidth: Int): Bool = {
     val ptePPNBits = ptePPNBitsOf(PTEConfig)
@@ -80,13 +76,11 @@ private[mmu] object PTEDecode {
     else PTE(PTEConfig.PPNLow + ptePPNBits - 1,
       PTEConfig.PPNLow + physicalPPNBits) === 0.U
   }
-
   def ppnValue(PTE: UInt, PTEConfig: PTEConfig, pageBits: Int,
       addressWidth: Int): UInt = {
     val physicalPPNBits = physicalPPNBitsOf(PTEConfig, pageBits, addressWidth)
     PTE(PTEConfig.PPNLow + physicalPPNBits - 1, PTEConfig.PPNLow)
   }
-
   def walkFault(PTE: UInt, level: UInt,
       PTEConfig: PTEConfig, pteWidth: Int, pageBits: Int,
       levels: Int, vaBits: Int, addressWidth: Int, superpage: Boolean): Bool = {
@@ -99,7 +93,6 @@ private[mmu] object PTEDecode {
       (!isLeaf(PTE) && (PTE(6) || PTE(7) || PTE(4))) ||
       (!isLeaf(PTE) && level === (levels - 1).U)
   }
-
   def leafFaultOf(PTE: UInt, privilege: UInt, access: UInt, sum: Bool,
       mxr: Bool, adMode: String, hasU: Boolean): Bool = {
     val isFetch = access === AccessType.Fetch
@@ -118,13 +111,11 @@ private[mmu] object PTEDecode {
     reservedEncoding(PTE) ||
       userFault || sumFault || fetchFault || readFault || writeFault || adFault
   }
-
   def needsAdUpdate(PTE: UInt, isStore: Bool, adMode: String): Bool =
     adMode match {
       case "hardware" => PTE(0) && (!PTE(6) || (isStore && !PTE(7)))
       case _          => false.B
     }
-
   def vpnIndex(virtualAddress: UInt, level: UInt, pageBits: Int, levels: Int,
       vaBits: Int): UInt = {
     val indexBits = indexBitsOf(pageBits, levels, vaBits)
@@ -135,7 +126,6 @@ private[mmu] object PTEDecode {
       }
     )
   }
-
   def tableAddress(tableBase: UInt, index: UInt, addressWidth: Int,
       pteWidth: Int): UInt =
     tableBase + (index << pteShiftOf(pteWidth)).pad(addressWidth)
@@ -145,7 +135,6 @@ private[mmu] object PTEDecode {
     val indexBits = indexBitsOf(pageBits, levels, vaBits)
     pageBits.U + ((levels - 1).U - level) * indexBits.U
   }
-
   def paddrOf(PTE: UInt, level: UInt, virtualAddress: UInt, napot: Bool,
       svnapotSupported: Boolean, PTEConfig: PTEConfig,
       pageBits: Int, levels: Int, vaBits: Int, xlen: Int,
@@ -163,7 +152,6 @@ private[mmu] object PTEDecode {
       Mux(napot, napotBase | virtualAddress(15, 0).pad(addressWidth), normal)
     }
   }
-
   def canonicalOk(virtualAddress: UInt, vaBits: Int, xlen: Int): Bool =
     RISCVFields.CanonicalOk(virtualAddress, vaBits, xlen)
 
@@ -180,15 +168,12 @@ private[mmu] object PTEDecode {
     if (satpPPNBits >= (if (xlen == 32) 22 else 44)) true.B
     else PPN((if (xlen == 32) 21 else 43), satpPPNBits) === 0.U
   }
-
   def tableBaseOf(satp: UInt, xlen: Int, pageBits: Int,
       addressWidth: Int): UInt = {
     val satpPPNBits = satpPPNBitsOf(pageBits, addressWidth)
     (satpPPN(satp, xlen)(satpPPNBits - 1, 0) << pageBits).pad(addressWidth)
   }
-
   def fillLevelOf(level: UInt, levels: Int): UInt = (levels - 1).U - level
-
   def pageFaultCause(access: UInt): UInt =
     RISCVFields.PageFaultCause(
       access === AccessType.Fetch,
@@ -261,7 +246,6 @@ private[mmu] class PTECache(
       (hits.reduce(_ || _), data)
     }
   }
-
   def fill(address: UInt, data: UInt): Unit = {
     if (enable) {
       val set = setOf(address)
@@ -279,7 +263,6 @@ private[mmu] class PTECache(
       )
     }
   }
-
   def invalidate(): Unit = {
     if (enable) storage.get.foreach { entry => entry.valid := false.B }
   }

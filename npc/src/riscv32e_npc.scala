@@ -85,19 +85,16 @@ class riscv32e_npc_AXIRAM(
     )
     size <= maxSize.U && address >= base && address <= lastStart
   }
-
   // UART寄存器按字节编址，单拍只允许size<=2；64位下size=3会
   // 被ConfigError拒绝，避免误触发RBR弹出等副作用
   def isUARTBeat(address: UInt, size: UInt): Bool = {
     InWindow(UARTBaseU, UARTLastU, address, size, wordBytesLog2)
   }
-
   // 只有 AxSIZE 选中的每个字节都位于当前 RAM 窗口内时，该拍才属于
   // RAM。尤其要避免窗口外地址通过截断后的 SyncReadMem 索引发生回绕。
   def isRAMBeat(address: UInt, size: UInt): Bool = {
     InWindow(RAMBaseU, RAMLastU, address, size, wordBytesLog2)
   }
-
   def BeatStep(size: UInt): UInt =
     MuxLookup(size, 0.U(SOCXLEN.W))(
       (0 to wordBytesLog2).map(index =>

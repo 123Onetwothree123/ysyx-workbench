@@ -114,7 +114,6 @@ object ElaborateEmitter {
       Array("--target-dir", targetDir)
     )
   }
-
   private def writeLayerStubs(targetDir: String): Unit = {
     val includePattern = """`include "([^"]*layers-[^"]*\.sv)"""".r
     for (

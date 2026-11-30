@@ -51,7 +51,6 @@ private[mem] trait LSUStage {
       }
     }
   }
-
   def pendingStoreBody(): Unit = {
     when(pendingStorePush) {
       if (WBufDepth == 1) {

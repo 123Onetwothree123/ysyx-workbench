@@ -11,12 +11,10 @@ object Validation {
     require(IsPowerOfTwo(value), message)
     value
   }
-
   def RequirePowerOfTwo(value: Long, message: => String): Long = {
     require(IsPowerOfTwo(value), message)
     value
   }
-
   def RequireXLEN(value: Int, owner: String, message: => String): Int = {
     try {
       XLENRequire(value, owner)
@@ -26,7 +24,6 @@ object Validation {
         throw new IllegalArgumentException(message)
     }
   }
-
   def OnOff(flag: Boolean): String =
     if (flag) "on"
     else "off"

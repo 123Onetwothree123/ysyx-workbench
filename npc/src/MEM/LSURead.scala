@@ -21,7 +21,6 @@ private[mem] trait LSURead {
       when(io.DataBus.AR.ARREADY) { state := stateReadResponse }
     }
   }
-
   private def FinishDirectRead(): Unit = {
     val finalData = directLoadData
     when(!(accessFaultReg || io.DataBus.R.RRESP =/= 0.U)) {
@@ -34,14 +33,12 @@ private[mem] trait LSURead {
     transactionFault := accessFaultReg || io.DataBus.R.RRESP =/= 0.U
     state := stateIdle
   }
-
   private def DrainReadOnBadBeat(): Unit = {
     accessFaultReg := true.B
     accessFaultResponseReg := Mux(
       io.DataBus.R.RRESP =/= 0.U, io.DataBus.R.RRESP, 2.U)
     state := stateReadDrain
   }
-
   def readResponseBody(): Unit = {
     if (DCacheEnable) {
       when(dataCacheRequestActive) {
@@ -107,7 +104,6 @@ private[mem] trait LSURead {
       }
     }
   }
-
   /** 非对齐 load：按配置粒度分块，最后一块到达后拼装。 */
   def MisalignedLoadRequestBody(): Unit = {
     if (DCacheEnable) {
@@ -126,7 +122,6 @@ private[mem] trait LSURead {
       }
     }
   }
-
   private def MisalignedLoadSegment(index: Int, incoming: UInt): UInt =
     Mux(MisalignedSegmentIndex === index.U, incoming, MisalignedWordRegisters(index))
 
@@ -148,7 +143,6 @@ private[mem] trait LSURead {
     dataCacheRequestActive := false.B
     state := stateIdle
   }
-
   private def MisalignedLoadFault(response: UInt): Unit = {
     accessFaultReg := true.B
     accessFaultResponseReg := response
@@ -157,7 +151,6 @@ private[mem] trait LSURead {
     dataCacheRequestActive := false.B
     state := stateIdle
   }
-
   private def MisalignedLoadSegmentData(response: UInt): Unit = {
     val lastSegment = MisalignedSegmentIndex === activeSegCount - 1.U
     when(lastSegment) {
@@ -168,7 +161,6 @@ private[mem] trait LSURead {
       state := stateMisLoadRequest
     }
   }
-
   def MisalignedLoadResponseBody(): Unit = {
     if (DCacheEnable) {
       when(DCache.io.response.fire) {
@@ -203,7 +195,6 @@ private[mem] trait LSURead {
       }
     }
   }
-
   def readDrainBody(): Unit = {
     io.DataBus.R.RREADY := true.B
     when(io.DataBus.R.RVALID && io.DataBus.R.RLAST) {

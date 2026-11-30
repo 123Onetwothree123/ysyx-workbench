@@ -60,7 +60,6 @@ private[infra] trait AXI5XbarWrite {
       }
     }
   }
-
   private def ForwardWriteResponse(target: WriteTarget, selected: Bool): Unit = {
     val downstream = target.downstream
     when(selected) {
@@ -84,7 +83,6 @@ private[infra] trait AXI5XbarWrite {
       }
     }
   }
-
   def writeBody(): Unit = {
     val SOCBusWriteTarget = WriteTarget(
       targetSoCBus,

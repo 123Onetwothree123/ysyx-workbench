@@ -101,7 +101,6 @@ class PLIC(
       address < addressOf(4L * NumberSources) &&
       index > 0.U && index < NumberSources.U
   }
-
   def enableWordIndex(address: UInt): UInt = {
     val offset = Mux(
       address >= addressOf(standardSEnableBase),
@@ -111,7 +110,6 @@ class PLIC(
     if (words == 1) 0.U
     else offset(log2Ceil(words) - 1, 0)
   }
-
   def isThresholdAddress(address: UInt): Bool =
     address === thresholdAddress || address === standardThresholdAddress
   def isClaimAddress(address: UInt): Bool =

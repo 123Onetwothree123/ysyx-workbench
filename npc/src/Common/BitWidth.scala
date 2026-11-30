@@ -11,6 +11,5 @@ object BitWidth {
     if (from == to) value else Cat(0.U((to - from).W), value)
 
   def Sext32(value: UInt, to: Int): UInt = Sext(value, 32, to)
-
   def Zext32(value: UInt, to: Int): UInt = Zext(value, 32, to)
 }

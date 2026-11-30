@@ -50,7 +50,6 @@ sealed abstract class AbcMinimizer(
       (minimizeUniform(part), indexes)
     })
   }
-
   private def minimizeUniform(table: TruthTable): TruthTable = {
     val dir = Files.createTempDirectory("npc-idu-abc-")
     val in = dir.resolve("in.pla")
@@ -77,7 +76,6 @@ sealed abstract class AbcMinimizer(
       Files.deleteIfExists(dir)
     }
   }
-
   private def toPla(table: TruthTable): String = {
     val defaultType = table.default.rawString.toCharArray.distinct
     require(defaultType.length == 1,
@@ -102,7 +100,6 @@ sealed abstract class AbcMinimizer(
       s".type $tableType"
     ) ++ rows ++ Seq(".e")).mkString("\n")
   }
-
   private def fromPla(text: String, default: BitPat): TruthTable = {
     val rows = text.linesIterator
       .map(_.trim)
@@ -155,7 +152,6 @@ private object TruthTableUtil {
       } else {
         None
       }
-
     def index(bitPat: BitPat, bpType: Char): Seq[Int] =
       bitPat.rawString.zipWithIndex
         .filter(_._1 == bpType)
@@ -170,7 +166,6 @@ private object TruthTableUtil {
       Seq(table -> (0 until table.default.width))
     }
   }
-
   def merge(tables: Seq[(TruthTable, Seq[Int])]): TruthTable = {
     def reIndex(
         bitPat: BitPat,
@@ -184,7 +179,6 @@ private object TruthTableUtil {
         .rawString
         .zip(indexes)
     }
-
     def bitPat(indexedChar: Seq[(Char, Int)]): BitPat =
       BitPat(
         "b" + indexedChar.sortBy(_._2).map(_._1).mkString

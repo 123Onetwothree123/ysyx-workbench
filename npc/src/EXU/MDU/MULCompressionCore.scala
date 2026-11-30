@@ -58,7 +58,6 @@ private object MULCompressionUtils {
     }
     nextColumns.map(_.toIndexedSeq).toIndexedSeq
   }
-
   // 只用静态列高计算 Wallace 的层数，供流水边界均匀分布使用。
   def wallaceColumnSchedule(
       InitialHeights: IndexedSeq[Int],
@@ -111,7 +110,6 @@ private object MULCompressionUtils {
     }
     columns.map(_.toIndexedSeq).toIndexedSeq
   }
-
   // 对稀疏列点阵执行一个由配置K:R GPC驱动的广义Dadda stage。
   def daddaReduceColumns(
       InputColumns: IndexedSeq[IndexedSeq[Bool]],
@@ -166,7 +164,6 @@ private object MULCompressionUtils {
     )
     reducedColumns.map(_.toIndexedSeq).toIndexedSeq
   }
-
   def ReduceStage(
       columns: IndexedSeq[IndexedSeq[Bool]],
       Target: Int,
@@ -180,7 +177,6 @@ private object MULCompressionUtils {
       wallaceReduceColumns(columns, productWidth, Config)
     }
   }
-
   // 仅在最后两行已经形成后才重新拼接成 UInt；中间阶段始终保持稀疏列。
   def columnsToRows(columns: IndexedSeq[IndexedSeq[Bool]], productWidth: Int = 64): IndexedSeq[UInt] = {
     require(columns.length == productWidth)
@@ -192,7 +188,6 @@ private object MULCompressionUtils {
       rowBits.reverse.map(_.asUInt).reduce((High, Low) => Cat(High, Low))
     }
   }
-
   // 在 Dadda stage 之间插入按列保存的寄存器，不把稀疏列重新补成完整行。
   def registerColumns(
       columns: IndexedSeq[IndexedSeq[Bool]],

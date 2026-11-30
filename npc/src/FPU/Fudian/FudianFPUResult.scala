@@ -65,7 +65,6 @@ trait FudianFPUResult {
   private val MvToFPSingle = boxS(io.request.bits.rs1(31, 0))
   private val MvToFPDouble = io.request.bits.rs1
 
-
   // 快速运算结果（组合），FDIV/FSQRT 走多周期状态机
   protected val fastResult = Wire(UInt(FLEN.W))
   protected val fastFlags = Wire(UInt(FPUFlags.Width.W))

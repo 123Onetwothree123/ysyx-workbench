@@ -39,7 +39,6 @@ class ExactFMA(
     val result = Output(UInt(totalWidth.W))
     val fflags = Output(UInt(FPUFlags.Width.W))
   })
-
   private def signBit(value: UInt): Bool = value(totalWidth - 1)
   private def expField(value: UInt): UInt = value(totalWidth - 2, precisionBits - 1)
   private def fracField(value: UInt): UInt = value(precisionBits - 2, 0)

@@ -40,7 +40,6 @@ object MStatus {
       (current(MpieBit) << MieBit) | (1.U << MpieBit)
     Mux(current(MppShift + 1, MppShift) === 3.U, restored, restored & ~MprvMask.U(32.W))
   }
-
   def sret(current: UInt): UInt =
     ((current & ~TrapSStatusClearMask.U(32.W)) |
       (current(5) << 1) | (1.U << 5)) & ~MprvMask.U(32.W)

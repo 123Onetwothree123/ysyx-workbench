@@ -138,7 +138,6 @@ class LSUMMU(
     faultTvalReg := tval
     FaultPCReg := pc
   }
-
   private def IssueTranslation(va: UInt, id: UInt): Unit = {
     io.request.valid := true.B
     io.request.bits.ID := id
@@ -150,7 +149,6 @@ class LSUMMU(
     io.request.bits.mxr := io.mxr
     io.request.bits.satp := io.satp
   }
-
   private def HandleTranslationResponse(reqVa: UInt, nextState: UInt,
       onSuccessExtra: => Unit): Unit = {
     when(io.response.valid && io.response.bits.tval === reqVa) {

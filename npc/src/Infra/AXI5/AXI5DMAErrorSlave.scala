@@ -91,5 +91,4 @@ class AXI5DMAErrorSlave(
       readBeat := AXI5Beat.Next(readBeat)
     }
   }
-
 }

@@ -467,7 +467,6 @@ class IDU(
     hits.foldRight[UInt](fallback) { case ((hit, data), acc) =>
       Mux(hit, data, acc)
     }
-
   private def Hazard(valid: Bool, writeEnable: Bool, rd: UInt): Bool =
     valid && writeEnable && rd =/= 0.U &&
       ((usesRs1 && rd === rs1) || (needsRs2 && rd === rs2))

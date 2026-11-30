@@ -99,7 +99,6 @@ abstract class HardFloatFPUBase(
       )
     )
   }
-
   protected def intFlags(flags: UInt): UInt = {
     // RecFNToIN 的 {invalid, overflow, inexact} 是 HardFloat 自己的编码；
     // 输出侧按 RISC-V 只放到 NV 与 NX。

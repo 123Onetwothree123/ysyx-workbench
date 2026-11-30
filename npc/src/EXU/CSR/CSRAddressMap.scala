@@ -18,7 +18,6 @@ import _root_.ysyx_26030103.config.MMUProfile
   * 两边共享的组合译码实现。
   */
 object CSRAddressMap {
-
   /** 所有 CSR 地址常量。除本对象外不应再出现地址字面量。 */
   object Address {
     // U 级浮点状态
@@ -156,7 +155,6 @@ object CSRAddressMap {
     val ReadOnly:        Boolean = ((Address >> 10) & 0x3) == 0x3
     val PrivilegeExempt: Boolean = UserCounter || Fcsr
   }
-
   private def FullMask(XLEN: Int): BigInt =
     if (XLEN == 64) (BigInt(1) << 64) - 1 else BigInt(0xffffffffL)
 

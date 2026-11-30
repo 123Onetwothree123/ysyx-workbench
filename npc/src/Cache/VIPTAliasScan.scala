@@ -59,12 +59,10 @@ object VIPTAliasScan {
     VecInit((0 until total).map { i =>
       if (i < items.length) items(i) else false.B
     })
-
   private def paddedUInt(items: Vec[UInt], total: Int, width: Int): Vec[UInt] =
     VecInit((0 until total).map { i =>
       if (i < items.length) items(i) else 0.U(width.W)
     })
-
   private def ScanChunkBody(
       valid: Vec[Bool],
       paddedValid: Vec[Bool],
@@ -107,7 +105,6 @@ object VIPTAliasScan {
     val paddedValid: Vec[Bool] = paddedBool(valid, paddedTotal)
     val paddedTag: Vec[UInt] = paddedUInt(tag, paddedTotal, tagWidth)
   }
-
   def chunkedRefillScan(
       valid: Vec[Bool],
       tag: Vec[UInt],
@@ -173,7 +170,6 @@ object VIPTAliasScan {
       installAllowed = !trigger && (!active || lastChunk)
     )
   }
-
   def chunkedEventQueueScan(
       valid: Vec[Bool],
       tag: Vec[UInt],
@@ -283,7 +279,6 @@ object VIPTAliasScan {
       overflow = overflow && !clear
     )
   }
-
   def icacheScan(
       active: Boolean,
       valid: Vec[Bool],
@@ -307,7 +302,6 @@ object VIPTAliasScan {
     } else {
       ICacheAliasScanStatus(false.B, true.B)
     }
-
   def dcacheScan(
       active: Boolean,
       valid: Vec[Bool],

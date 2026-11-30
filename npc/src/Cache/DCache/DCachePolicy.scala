@@ -38,7 +38,6 @@ object DCachePolicy {
         }
     )
   }
-
   def IsCacheable(
       address: UInt,
       Enable: Boolean,
