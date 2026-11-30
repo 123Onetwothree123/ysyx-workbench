@@ -17,8 +17,7 @@ class CompactALU(
   // 仅有 SLT/SLTU 会使用这两个标志；此时 IsSub 必为真，算术单元输出
   // 对应 A-B 的借位。ADD/逻辑/移位路径不会消费它们。
   val sltuFlag = !arithmeticUnit.io.carryOut
-  val sltFlag = arithmeticA(XLEN - 1).asBool ^
-    arithmeticB(XLEN - 1).asBool ^ sltuFlag
+  val sltFlag = SignedLess(arithmeticA, arithmeticB, sltuFlag)
   // 同一算术结果分别接到 add/sub 端口：IsSub 保证对应端口上的值正确，
   // 未被 ALUCtrl 选中的端口不会出现在最终 result 中。
   ConnectResultSelect(

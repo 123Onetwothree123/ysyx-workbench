@@ -227,6 +227,10 @@ case class NPCConfig(
     s"MISALIGNED_GRANULE_BYTES 必须是 2 的幂，收到 $MisalignedGranuleBytes"
   )
   require(
+    !MisalignedSupport || MisalignedGranuleBytes >= 4,
+    s"MISALIGNED_GRANULE_BYTES 必须不小于 4，收到 $MisalignedGranuleBytes"
+  )
+  require(
     !MisalignedSupport ||
       MisalignedGranuleBytes <= (1 << DCacheBlockSizeLog2),
     s"拆分粒度(${MisalignedGranuleBytes}B)不能超过 cache line" +

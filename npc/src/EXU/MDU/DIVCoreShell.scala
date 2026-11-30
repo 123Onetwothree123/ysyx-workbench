@@ -32,6 +32,23 @@ abstract class DIVCoreShell(
   protected val iterationResult = RegInit(0.U(16.W))
   protected val earlyOutResult = RegInit(false.B)
   protected def step(): DIVStepResult
+  // 本周期参与迭代的输入是 paddedBits 顶部的 cycleDigitBits 位。
+  protected def CurrentInputChunk: UInt =
+    dividendReg(paddedBits - 1, paddedBits - cycleDigitBits)
+  // 按 Radix 把周期输入拆成 iterationsPerCycle 个 digit，高位在前。
+  protected def InputDigitChunk(inputBits: UInt, iteration: Int): UInt = {
+    val chunkHigh = cycleDigitBits - iteration * digitBits - 1
+    val chunkLow = cycleDigitBits - (iteration + 1) * digitBits
+    inputBits(chunkHigh, chunkLow)
+  }
+  // 无符号除法把本周期产出的 cycleDigitBits 位商追加到商寄存器低位；
+  // SRT 的商是有符号累加，不适用。
+  protected def AppendQuotientChunk(quotientChunk: UInt): UInt = {
+    val quotientChunkWide =
+      if (cycleDigitBits >= coreWidth) quotientChunk(coreWidth - 1, 0)
+      else Cat(0.U((coreWidth - cycleDigitBits).W), quotientChunk)
+    ((quotientReg << cycleDigitBits) | quotientChunkWide)(coreWidth - 1, 0)
+  }
   protected def CorrectedQuotient(alignedQuotient: UInt, nextRemainder: UInt): UInt = alignedQuotient
   protected def CorrectedRemainder(nextRemainder: UInt): UInt = nextRemainder
   // 提前结束判据：剩余被除数为 0 且余数为 0。Restoring/NonRestoring

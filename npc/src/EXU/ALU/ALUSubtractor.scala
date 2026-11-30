@@ -1,5 +1,6 @@
 package ysyx_26030103.exu
 import _root_.ysyx_26030103.common.XLENRequire
+import _root_.ysyx_26030103.common.ALUFunction._
 import chisel3._
 import _root_.ysyx_26030103.config._
 
@@ -27,7 +28,7 @@ class ALUSubtractor(
   adder.io.Cin := true.B
   io.sub := adder.io.sum
   io.sltu := !adder.io.carryOut
-  io.slt := io.A(XLEN - 1).asBool ^ io.B(XLEN - 1).asBool ^ io.sltu
+  io.slt := SignedLess(io.A, io.B, io.sltu)
   // 64 位减法的低 32 位与独立 32 位减法的低 32 位相同。
   io.subWord := adder.io.sum(31, 0)
 }

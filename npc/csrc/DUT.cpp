@@ -23,7 +23,6 @@ import npc.difftest.difftest;
 import npc.ysyxSoC;
 import npc.SoCMemoryMap.SoCMemoryMap;
 import npc.NPCTrap;
-import npc.VgaChecker;
 import npc.SimulationContext;
 struct DUT::Tracer
 {
@@ -582,19 +581,6 @@ void DUT::step()
         mirror.SetFCSR(static_cast<std::uint64_t>(dut->debug_fcsr));
     }
     mirror.SetPC(DebugArchPC(*dut));
-#ifndef VRISCV32E_NPC
-    if (vga.Sample({.hsync = dut->externalPins_vga_hsync != 0,
-                    .vsync = dut->externalPins_vga_vsync != 0,
-                    .valid = dut->externalPins_vga_valid != 0,
-                    .rgb = (static_cast<std::uint32_t>(dut->externalPins_vga_r) << 16) |
-                           (static_cast<std::uint32_t>(dut->externalPins_vga_g) << 8) |
-                           static_cast<std::uint32_t>(dut->externalPins_vga_b),
-                    .cycle = cycle},
-                   context.Out()))
-    {
-        NPCTrap::Stop(DebugArchPC(*dut));
-    }
-#endif
 if constexpr (npc::HasDicArchCounter)
 {
     if (dut->debug_commit)
@@ -1010,18 +996,4 @@ std::expected<std::uint64_t, std::string> DUT::ReadMemory(std::uint64_t addr, st
         value |= static_cast<std::uint64_t>(*byte) << (index * 8U);
     }
     return value;
-}
-
-void DUT::EnableVGACheck()
-{
-#ifdef VRISCV32E_NPC
-    throw std::logic_error{"direct-NPC 顶层没有 VGA 引脚"};
-#else
-    vga.Enable(dut->externalPins_vga_hsync != 0,
-               dut->externalPins_vga_vsync != 0);
-#endif
-}
-bool DUT::VGACheckReport()
-{
-    return vga.Report(context.Out());
 }

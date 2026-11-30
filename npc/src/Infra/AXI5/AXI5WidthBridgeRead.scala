@@ -179,7 +179,13 @@ private[infra] trait AXI5WidthBridgeRead {
           val beatAddress =
             beatAddressOf(ReadBurstShapes(slot).address, rBeat(slot), ReadBurstShapes(slot).size,
               ReadBurstShapes(slot).burst, ReadBurstShapes(slot).length)
-          val lane = upsizeLane(beatAddress)
+          val (lane, beatBytes, _) =
+            beatWindow(
+              beatAddress,
+              ReadBurstShapes(slot).size,
+              ReadBurstShapes(slot).burst,
+              rBeat(slot)
+            )
           slotDnREligible(slot) := dnRMatch
           slotDnRReady(slot) := io.in.R.RREADY && RSelect === slot.U
           slotRValid(slot) := dnRSelect
@@ -198,14 +204,6 @@ private[infra] trait AXI5WidthBridgeRead {
             )
             // 32 位上游数据放进 64 位总线的一半；非对齐首拍只占该 size
             // 自然窗口的剩余部分，后续拍必须是完整且对齐的 size 窗口。
-            val sizeBytes = 1.U << ReadBurstShapes(slot).size
-            val partial = rBeat(slot) === 0.U || ReadBurstShapes(slot).burst === 0.U
-            val beatBytes =
-              Mux(
-                partial,
-                sizeBytes - (beatAddress & (sizeBytes - 1.U)),
-                sizeBytes
-              )
             assert(
               lane + beatBytes <= downBytes.U,
               "AXI5WidthBridge: upstream read beat does not fit a downstream wide beat"
@@ -260,10 +258,15 @@ private[infra] trait AXI5WidthBridgeRead {
           val beatAddress =
             beatAddressOf(ReadBurstShapes(slot).address, rBeat(slot), ReadBurstShapes(slot).size,
               ReadBurstShapes(slot).burst, ReadBurstShapes(slot).length)
-          val byteBase = beatByteBase(beatAddress)
-          val chunkAddress = chunkAddressOf(beatAddress, rChunk(slot))
-          val byteOffset = (chunkAddress - byteBase)(upLaneBits - 1, 0)
-          val partial = rBeat(slot) === 0.U || ReadBurstShapes(slot).burst === 0.U
+          val (_, _, byteOffset) =
+            chunkGeometry(beatAddress, rChunk(slot))
+          val (_, _, partial) =
+            beatWindow(
+              beatAddress,
+              ReadBurstShapes(slot).size,
+              ReadBurstShapes(slot).burst,
+              rBeat(slot)
+            )
           val lastChunk = beatChunkCount(beatAddress, ReadBurstShapes(slot).size, partial) - 1.U
           slotDnREligible(slot) := dnRMatch
           slotDnRReady(slot) := true.B

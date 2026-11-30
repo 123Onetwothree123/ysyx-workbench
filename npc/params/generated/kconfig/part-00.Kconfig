@@ -820,8 +820,9 @@ menu "CPU 与平台"
       int "拆分粒度(字节)"
       depends on MISALIGNED_SUPPORT
       default 8
+      range 4 8192
       help
-        必须是 2 的幂。上限由 cache line 大小决定，不在 Kconfig 里写死。
+        必须不小于 4 且为 2 的幂。上限由 cache line 大小决定，不在 Kconfig 里写死。
         大于总线宽度时，每个段会自动拆成多个按总线宽度对齐的请求。
     config MISALIGNED_NC_SPLIT
       bool "non-cacheable 也拆分"

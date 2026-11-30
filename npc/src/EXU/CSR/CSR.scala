@@ -873,21 +873,21 @@ class CSR(
   when(CSRWriteEnable && isCSRAddress(Address.Mip)) {
     mip := (mip & ~mipWriteMask) | (write32(mip) & mipWriteMask)
   }
+  // SSIP 是 mip/sip 共享的 pending 位；写 sip 必须更新 Mip 寄存器。
+  // independent/bound 两种 CSR 视图的差异只在 sie，sip 写完全相同。
+  if (hasS) {
+    when(CSRWriteEnable && isCSRAddress(Address.Sip)) {
+      mip := (mip & ~sipWriteMask) | (write32(mip) & sipWriteMask)
+    }
+  }
   if (hasS && profile.CSRViewMode == "independent") {
     val sie = sieOpt.get
     when(CSRWriteEnable && isCSRAddress(Address.Sie)) {
       sie := (sie & ~sieWriteMask) | (write32(sie) & sieWriteMask)
     }
-    // SSIP 是 mip/sip 共享的 pending 位；写 sip 必须更新 Mip 寄存器。
-    when(CSRWriteEnable && isCSRAddress(Address.Sip)) {
-      mip := (mip & ~sipWriteMask) | (write32(mip) & sipWriteMask)
-    }
   } else if (hasS) {
     when(CSRWriteEnable && isCSRAddress(Address.Sie)) {
       mie := (mie & ~sInterruptMask) | (write32(mie) & sInterruptMask)
-    }
-    when(CSRWriteEnable && isCSRAddress(Address.Sip)) {
-      mip := (mip & ~sipWriteMask) | (write32(mip) & sipWriteMask)
     }
   }
   scounterenOpt.foreach { scounteren =>

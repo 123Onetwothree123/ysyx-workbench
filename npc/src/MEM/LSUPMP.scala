@@ -61,14 +61,8 @@ private[mem] trait LSUPMP {
       Mux(wbHeadWide, 3.U, wbHeadSize),
       stageInputBits.WidthSelect
     )
-    val PMPLastOffset = MuxLookup(PMPWidth, 0.U(AddressWidth.W))(
-      Seq(
-        0.U -> 0.U(AddressWidth.W),
-        1.U -> 1.U(AddressWidth.W),
-        2.U -> 3.U(AddressWidth.W),
-        3.U -> 7.U(AddressWidth.W)
-      )
-    )
+    val PMPLastOffset =
+      AccessAddress.LastByteOffset(PMPWidth, AddressWidth)
     io.PMPAddress := PMPBase
     io.PMPLastAddress := PMPBase + PMPLastOffset
     io.PMPWrite := Mux(!WBufEmpty, true.B, stageInputBits.MemoryWrite)

@@ -105,11 +105,7 @@ trait FudianFPUResult {
     }
 
   switch(op) {
-    is(FPUOp.FAdd) {
-      fastResult := byFmt(boxS(sAdd.io.result), dAdd.get.io.result)
-      fastFlags := byFmt(sAdd.io.fflags, dAdd.get.io.fflags)
-    }
-    is(FPUOp.FSub) {
+    is(FPUOp.FAdd, FPUOp.FSub) {
       fastResult := byFmt(boxS(sAdd.io.result), dAdd.get.io.result)
       fastFlags := byFmt(sAdd.io.fflags, dAdd.get.io.fflags)
     }
@@ -122,13 +118,7 @@ trait FudianFPUResult {
       fastResult := byFmt(boxS(fmaResultS), fmaResultD)
       fastFlags := byFmt(fmaFlagsS, fmaFlagsD)
     }
-    is(FPUOp.FSgnj) {
-      fastResult := byFmt(sSgnj, dSgnj)
-    }
-    is(FPUOp.FSgnjn) {
-      fastResult := byFmt(sSgnj, dSgnj)
-    }
-    is(FPUOp.FSgnjx) {
+    is(FPUOp.FSgnj, FPUOp.FSgnjn, FPUOp.FSgnjx) {
       fastResult := byFmt(sSgnj, dSgnj)
     }
     is(FPUOp.FMin) {
@@ -139,23 +129,7 @@ trait FudianFPUResult {
       fastResult := byFmt(boxS(sMaxMax._1), dMaxMax.get._1)
       fastFlags := byFmt(sMaxMax._2, dMaxMax.get._2)
     }
-    is(FPUOp.FEq) {
-      fastResult := Mux(
-        Mux(fmtD, cmpResultD, cmpResultS),
-        1.U(FLEN.W),
-        0.U(FLEN.W)
-      )
-      fastFlags := byFmt(sCmp.io.fflags, dCmp.get.io.fflags)
-    }
-    is(FPUOp.FLt) {
-      fastResult := Mux(
-        Mux(fmtD, cmpResultD, cmpResultS),
-        1.U(FLEN.W),
-        0.U(FLEN.W)
-      )
-      fastFlags := byFmt(sCmp.io.fflags, dCmp.get.io.fflags)
-    }
-    is(FPUOp.FLe) {
+    is(FPUOp.FEq, FPUOp.FLt, FPUOp.FLe) {
       fastResult := Mux(
         Mux(fmtD, cmpResultD, cmpResultS),
         1.U(FLEN.W),
@@ -174,18 +148,9 @@ trait FudianFPUResult {
       fastResult := Mux(fmtD, MvToFPDouble, MvToFPSingle)
       fastFlags := 0.U
     }
-    is(FPUOp.FCvtFPToInt) {
+    is(FPUOp.FCvtFPToInt, FPUOp.FCvtFPToUInt) {
       val raw = asResponse(byFmt(SFPToInt.io.result, DFPToInt.get.io.result))
-      // RV64 的 FCVT.W[U]：有符号 W 符号扩展，WU 零扩展；FPToInt 只产低 32 位。
-      fastResult := (if (XLEN == 64)
-        Mux(io.request.bits.intWord,
-          Cat(Fill(32, raw(31)), raw(31, 0)), raw)
-      else raw)
-      fastFlags := byFmt(SFPToInt.io.fflags, DFPToInt.get.io.fflags)
-    }
-    is(FPUOp.FCvtFPToUInt) {
-      val raw = asResponse(byFmt(SFPToInt.io.result, DFPToInt.get.io.result))
-      // RV64 的 FCVT.WU 也按 W 型规则把 32 位结果符号扩展到 XLEN；
+      // RV64 的 FCVT.W[U]：两者都按 W 型规则把 32 位结果符号扩展到 XLEN；
       // FPToInt 对 WU 只产生低 32 位（高半清零），必须在这里补齐。
       fastResult := (if (XLEN == 64)
         Mux(io.request.bits.intWord,
@@ -193,11 +158,7 @@ trait FudianFPUResult {
       else raw)
       fastFlags := byFmt(SFPToInt.io.fflags, DFPToInt.get.io.fflags)
     }
-    is(FPUOp.FCvtIntToFP) {
-      fastResult := byFmt(boxS(SIntToFP.io.result), DIntToFP.get.io.result)
-      fastFlags := byFmt(SIntToFP.io.fflags, DIntToFP.get.io.fflags)
-    }
-    is(FPUOp.FCvtUIntToFP) {
+    is(FPUOp.FCvtIntToFP, FPUOp.FCvtUIntToFP) {
       fastResult := byFmt(boxS(SIntToFP.io.result), DIntToFP.get.io.result)
       fastFlags := byFmt(SIntToFP.io.fflags, DIntToFP.get.io.fflags)
     }

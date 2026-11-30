@@ -29,4 +29,8 @@ object ALUFunction {
   def IsShiftLike(function: UInt): Bool =
     Matches(function, Seq(SLL, SRL, SRA, SLLW, SRLW, SRAW))
   def IsLogicLike(function: UInt): Bool = Matches(function, Seq(XOR, OR, AND))
+  // 有符号小于复用无符号借位：符号位不同时由被减数符号决定，相同时退化为无符号比较。
+  def SignedLess(minuend: UInt, subtrahend: UInt, unsignedLess: Bool): Bool =
+    minuend(minuend.getWidth - 1).asBool ^
+      subtrahend(subtrahend.getWidth - 1).asBool ^ unsignedLess
 }

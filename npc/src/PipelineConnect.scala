@@ -52,8 +52,12 @@ private[ysyx_26030103] trait PipelineConnect { this: RISCV =>
         // 与 NEMU ABI 的固定 64 位槽位对齐；高 32 位不会带出 NaN-box。
         fpr.io.DebugRaddr := io.debug.FPRRaddr
         val DebugFPR = fpr.io.DebugReadData.pad(64)
-        io.debug.FPRRdata := DebugFPR(31, 0)
-        io.debug.FPRRdataHi := DebugView.highWord(DebugFPR, XLEN)
+        DebugView.Publish64(
+          io.debug.FPRRdata,
+          io.debug.FPRRdataHi,
+          DebugFPR,
+          XLEN
+        )
       case None =>
         idu.io.ReadFPR1 := 0.U
         idu.io.ReadFPR2 := 0.U

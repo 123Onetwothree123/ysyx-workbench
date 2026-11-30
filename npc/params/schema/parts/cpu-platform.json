@@ -22341,7 +22341,7 @@
       "derived_reason": null,
       "file": "npc/kconfig/Kconfig.hardware",
       "file_order": 151,
-      "help": "必须是 2 的幂。上限由 cache line 大小决定，不在 Kconfig 里写死。\n大于总线宽度时，每个段会自动拆成多个按总线宽度对齐的请求。",
+      "help": "必须不小于 4 且为 2 的幂。上限由 cache line 大小决定，不在 Kconfig 里写死。\n大于总线宽度时，每个段会自动拆成多个按总线宽度对齐的请求。",
       "implies": [],
       "is_menuconfig": false,
       "kconfig_type": "int",
@@ -22366,9 +22366,26 @@
         "value": "y"
       },
       "prompt_exists": true,
-      "range": [],
-      "range_max": null,
-      "range_min": null,
+      "range": [
+        {
+          "condition": "MISALIGNED_SUPPORT",
+          "condition_expr": {
+            "name": "MISALIGNED_SUPPORT",
+            "op": "symbol"
+          },
+          "condition_local": "y",
+          "condition_local_expr": {
+            "op": "const",
+            "value": "y"
+          },
+          "max": "8192",
+          "max_kind": "symbol",
+          "min": "4",
+          "min_kind": "symbol"
+        }
+      ],
+      "range_max": 8192,
+      "range_min": 4,
       "selects": [],
       "tier": "microarch",
       "type": "int",

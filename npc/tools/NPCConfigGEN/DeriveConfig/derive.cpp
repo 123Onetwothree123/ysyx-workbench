@@ -61,9 +61,9 @@ void deriveEffectiveConfig(std::map<std::string, std::string> &values)
     if (asBool(values, "MISALIGNED_SUPPORT", true)) {
         const long long granule =
             asInt(values, "MISALIGNED_GRANULE_BYTES", 8);
-        if (granule <= 0 || (granule & (granule - 1)) != 0)
+        if (granule < 4 || (granule & (granule - 1)) != 0)
             throw std::runtime_error(
-                "MISALIGNED_GRANULE_BYTES 必须是 2 的幂");
+                "MISALIGNED_GRANULE_BYTES 必须不小于 4 且为 2 的幂");
         const long long configuredBus =
             asInt(values, "INTERNAL_BUS_WIDTH", internalWidth);
         (void)configuredBus;

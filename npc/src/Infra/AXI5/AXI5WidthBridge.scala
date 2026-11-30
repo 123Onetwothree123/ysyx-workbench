@@ -154,6 +154,40 @@ class AXI5WidthBridge(
     (lastChunk - firstChunk + 1.U)(1, 0)
   }
 
+  // 上游 beat 在宽下游总线上的落点：lane 是 32->64 的半区偏移，beatBytes 是
+  // 本拍有效字节数。partial 只在首拍或 FIXED burst 成立，此时非对齐地址只占
+  // 该 size 自然窗口的剩余部分；后续拍必须是完整且对齐的 size 窗口。
+  private[infra] def beatWindow(
+      beatAddress: UInt,
+      size: UInt,
+      burst: UInt,
+      beat: UInt
+  ): (UInt, UInt, Bool) = {
+    val lane = upsizeLane(beatAddress)
+    val sizeBytes = 1.U << size
+    val partial = beat === 0.U || burst === 0.U
+    val beatBytes =
+      Mux(
+        partial,
+        sizeBytes - (beatAddress & (sizeBytes - 1.U)),
+        sizeBytes
+      )
+    (lane, beatBytes, partial)
+  }
+
+  // 下游窄总线上第 chunk 个字节块的几何：byteBase 是上游 beat 的字节基址，
+  // chunkAddress 是本次下游单拍事务的地址，byteOffset 用于从宽 beat 中取
+  // data/strobe。
+  private[infra] def chunkGeometry(
+      beatAddress: UInt,
+      chunk: UInt
+  ): (UInt, UInt, UInt) = {
+    val byteBase = beatByteBase(beatAddress)
+    val chunkAddress = chunkAddressOf(beatAddress, chunk)
+    val byteOffset = (chunkAddress - byteBase)(upLaneBits - 1, 0)
+    (byteBase, chunkAddress, byteOffset)
+  }
+
   private[infra] def extractData(data: UInt, byteOffset: UInt): UInt = {
     val padded = data.pad(math.max(UpstreamDataWidth, DownstreamDataWidth))
     val shifted = (padded >> (byteOffset << 3)).pad(DownstreamDataWidth)

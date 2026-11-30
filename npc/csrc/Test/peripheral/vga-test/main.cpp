@@ -1,5 +1,4 @@
 // VGA功能测试: 往帧缓冲(0x21000000)写标准8色彩条,然后halt
-// 仿真台用 --vga-check 采样 externalPins_vga_* 校验时序并导出 vga_frame.ppm
 #include <am.h>
 #include <klib.h>
 

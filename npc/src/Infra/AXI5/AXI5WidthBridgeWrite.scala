@@ -137,14 +137,12 @@ private[infra] trait AXI5WidthBridgeWrite {
         }
 
         val beatAddress = beatAddressOf(WriteBurstShape.address, wBeat, WriteBurstShape.size, WriteBurstShape.burst, WriteBurstShape.length)
-        val lane = upsizeLane(beatAddress)
-        val sizeBytes = 1.U << WriteBurstShape.size
-        val partial = wBeat === 0.U || WriteBurstShape.burst === 0.U
-        val beatBytes =
-          Mux(
-            partial,
-            sizeBytes - (beatAddress & (sizeBytes - 1.U)),
-            sizeBytes
+        val (lane, beatBytes, _) =
+          beatWindow(
+            beatAddress,
+            WriteBurstShape.size,
+            WriteBurstShape.burst,
+            wBeat
           )
         when(io.in.W.WVALID || wBeatValid) {
           assert(
@@ -199,9 +197,8 @@ private[infra] trait AXI5WidthBridgeWrite {
 
       is(wDnSend) {
         val beatAddress = beatAddressOf(WriteBurstShape.address, wBeat, WriteBurstShape.size, WriteBurstShape.burst, WriteBurstShape.length)
-        val byteBase = beatByteBase(beatAddress)
-        val chunkAddress = chunkAddressOf(beatAddress, wChunk)
-        val byteOffset = (chunkAddress - byteBase)(upLaneBits - 1, 0)
+        val (_, chunkAddress, byteOffset) =
+          chunkGeometry(beatAddress, wChunk)
         val ChunkStrobe = extractStrobe(wBeatStrobe, byteOffset)
         val ChunkData = extractData(wBeatData, byteOffset)
         val FullWord = ChunkStrobe.andR
@@ -264,9 +261,8 @@ private[infra] trait AXI5WidthBridgeWrite {
 
       is(wDnWaitB) {
         val beatAddress = beatAddressOf(WriteBurstShape.address, wBeat, WriteBurstShape.size, WriteBurstShape.burst, WriteBurstShape.length)
-        val byteBase = beatByteBase(beatAddress)
-        val chunkAddress = chunkAddressOf(beatAddress, wChunk)
-        val byteOffset = (chunkAddress - byteBase)(upLaneBits - 1, 0)
+        val (_, _, byteOffset) =
+          chunkGeometry(beatAddress, wChunk)
         val ChunkStrobe = extractStrobe(wBeatStrobe, byteOffset)
         val FullWord = ChunkStrobe.andR
         // 部分 chunk 要按字节逐笔收 B；+& 保证下标 3 加一后仍能表示 4，

@@ -3,7 +3,6 @@ export import TargetTop;
 import npc.NPCConfig;
 import std;
 import npc.DicArchCounterStats;
-import npc.VgaChecker;
 import npc.UartController;
 import npc.CheckpointController;
 import npc.DebugStateMirror;
@@ -21,7 +20,6 @@ private:
     std::unique_ptr<TargetTop> dut;
     std::size_t cycle{0};
 
-    npc::VgaChecker vga;
     std::size_t instructions{0};
     npc::PerfCounterAccumulator perf;
     std::size_t fault_count{0}; // AXI fault 打印限流计数
@@ -53,8 +51,6 @@ public:
     void final();
     // 退出前统一清理钩子；未设置时退化为 final()。
     void SetShutdownHook(std::function<void()> hook);
-    void EnableVGACheck();
-    [[nodiscard]] bool VGACheckReport();
     void step();
     // 非阻塞转发 stdin 到 direct-NPC UART；full-SoC 为空操作。
     void EnableUARTStdin(bool enable);

@@ -7,7 +7,6 @@ enum class OptionAction
     DiffFile,
     ResultDir,
     RestoreFile,
-    VGACheck,
     Batch,
     Help,
 };
@@ -31,7 +30,6 @@ constexpr OptionDefinition OptionTable[]{
      "--result-dir 需要跟一个目录路径"},
     {"", "restore", "FILE", "恢复 Verilator 检查点", true, OptionAction::RestoreFile,
      "--restore 需要跟一个 Verilator 状态文件路径"},
-    {"", "vga-check", "", "开启 VGA 时序检查", false, OptionAction::VGACheck, ""},
     {"b", "batch", "", "批处理模式", false, OptionAction::Batch, ""},
     {"h", "help", "", "显示帮助", false, OptionAction::Help, ""},
 };
@@ -133,7 +131,6 @@ std::expected<CLIOptions, std::string> CLIOptions::Parse(int argc, char const *a
     const auto AssignFlag = [&options](OptionAction action) {
         switch (action)
         {
-        case OptionAction::VGACheck: options.VGACheckEnabled = true; break;
         case OptionAction::Batch: options.BatchMode = true; break;
         default: break;
         }
@@ -235,10 +232,6 @@ const std::optional<std::filesystem::path> &CLIOptions::GetResultDir() const noe
 const std::optional<std::filesystem::path> &CLIOptions::GetRestoreFile() const noexcept
 {
     return RestoreFile;
-}
-bool CLIOptions::GetVGACheck() const noexcept
-{
-    return VGACheckEnabled;
 }
 bool CLIOptions::GetBatchMode() const noexcept
 {

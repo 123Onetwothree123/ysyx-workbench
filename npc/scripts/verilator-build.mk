@@ -110,7 +110,6 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/elf/ELFPrinter.ixx \
   $(NPC_CSRC_DIR)/trace/readelf.ixx \
   $(NPC_CSRC_DIR)/tools/expressions/ASTNode.ixx \
-  $(NPC_CSRC_DIR)/sim/VgaChecker.ixx \
   $(NPC_CSRC_DIR)/sim/UartController.ixx \
   $(NPC_CSRC_DIR)/sim/CheckpointController.ixx \
   $(NPC_CSRC_DIR)/sim/DebugStateMirror.ixx \

@@ -59,9 +59,9 @@ class riscv32e_npc_AXIRAM(
   // 16550 兼容的 UART：TX 保持 printf 行为，RX 由仿真顶层注入。
   val UART = Module(new UART16550())
 
-  val OKAY = 0.U(2.W)
-  val SLVERR = 2.U(2.W)
-  val DECERR = 3.U(2.W)
+  val OKAY = AXI5Resp.OKAY
+  val SLVERR = AXI5Resp.SLVERR
+  val DECERR = AXI5Resp.DECERR
   val RAMBaseU = RAMBase.U(SOCXLEN.W)
   val RAMLastU = (RAMBase + RAMBytes - 1L).U(SOCXLEN.W)
   val UARTBaseU = UARTBase.U(SOCXLEN.W)

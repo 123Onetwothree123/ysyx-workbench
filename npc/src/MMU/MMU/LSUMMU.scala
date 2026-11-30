@@ -5,6 +5,7 @@ import _root_.ysyx_26030103.common.KconfigDefaults
 import chisel3._
 import chisel3.util._
 import _root_.ysyx_26030103.common.EXUMessage
+import _root_.ysyx_26030103.common.AccessAddress
 import _root_.ysyx_26030103.common.AtomicOperation
 import _root_.ysyx_26030103.common.RISCVFields
 
@@ -76,11 +77,10 @@ class LSUMMU(
   val isMem = io.in.bits.MemoryValid
   // AMO/LR/SC 的自然对齐必须在翻译前判定，避免页错误/访问故障抢先
   val AtomicAddressMisaligned = io.in.bits.IsAtomic &&
-    MuxLookup(io.in.bits.WidthSelect, false.B)(Seq(
-      1.U -> io.in.bits.ALUResult(0),
-      2.U -> io.in.bits.ALUResult(1, 0).orR,
-      3.U -> io.in.bits.ALUResult(2, 0).orR
-    ))
+    !AccessAddress.AtomicAligned(
+      io.in.bits.ALUResult,
+      io.in.bits.WidthSelect
+    )
 
   io.in.ready := false.B
   io.out.valid := false.B
@@ -101,23 +101,16 @@ class LSUMMU(
       physicalAddressReg))
   // 与 pmpAddr 使用同一个物理基址，再加上本次访问宽度对应的末字节偏移
   // （0/1/2/3 = 1/2/4/8 字节），覆盖可能跨 4B PMP granule 的访问。
-  val PMPLastOffset = MuxLookup(PMPMessage.WidthSelect, 0.U(AddressWidth.W))(
-    Seq(
-      0.U -> 0.U(AddressWidth.W),
-      1.U -> 1.U(AddressWidth.W),
-      2.U -> 3.U(AddressWidth.W),
-      3.U -> 7.U(AddressWidth.W)
-    )
-  )
+  val PMPLastOffset =
+    AccessAddress.LastByteOffset(PMPMessage.WidthSelect, AddressWidth)
   // 跨页访问按页内子区间分别做 PMP 检查。
   val msgVa = MessageReg.ALUResult(AddressWidth - 1, 0)
   val msgBytes = 1.U << MessageReg.WidthSelect
-  val msgLastVa = msgVa + msgBytes - 1.U
-  val msgCrossPage = msgLastVa(AddressWidth - 1, 12) =/=
-    msgVa(AddressWidth - 1, 12)
+  val msgLastVa = AccessAddress.LastByte(msgVa, msgBytes)
+  val msgCrossPage = AccessAddress.CrossesPage(msgVa, msgLastVa, AddressWidth)
   val msgLen0 = Mux(msgCrossPage, 4096.U(AddressWidth.W) - msgVa(11, 0),
     msgBytes)
-  val msgPage1Va = Cat(msgVa(AddressWidth - 1, 12) + 1.U, 0.U(12.W))
+  val msgPage1Va = AccessAddress.Page1Address(msgVa, AddressWidth)
   val msgBaseOffset = Mux(msgCrossPage, msgLen0 - 1.U, PMPLastOffset)
   val msgExtraOffset = msgBytes - msgLen0 - 1.U
   io.PMPLastAddress := io.PMPAddress +

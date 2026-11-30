@@ -77,7 +77,6 @@ class IFU(
     PCModule.io.NextPC := NextPCModule.io.NextPC
     PCModule.io.PCEnable := redirect || (io.FetchValid && io.FetchReady)
 
-    io.StallIdle := !io.FetchValid
     io.ResponseReady := false.B
     io.Out.valid := false.B
     io.Out.bits := 0.U.asTypeOf(new IFUMessage(XLEN))
@@ -120,7 +119,6 @@ class IFU(
     io.FetchAddress := fetchAddress
     io.FetchPC := PCReg
     io.FetchValid := state === sIdle && !redirect && !faultHeld
-    io.StallIdle := !io.FetchValid
 
     // 当前响应中属于本指令的半字：正常情况下 PC[1]=1 时取高半字；
     // 第二个字按字对齐取低半字。
@@ -230,4 +228,6 @@ class IFU(
       }
     }
   }
+
+  io.StallIdle := !io.FetchValid
 }

@@ -9,7 +9,7 @@ class DIVNonRestoringCore(
   override protected def remainderWidth: Int = coreWidth + 2
   override protected def InitialDivisor: UInt = IO.Request.bits.DivisorMagnitude
   override protected def step(): DIVStepResult = {
-    val inputBits = dividendReg(paddedBits - 1, paddedBits - cycleDigitBits)
+    val inputBits = CurrentInputChunk
     val divisorExtended = Cat(0.U(2.W), divisorReg)
     var selectedRemainder: UInt = remainderReg
     var quotientChunk: UInt = 0.U(cycleDigitBits.W)
@@ -24,8 +24,7 @@ class DIVNonRestoringCore(
       quotientChunk = shiftedQuotientChunk | quotientBit.asUInt
       selectedRemainder = nextRemainder
     }
-    val quotientChunkWide = if (cycleDigitBits >= coreWidth) quotientChunk(coreWidth - 1, 0) else Cat(0.U((coreWidth - cycleDigitBits).W), quotientChunk)
-    val nextQuotient = ((quotientReg << cycleDigitBits) | quotientChunkWide)(coreWidth - 1, 0)
+    val nextQuotient = AppendQuotientChunk(quotientChunk)
     DIVStepResult(selectedRemainder, nextQuotient)
   }
   override protected def CorrectedRemainder(nextRemainder: UInt): UInt = {

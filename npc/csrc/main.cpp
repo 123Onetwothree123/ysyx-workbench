@@ -67,13 +67,6 @@ int main(int argc, char const *argv[])
         }
         return 0;
     }
-#ifdef VRISCV32E_NPC
-    if (options->GetVGACheck())
-    {
-        return failBeforeDUT(
-            "--vga-check 仅支持带 VGA 引脚的 SoC 仿真，direct-NPC 不支持");
-    }
-#endif
     if constexpr (!npc::HasPerfSave)
     {
         if (options->GetResultDir())
@@ -196,10 +189,6 @@ int main(int argc, char const *argv[])
             return 1;
         }
     }
-    if (options->GetVGACheck())
-    {
-        dut.EnableVGACheck();
-    }
     SDBExitReason sdbExitReason{SDBExitReason::UserQuit};
     if constexpr (npc::HasSDB)
     {
@@ -216,11 +205,6 @@ int main(int argc, char const *argv[])
     }
     // 逐退休已推进 REF 到当前边界，final 前再校验 trap。
     if (!DifftestFinalCheck(dut))
-    {
-        const auto pc{dut.ReadPC()};
-        NPCTrap::Halt(pc ? *pc : 0U, 1U);
-    }
-    if (!dut.VGACheckReport())
     {
         const auto pc{dut.ReadPC()};
         NPCTrap::Halt(pc ? *pc : 0U, 1U);

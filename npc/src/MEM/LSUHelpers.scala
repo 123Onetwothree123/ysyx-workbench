@@ -2,6 +2,7 @@ package ysyx_26030103.mem
 
 import chisel3._
 import chisel3.util._
+import _root_.ysyx_26030103.common.AccessAddress
 import _root_.ysyx_26030103.common.LoadFormat
 
 private[mem] trait LSUHelpers {
@@ -23,19 +24,19 @@ private[mem] trait LSUHelpers {
       needsSegments: Bool
   )
 
-  // 分段地址/页 1 判定只有一份实现，见 LSUSegment。
+  // 页 1/跨页判定与 LSUMMU 共用 Common.AccessAddress 的唯一实现。
   private[mem] def Page1VirtualAddress(
       VirtualAddress: UInt,
       AddressWidth: Int
   ): UInt =
-    LSUSegment.Page1VirtualAddress(VirtualAddress, AddressWidth)
+    AccessAddress.Page1Address(VirtualAddress, AddressWidth)
 
   private[mem] def CrossesPage(
       upper: UInt,
       base: UInt,
       AddressWidth: Int
   ): Bool =
-    LSUSegment.CrossesPage(upper, base, AddressWidth)
+    AccessAddress.CrossesPage(upper, base, AddressWidth)
 
   private[mem] def PlanAccess(
       va: UInt,
@@ -51,19 +52,21 @@ private[mem] trait LSUHelpers {
   ): AccessPlan = {
     val bytes = addressOf(va, addressWidth)
     val physical = addressOf(pa, addressWidth)
-    val last = bytes + accessByteSize(width) - 1.U
+    val last = AccessAddress.LastByte(bytes, accessByteSize(width))
     val (mapped, cacheable) = classifyPMA(physical, memoryValid)
     val mmio = mapped && !cacheable
-    val naturalMisaligned = addressIsMisaligned(physical, width)
+    val naturalMisaligned = !AccessAddress.AtomicAligned(physical, width)
     val cause46 = memoryValid && naturalMisaligned &&
       (!enable || isAtomic ||
         (mmio && !mmioFault && !ncSplit))
     val cause57 = memoryValid && naturalMisaligned && enable &&
       !isAtomic && mmio && mmioFault
     val misaligned = cause46 || cause57
-    val singleGranule =
-      (bytes & ~((granuleBytes - 1).U(addressWidth.W))) ===
-        (last & ~((granuleBytes - 1).U(addressWidth.W)))
+    val (_, singleGranule) = AccessAddress.GranuleSpan(
+      bytes,
+      accessByteSize(width),
+      Integer.numberOfTrailingZeros(granuleBytes)
+    )
     val needsSegments = memoryValid && !isAtomic && enable &&
       !misaligned && (naturalMisaligned || !singleGranule)
     AccessPlan(
@@ -82,18 +85,6 @@ private[mem] trait LSUHelpers {
     if (XLEN == 32) value
     else Cat(Fill(XLEN - 32, value(31)), value)
 
-  // 自然对齐要求，仅用于 AMO/LR/SC。普通访存允许非对齐。
-  private[mem] def addressIsMisaligned(address: UInt, width: UInt): Bool =
-    Mux(
-      width === "b11".U,
-      address(2, 0) =/= 0.U,
-      Mux(
-        width === "b10".U,
-        address(1, 0) =/= 0.U,
-        Mux(width === "b01".U, address(0), false.B)
-      )
-    )
-
   // 访问字节数：1/2/4/8。
   private[mem] def accessByteSize(width: UInt): UInt = 1.U << width
 
@@ -102,10 +93,12 @@ private[mem] trait LSUHelpers {
       address: UInt,
       width: UInt,
       GranuleLog2: Int
-  ): UInt = {
-    val offset = address(GranuleLog2 - 1, 0)
-    (((offset + accessByteSize(width)) - 1.U) >> GranuleLog2) +& 1.U
-  }
+  ): UInt =
+    AccessAddress.GranuleCount(
+      address,
+      accessByteSize(width),
+      GranuleLog2
+    )
 
   // 用按地址递增保存的粒度块拼出非对齐 load 结果。
   private[mem] def assembleSegmentedLoad(

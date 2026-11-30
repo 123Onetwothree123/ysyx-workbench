@@ -11,14 +11,12 @@ class DIVSRTCore(
   override protected def InitialDivisor: UInt = IO.Request.bits.DivisorMagnitude
   override protected def step(): DIVStepResult = {
     val quotientDigitWidth = digitBits + 1
-    val inputBits = dividendReg(paddedBits - 1, paddedBits - cycleDigitBits)
+    val inputBits = CurrentInputChunk
     val divisorWide = Cat(0.U((remainderWidth - coreWidth).W), divisorReg)
     var selectedRemainder: SInt = remainderReg.asSInt
     var selectedQuotient: SInt = quotientReg.asSInt
     for (iteration <- 0 until iterationsPerCycle) {
-      val chunkHigh = cycleDigitBits - iteration * digitBits - 1
-      val chunkLow = cycleDigitBits - (iteration + 1) * digitBits
-      val inputChunk = inputBits(chunkHigh, chunkLow)
+      val inputChunk = InputDigitChunk(inputBits, iteration)
       val shiftedRemainder = (selectedRemainder << digitBits)(remainderWidth - 1, 0).asSInt
       val inputWide = Cat(0.U((remainderWidth - digitBits).W), inputChunk).asSInt
       val trialRemainder = (shiftedRemainder +& inputWide)(remainderWidth - 1, 0).asSInt

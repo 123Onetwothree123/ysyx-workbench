@@ -2,6 +2,7 @@ package ysyx_26030103.mem
 
 import chisel3._
 import chisel3.util._
+import _root_.ysyx_26030103.common.AccessAddress
 
 /** LSU 非对齐/跨页访存的纯地址 helper。
   *
@@ -15,11 +16,11 @@ private[mem] object LSUSegment {
       VirtualAddress: UInt,
       AddressWidth: Int
   ): UInt =
-    Cat(VirtualAddress(AddressWidth - 1, 12) + 1.U, 0.U(12.W))
+    AccessAddress.Page1Address(VirtualAddress, AddressWidth)
 
   /** 两个地址是否落在不同 4KiB 页。 */
   def CrossesPage(upper: UInt, base: UInt, AddressWidth: Int): Bool =
-    upper(AddressWidth - 1, 12) =/= base(AddressWidth - 1, 12)
+    AccessAddress.CrossesPage(upper, base, AddressWidth)
 
   /** 第 SegmentIndex 个粒度块的虚拟地址。
     *

@@ -63,15 +63,6 @@ test: build-npc build-perf-npc $(GOOD_BIN) $(BAD_BIN)
 	grep -Fq 'DiffTest 初始化失败' $(BUILD_DIR)/disabled-diff.log
 	grep -Fq '没开DiffTest' $(BUILD_DIR)/disabled-diff.log
 	! grep -Fq 'HIT GOOD TRAP' $(BUILD_DIR)/disabled-diff.log
-	# The direct top has no VGA pins.  Reject the option before constructing
-	# the DUT instead of running a normal guest and reporting a bogus VGA BAD.
-	@set +e; \
-	  $(NPC_BIN) $(abspath $(GOOD_BIN)) --vga-check \
-	    > $(BUILD_DIR)/direct-vga.log 2>&1; status=$$?; \
-	  set -e; test $$status -eq 1
-	grep -Fq -- '--vga-check 仅支持带 VGA 引脚的 SoC 仿真' \
-	  $(BUILD_DIR)/direct-vga.log
-	! grep -Fq 'HIT GOOD TRAP' $(BUILD_DIR)/direct-vga.log
 	# File logging is initialized before the DUT.  A path collision must be a
 	# normal diagnostic/exit 1, never an uncaught filesystem_error/abort.
 	rm -rf $(BUILD_DIR)/log-init-failure

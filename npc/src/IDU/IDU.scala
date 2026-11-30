@@ -158,6 +158,9 @@ class IDU(
   val isUType          =
     (opcode === OPCODE_UpperImmediate_lui) || (opcode === OPCODE_UpperImmediate_auipc)
   val isJType          = (opcode === OPCODE_Jump)
+  // 间接跳转并链接（JALR）：OPCODE_Immediate_Bxxx 且 funct3=000；该 opcode
+  // 还包含其它 I 型指令，不能与 isIType 混用。
+  val isJalr           = (opcode === OPCODE_Immediate_Bxxx) && (funct3 === "b000".U(3.W))
   val isLoad           = (opcode === OPCODE_Immediate_Lxxx)
   val isSystem         = (opcode === OPCODE_System)
   // 两个中间变量，他妈了个逼的，Verilog的wire既能读还能写，chisel3的输出端口还他妈的只能写不能读，还得搞中间变量
@@ -335,9 +338,7 @@ class IDU(
     wbSelect := WbCSR // CSR指令写回CSR读出值
   }.elsewhen(isLoad || isAtomic || IsFPLoad) {
     wbSelect := wbMemory // load/AMO/LR/SC/FLW/FLD 都写回 LSU 提供的结果
-  }.elsewhen(
-    (opcode === OPCODE_Immediate_Bxxx) && (funct3 === "b000".U(3.W))
-  ) { // 间接跳转并链接（JALR）
+  }.elsewhen(isJalr) { // 间接跳转并链接（JALR）
     wbSelect := wbSnpc
   }.elsewhen(isJType) { // 跳转并链接（JAL）
     wbSelect := wbSnpc
@@ -638,8 +639,7 @@ class IDU(
   io.out.bits.BranchFunct3        := funct3
   io.out.bits.IsBranch            := isBType
   io.out.bits.IsJal               := isJType
-  io.out.bits.IsJalr              := (opcode === OPCODE_Immediate_Bxxx) && (funct3 === "b000"
-    .U(3.W))
+  io.out.bits.IsJalr              := isJalr
   io.out.bits.Immediate           := immediate
   io.out.bits.Rd                  := rd
   io.out.bits.RegisterWrite       := registerWrite

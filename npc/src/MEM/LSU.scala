@@ -76,6 +76,8 @@ class LSU(
     s"MISALIGNED_GRANULE_BYTES 必须为正，收到 $MisalignedGranuleBytes")
   require((MisalignedGranuleBytes & (MisalignedGranuleBytes - 1)) == 0,
     s"MISALIGNED_GRANULE_BYTES 必须是 2 的幂，收到 $MisalignedGranuleBytes")
+  require(!MisalignedSupport || MisalignedGranuleBytes >= 4,
+    s"MISALIGNED_GRANULE_BYTES 必须不小于 4，收到 $MisalignedGranuleBytes")
   require(MisalignedGranuleBytes <= (1 << DCacheBlockSizeLog2),
     s"MISALIGNED_GRANULE_BYTES(${MisalignedGranuleBytes}B) 不能超过 " +
       s"cache line(${1 << DCacheBlockSizeLog2}B)")
@@ -839,10 +841,9 @@ class LSU(
       wbHeadMisaligned,
       wbNotifyAddress + 3.U,
       wbHeadEffectiveAddress +
-        Mux(
-          wbHeadWide,
-          (if (wideMem) 7.U(AddressWidth.W) else (XLEN / 8 - 1).U(AddressWidth.W)),
-          (1.U(AddressWidth.W) << wbHeadSize) - 1.U(AddressWidth.W)
+        AccessAddress.LastByteOffset(
+          Mux(wbHeadWide, (if (wideMem) 3.U else 2.U), wbHeadSize),
+          AddressWidth
         )
     )
   )
