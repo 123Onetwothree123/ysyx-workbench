@@ -178,14 +178,12 @@ Num make(const uint32_t words[4])
     from_words(r, words);
     return r;
 }
-
 Num make_u64(uint64_t x)
 {
     Num r;
     from_u64(r, x);
     return r;
 }
-
 void from_words(Num &r, const uint32_t words[4])
 {
     for (int i = 0; i < 4; ++i)
@@ -194,7 +192,6 @@ void from_words(Num &r, const uint32_t words[4])
         r.v[2 * i + 1] = (words[i] >> 16) & MASK;
     }
 }
-
 void from_u64(Num &r, uint64_t x)
 {
     for (int i = 0; i < LIMBS; ++i)
@@ -203,7 +200,6 @@ void from_u64(Num &r, uint64_t x)
         x >>= 16;
     }
 }
-
 uint64_t to_u64(const Num &a)
 {
     uint64_t r = 0;
@@ -213,7 +209,6 @@ uint64_t to_u64(const Num &a)
     }
     return r;
 }
-
 bool is_zero(const Num &a)
 {
     for (int i = 0; i < LIMBS; ++i)
@@ -225,7 +220,6 @@ bool is_zero(const Num &a)
     }
     return true;
 }
-
 bool equal(const Num &a, const Num &b)
 {
     for (int i = 0; i < LIMBS; ++i)
@@ -237,7 +231,6 @@ bool equal(const Num &a, const Num &b)
     }
     return true;
 }
-
 int compare(const Num &a, const Num &b)
 {
     for (int i = LIMBS - 1; i >= 0; --i)
@@ -249,12 +242,10 @@ int compare(const Num &a, const Num &b)
     }
     return 0;
 }
-
 bool is_even(const Num &a)
 {
     return (a.v[0] & 1u) == 0;
 }
-
 int bit_length(const Num &a)
 {
     for (int i = LIMBS - 1; i >= 0; --i)
@@ -271,7 +262,6 @@ int bit_length(const Num &a)
     }
     return 0;
 }
-
 bool get_bit(const Num &a, int index)
 {
     if (index < 0 || index >= LIMBS * 16)
@@ -280,7 +270,6 @@ bool get_bit(const Num &a, int index)
     }
     return ((a.v[index >> 4] >> (index & 15)) & 1u) != 0;
 }
-
 void add(Num &r, const Num &a, const Num &b)
 {
     uint32_t carry = 0;
@@ -291,7 +280,6 @@ void add(Num &r, const Num &a, const Num &b)
         carry = t >> 16;
     }
 }
-
 void sub(Num &r, const Num &a, const Num &b)
 {
     uint32_t borrow = 0;
@@ -310,7 +298,6 @@ void sub(Num &r, const Num &a, const Num &b)
         }
     }
 }
-
 void shr1(Num &r, const Num &a)
 {
     uint32_t carry = 0;
@@ -321,7 +308,6 @@ void shr1(Num &r, const Num &a)
         carry = t & 1u;
     }
 }
-
 void mul_low(Num &r, const Num &a, const Num &b)
 {
     uint32_t acc[LIMBS] = {};
@@ -340,7 +326,6 @@ void mul_low(Num &r, const Num &a, const Num &b)
         r.v[i] = acc[i];
     }
 }
-
 void mul_wide(Wide &r, const Num &a, const Num &b)
 {
     for (int i = 0; i < WIDE_LIMBS; ++i)
@@ -359,7 +344,6 @@ void mul_wide(Wide &r, const Num &a, const Num &b)
         r.v[i + LIMBS] = carry;
     }
 }
-
 bool divmod(Num &q, Num &r, const Num &a, const Num &b)
 {
     uint32_t u[WIDE_LIMBS] = {};
@@ -377,7 +361,6 @@ bool divmod(Num &q, Num &r, const Num &a, const Num &b)
     }
     return ok;
 }
-
 void mod_wide(Num &r, const Wide &a, const Num &m)
 {
     uint32_t qq[WIDE_LIMBS] = {};
@@ -388,14 +371,12 @@ void mod_wide(Num &r, const Wide &a, const Num &m)
         r.v[i] = rr[i];
     }
 }
-
 void mulmod(Num &r, const Num &a, const Num &b, const Num &m)
 {
     Wide p;
     mul_wide(p, a, b);
     mod_wide(r, p, m);
 }
-
 void modexp(Num &r, const Num &base, const Num &exponent, const Num &modulus)
 {
     Num acc = make_u64(1);
@@ -418,7 +399,6 @@ void modexp(Num &r, const Num &base, const Num &exponent, const Num &modulus)
     }
     r = acc;
 }
-
 void gcd(Num &r, const Num &a, const Num &b)
 {
     Num x = a;
@@ -433,7 +413,6 @@ void gcd(Num &r, const Num &a, const Num &b)
     }
     r = x;
 }
-
 bool mod_inverse(Num &r, const Num &a, const Num &m)
 {
     Num old_r = a;
@@ -475,7 +454,6 @@ bool mod_inverse(Num &r, const Num &a, const Num &m)
     r = old_s;
     return true;
 }
-
 bool is_probably_prime(const Num &n, int rounds)
 {
     const Num two = make_u64(2);
@@ -535,7 +513,6 @@ bool is_probably_prime(const Num &n, int rounds)
     }
     return true;
 }
-
 void lcg_next(Num &state, Num &out)
 {
     const Num a = make_u64(0x2545F4914F6CDD1Dull);
@@ -545,7 +522,6 @@ void lcg_next(Num &state, Num &out)
     add(state, t, c);
     out = state;
 }
-
 uint32_t hash(const Num &a)
 {
     uint32_t h = 2166136261u;

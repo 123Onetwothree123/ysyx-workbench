@@ -18,7 +18,6 @@ struct Builder
         ++report.printed[static_cast<std::size_t>(Id)];
         return stats[Id];
     }
-
     [[nodiscard]] static std::string_view Label(CounterId Id)
     {
         return CounterDescriptorFor(Id).PrintLabel;
@@ -26,14 +25,12 @@ struct Builder
 
     void Line(std::string line) { report.lines.push_back(std::move(line)); }
     void Blank() { report.lines.emplace_back(); }
-
     void Group(PrintGroup group)
     {
         const auto title{PrintGroupTitle(group)};
         if (!title.empty())
             report.lines.emplace_back(title);
     }
-
     // 单字段或多字段共用一行，字段值以 " / " 分隔。多字段行沿用基线的
     // 合并标签（例如 "BTB命中/缺失"），单字段行使用 descriptor 的标签。
     template <typename... Members>
@@ -51,7 +48,6 @@ struct Builder
         (append(Value(MemberList)), ...);
         Line(std::move(line));
     }
-
     void CycleShare(
         std::string_view LineLabel,
         CounterId Id,
@@ -65,7 +61,6 @@ struct Builder
             100.0 * static_cast<double>(value) /
                 static_cast<double>(TotalCycles)));
     }
-
     void CycleShareOfTotal(
         std::string_view LineLabel,
         CounterId Id,
@@ -79,7 +74,6 @@ struct Builder
             100.0 * static_cast<double>(value) /
                 static_cast<double>(TotalCycles)));
     }
-
     void PercentOf(
         std::string_view LineLabel,
         CounterId Id,

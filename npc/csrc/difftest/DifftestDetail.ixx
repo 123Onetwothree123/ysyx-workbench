@@ -82,7 +82,6 @@ Fn TryLoadSymbol(const char *Name)
         return nullptr;
     return reinterpret_cast<Fn>(Symbol);
 }
-
 npc::XWord ReadTrapTval(DUT &dut);
 DifftestCPUState ReadReferenceState();
 DifftestCPUState ReadDUTStateAtPC(DUT &dut, npc::XWord pc);

@@ -15,7 +15,6 @@ BTraceReader::BTraceReader(const std::string &path)
 }
 
 BTraceReader::~BTraceReader() = default;
-
 std::optional<BranchRecord> BTraceReader::next()
 {
     if (!impl)
@@ -25,7 +24,6 @@ std::optional<BranchRecord> BTraceReader::next()
     return common::ReadNextRecord(impl->reader, count,
                                   [this](const std::string& line) { return TryParse(line); });
 }
-
 std::optional<BranchRecord> BTraceReader::TryParse(std::string_view line)
 {
     if (common::IsCommentLine(line))
@@ -76,7 +74,6 @@ std::optional<BranchRecord> BTraceReader::TryParse(std::string_view line)
     }
     return BranchRecord{*pc, *target, *taken != 0, kind, jalr_immediate};
 }
-
 std::size_t BTraceReader::GetCount() const
 {
     return count;

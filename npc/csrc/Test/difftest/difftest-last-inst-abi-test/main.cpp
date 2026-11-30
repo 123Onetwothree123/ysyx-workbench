@@ -88,7 +88,6 @@ struct Ref {
     setPlatform(0);
     init(0);
   }
-
   std::pair<std::uint64_t, std::uint64_t> last() {
     std::uint64_t pc = 0, inst = 0;
     lastInstruction(&pc, &inst);
@@ -103,14 +102,12 @@ void loadCode(Ref &ref, std::array<std::uint8_t, 4096> &code) {
   state.pc = static_cast<decltype(state.pc)>(kBase);
   ref.regcpy(&state, true);
 }
-
 template <typename Csr>
 void setMtvec(Ref &ref) {
   Csr csr{};
   csr.mtvec = static_cast<decltype(csr.mtvec)>(kBase + 0x100);
   ref.csrcpy(&csr, true);
 }
-
 void runChecks(Ref &ref) {
   std::array<std::uint8_t, 4096> code{};
   const std::array<std::uint32_t, 5> words{

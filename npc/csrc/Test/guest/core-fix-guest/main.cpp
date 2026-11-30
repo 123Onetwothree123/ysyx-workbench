@@ -55,12 +55,10 @@ static void check_value(const char *name, uint32_t got, uint32_t want) {
     ++failures;
   }
 }
-
 static void reset_trap_observation() {
   last_mcause = 0xffffffffu;
   last_mepc = 0xffffffffu;
 }
-
 static void check_misaligned_trap(const char *name, uint32_t count_before) {
   const bool ok = trap_count == count_before + 1 && last_mcause == 0 &&
                   last_mepc == expected_pc;
@@ -72,7 +70,6 @@ static void check_misaligned_trap(const char *name, uint32_t count_before) {
     ++failures;
   }
 }
-
 static void check_trap(const char *name, uint32_t count_before,
                        uint32_t cause) {
   const bool ok = trap_count == count_before + 1 && last_mcause == cause &&
@@ -85,14 +82,12 @@ static void check_trap(const char *name, uint32_t count_before,
     ++failures;
   }
 }
-
 // The direct NPC AM target currently advertises RV32E_Zicsr rather than
 // Zifencei to the compiler.  Emit the architectural FENCE.I encoding directly
 // so this regression can still be built by that existing toolchain setup.
 static inline void fence_i() {
   asm volatile(".word 0x0000100f" ::: "memory");
 }
-
 static void test_partial_stores() {
   alignas(4) static volatile uint32_t word = 0;
 
@@ -110,7 +105,6 @@ static void test_partial_stores() {
   fence_i();
   check_value("sh-preserves-neighbours", word, 0xa1b23344u);
 }
-
 static void test_csr_warl() {
   uint32_t got = 0;
 
@@ -144,7 +138,6 @@ static void test_csr_warl() {
   // All following synchronous exceptions use Direct mode.
   asm volatile("csrw mtvec, %0" : : "r"(base));
 }
-
 static void test_zicsr_operations() {
   uint32_t old = 0;
   uint32_t got = 0;
@@ -202,7 +195,6 @@ static void test_zicsr_operations() {
   asm volatile("csrrci %0, 0xf11, 0" : "=r"(got));
   check_value("csrrci-readonly-read", got, 0x79737978u);
 }
-
 static void test_zicsr_readonly_write_traps() {
   uint32_t before = trap_count;
   reset_trap_observation();
@@ -278,7 +270,6 @@ static void test_zicsr_readonly_write_traps() {
       : "t0", "t1", "memory");
   check_trap("csrrci-readonly-write", before, 2);
 }
-
 static void test_misaligned_jalr() {
   const uint32_t before = trap_count;
   reset_trap_observation();
@@ -318,7 +309,6 @@ static void test_misaligned_jalr() {
   check_value("jalr-no-target-execution", jalr_unexpected_path, 0);
   check_value("jalr-no-link-write", jalr_rd_after, 0x13579u);
 }
-
 static void test_misaligned_jal() {
   const uint32_t before = trap_count;
   reset_trap_observation();
@@ -340,7 +330,6 @@ static void test_misaligned_jal() {
   check_misaligned_trap("jal-misaligned", before);
   check_value("jal-no-link-write", jal_rd_after, 0x2468au);
 }
-
 static void test_misaligned_branch() {
   uint32_t before = trap_count;
   reset_trap_observation();
@@ -368,7 +357,6 @@ static void test_misaligned_branch() {
       : "memory");
   check_value("not-taken-branch-no-trap", trap_count, before);
 }
-
 static void test_architectural_ebreak() {
   const uint32_t before = trap_count;
   reset_trap_observation();
@@ -391,7 +379,6 @@ static void test_architectural_ebreak() {
     ++failures;
   }
 }
-
 static void test_fence_i_prefetch() {
   fencei_result = 0;
   asm volatile(
@@ -408,7 +395,6 @@ static void test_fence_i_prefetch() {
       : "a0", "t0", "t1", "memory");
   check_value("fence.i-self-modifying-prefetch", fencei_result, 1);
 }
-
 int main() {
   printf("core-fix-guest: CPU-visible regression start\n");
 

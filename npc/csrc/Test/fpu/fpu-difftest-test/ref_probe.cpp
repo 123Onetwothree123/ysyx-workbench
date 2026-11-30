@@ -46,14 +46,12 @@ Fn load(void *handle, const char *name)
     }
     return reinterpret_cast<Fn>(symbol);
 }
-
 std::uint64_t readXWord(const std::vector<std::uint8_t> &buf, std::size_t offset)
 {
     std::uint64_t value = 0;
     std::memcpy(&value, buf.data() + offset, sizeof(value));
     return value;
 }
-
 void writeXWord(std::vector<std::uint8_t> &buf, std::size_t offset, std::uint64_t value)
 {
     std::memcpy(buf.data() + offset, &value, sizeof(value));

@@ -16,7 +16,6 @@ inline constexpr std::uint32_t bit_reverse_24(std::uint32_t x)
     }
     return r;
 }
-
 inline constexpr std::uint32_t swap_bits_bytes(std::uint32_t x)
 {
     x = ((x & 0x55555555u) << 1) | ((x >> 1) & 0x55555555u);
@@ -27,7 +26,6 @@ inline constexpr std::uint32_t swap_bits_bytes(std::uint32_t x)
     return ((x & 0xFFu) << 24) | ((x & 0xFF00u) << 8) |
            ((x >> 8) & 0xFF00u) | ((x >> 24) & 0xFFu);
 }
-
 inline std::uint32_t flash_read(std::uint32_t addr)
 {
     volatile auto *spi{reinterpret_cast<volatile std::uint32_t *>(SPI_BASE)};

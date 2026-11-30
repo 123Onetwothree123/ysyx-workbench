@@ -51,7 +51,6 @@ public:
     };
     driveStaticInputs();
   }
-
   void reset() {
     dut_.reset = 1;
     read_active_ = false;
@@ -60,7 +59,6 @@ public:
     }
     dut_.reset = 0;
   }
-
   void run() {
     bool saw_a0_seven_commit = false;
     bool saw_handler_commit = false;
@@ -257,12 +255,10 @@ private:
     dut_.io_slave_arqos = 0;
     dut_.io_slave_rready = 0;
   }
-
   std::uint32_t readWord(std::uint32_t address) const {
     const auto found = words_.find(address);
     return found == words_.end() ? 0x00000013U : found->second; // NOP
   }
-
   void driveReadBus() {
     dut_.io_master_arready = !read_active_;
     dut_.io_master_rvalid = read_active_;
@@ -276,7 +272,6 @@ private:
     dut_.io_master_rdata = readWord(read_address_);
     dut_.io_master_rlast = read_active_ && read_beat_ == read_length_;
   }
-
   void cycle(bool check_writes) {
     dut_.clock = 0;
     driveReadBus();

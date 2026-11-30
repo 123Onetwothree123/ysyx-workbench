@@ -54,7 +54,6 @@ inline void check(const char *name, std::uint32_t want_cause,
               ok ? "PASS" : "FAIL");
   if (!ok) failures++;
 }
-
 inline void reset_obs() {
   last_mcause = 0xffffffffu;
   last_mepc = 0xffffffffu;

@@ -12,7 +12,6 @@ inline void check(bool condition, const std::string &message) {
     throw std::runtime_error(message);
   }
 }
-
 template <class DUT> void tick(DUT &dut) {
   dut.clock = 0;
   dut.eval();
@@ -21,7 +20,6 @@ template <class DUT> void tick(DUT &dut) {
   dut.clock = 0;
   dut.eval();
 }
-
 template <class DUT> void reset(DUT &dut) {
   dut.reset = 1;
   tick(dut);
@@ -29,7 +27,6 @@ template <class DUT> void reset(DUT &dut) {
   dut.reset = 0;
   dut.eval();
 }
-
 template <class DUT, class Predicate>
 void wait_until(DUT &dut, Predicate predicate, const std::string &message,
                 int limit = 100) {
@@ -42,7 +39,6 @@ void wait_until(DUT &dut, Predicate predicate, const std::string &message,
   }
   throw std::runtime_error(message);
 }
-
 template <class Body> int run_test(const char *name, Body body) {
   try {
     body();

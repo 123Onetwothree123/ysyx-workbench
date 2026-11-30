@@ -37,7 +37,6 @@ void check(bool condition, const std::string &message) {
     std::cerr << "[FAIL] " << message << '\n';
   }
 }
-
 constexpr std::uint32_t csrw(std::uint32_t csr, std::uint32_t rs1) {
   return (csr << 20) | (rs1 << 15) | (1u << 12) | 0x73u;
 }

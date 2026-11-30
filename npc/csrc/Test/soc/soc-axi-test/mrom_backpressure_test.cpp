@@ -14,7 +14,6 @@ using DUT = VAXI4MROM;
 static std::uint32_t expected(std::uint32_t address) {
   return 0xa5000000U ^ address;
 }
-
 int main(int argc, char **argv) {
   Verilated::commandArgs(argc, argv);
   return run_test("SoC MROM holds R payload under backpressure", [] {

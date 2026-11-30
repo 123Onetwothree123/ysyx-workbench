@@ -39,13 +39,11 @@ inline unsigned long long read_mcycle()
     return ((unsigned long long)high << 32) | low;
 #endif
 }
-
 // 以下两个函数从 microbench 的 src/bench.c 移植
 inline uint64_t uptime()
 {
     return io_read(AM_TIMER_UPTIME).us;
 }
-
 inline char *format_time(uint64_t us)
 {
     static char buf[32];
@@ -60,7 +58,6 @@ inline char *format_time(uint64_t us)
     }
     return buf;
 }
-
 template <class Fn>
 inline void measure(const char *name, Fn work, uint32_t &checksum, int &failures)
 {
@@ -82,7 +79,6 @@ inline void measure(const char *name, Fn work, uint32_t &checksum, int &failures
         printf("    %s: %d check failures\n", name, result.failures);
     }
 }
-
 // 统一的收尾输出；done/done_with_failure 保留各测试自己的 DONE 文案。
 inline int report_total(uint32_t checksum, int failures, uint64_t total_us,
                         const char *done, const char *done_with_failure)

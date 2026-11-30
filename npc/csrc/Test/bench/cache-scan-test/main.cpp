@@ -20,7 +20,6 @@ static uint32_t scan_words(uint32_t step)
   }
   return sum;
 }
-
 static uint32_t scan_bytes(uint32_t step)
 {
   const volatile uint8_t *bytes = (const volatile uint8_t *)buf;
@@ -31,7 +30,6 @@ static uint32_t scan_bytes(uint32_t step)
   }
   return sum;
 }
-
 int main()
 {
   for (uint32_t index = 0; index < WORDS; index++)

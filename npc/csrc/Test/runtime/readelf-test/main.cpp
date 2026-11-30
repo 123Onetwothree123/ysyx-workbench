@@ -18,25 +18,21 @@ void check(bool condition, std::string_view message)
     ++failures;
     std::println(std::cerr, "[FAIL] {}", message);
 }
-
 std::filesystem::path fixture_path(std::string_view name)
 {
     const auto nonce{std::chrono::steady_clock::now().time_since_epoch().count()};
     return std::filesystem::temp_directory_path() /
            std::format("npc-readelf-{}-{}.elf", name, nonce);
 }
-
 template <typename T>
 void put_bytes(std::vector<char> &image, std::size_t offset, const T &value)
 {
     std::memcpy(image.data() + offset, &value, sizeof(T));
 }
-
 constexpr std::size_t align_up(std::size_t value, std::size_t alignment)
 {
     return (value + alignment - 1) / alignment * alignment;
 }
-
 // 按目标 ELF class 生成最小的 RISC-V 可执行文件。
 // 64 位模式的入口地址故意放在 4GiB 以上，用来验证高地址符号查询。
 template <bool IsELF64>

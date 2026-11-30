@@ -42,7 +42,6 @@ static const function_t spread[] = {
     func48, func49, func50, func51, func52, func53, func54, func55,
     func56, func57, func58, func59, func60, func61, func62, func63};
 
-
 // 小循环体，代码完全装得进I$。
 __attribute__((noinline)) static uint32_t hot(uint32_t value)
 {
@@ -52,7 +51,6 @@ __attribute__((noinline)) static uint32_t hot(uint32_t value)
   }
   return value;
 }
-
 int main()
 {
   uint32_t state = 0x12345678u;

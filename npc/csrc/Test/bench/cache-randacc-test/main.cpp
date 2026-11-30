@@ -20,7 +20,6 @@ static uint32_t xorshift(uint32_t *state)
   *state = value;
   return value;
 }
-
 static uint32_t ordered_access(uint32_t mask)
 {
   uint32_t sum = 0;
@@ -30,7 +29,6 @@ static uint32_t ordered_access(uint32_t mask)
   }
   return sum;
 }
-
 static uint32_t random_access(uint32_t mask)
 {
   uint32_t state = 0x12345678u;
@@ -41,7 +39,6 @@ static uint32_t random_access(uint32_t mask)
   }
   return sum;
 }
-
 static void report(const char *kind, uint32_t working_bytes, uint32_t mask, uint32_t (*access)(uint32_t))
 {
   uint32_t begin = rdcycle();
@@ -51,7 +48,6 @@ static void report(const char *kind, uint32_t working_bytes, uint32_t mask, uint
          kind, (unsigned)(working_bytes / 1024), (unsigned)sum, (unsigned)elapsed);
   sink = sum;
 }
-
 int main()
 {
   for (uint32_t index = 0; index < WORDS; index++)

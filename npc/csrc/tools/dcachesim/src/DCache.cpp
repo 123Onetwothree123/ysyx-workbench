@@ -21,7 +21,6 @@ void DCache::fill(entry& e, Addr tag)
     e.tag = tag;
     e.time = tick;
 }
-
 AccessOutcome DCache::access(const AccessRecord& rec)
 {
     ++tick;
@@ -54,7 +53,6 @@ AccessOutcome DCache::access(const AccessRecord& rec)
     fill(set[victim], tag);
     return {false, false};
 }
-
 std::string_view DCache::GetName() const
 {
     return common::ReplacementPolicyName(std::to_underlying(policy));

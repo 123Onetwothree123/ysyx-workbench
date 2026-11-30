@@ -141,7 +141,6 @@ static void DifftestStepImpl(DUT &dut)
     }
     State().LastDUTCSR = DUTCSR;
 }
-
 void DifftestTrapStep(DUT &dut)
 {
     if constexpr (!npc::HasDiffTest)
@@ -224,7 +223,6 @@ void DifftestTrapStep(DUT &dut)
     }
     State().LastDUTCSR = dutSnap.csr;
 }
-
 void DifftestStep(DUT &dut)
 {
     try
@@ -238,12 +236,10 @@ void DifftestStep(DUT &dut)
         NPCTrap::Halt(0, 1);
     }
 }
-
 bool DifftestIsEnabled()
 {
     return npc::HasDiffTest && State().Enabled;
 }
-
 static bool DifftestFinalCheckImpl(DUT &dut)
 {
     if constexpr (!npc::HasDiffTest)
@@ -284,7 +280,6 @@ static bool DifftestFinalCheckImpl(DUT &dut)
                              npc::XHexDigits);
     return !State().Failed;
 }
-
 bool DifftestFinalCheck(DUT &dut)
 {
     try

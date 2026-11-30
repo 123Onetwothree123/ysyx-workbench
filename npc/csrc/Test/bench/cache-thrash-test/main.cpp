@@ -21,7 +21,6 @@ static uint32_t pingpong(uint32_t first, uint32_t second, uint32_t rounds)
   }
   return arena[first] ^ arena[second];
 }
-
 // 按给定偏移序列轮转访问（序列长度决定工作集大小）。
 static uint32_t chase(const uint32_t *offsets, uint32_t count, uint32_t rounds)
 {
@@ -40,7 +39,6 @@ static uint32_t chase(const uint32_t *offsets, uint32_t count, uint32_t rounds)
   }
   return sum;
 }
-
 static uint32_t timed_pingpong(const char *name, uint32_t first, uint32_t second, uint32_t rounds)
 {
   uint32_t begin = rdcycle();
@@ -50,7 +48,6 @@ static uint32_t timed_pingpong(const char *name, uint32_t first, uint32_t second
   sink = sum;
   return elapsed;
 }
-
 static uint32_t timed_chase(const char *name, const uint32_t *offsets, uint32_t count, uint32_t rounds)
 {
   uint32_t begin = rdcycle();
@@ -60,7 +57,6 @@ static uint32_t timed_chase(const char *name, const uint32_t *offsets, uint32_t 
   sink = sum;
   return elapsed;
 }
-
 int main()
 {
   for (uint32_t index = 0; index < ARENA_WORDS; index++)

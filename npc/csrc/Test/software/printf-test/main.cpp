@@ -28,7 +28,6 @@ static void check_text_and_length(int len, const char *expect) {
   CHECK(strcmp(buf, expect) == 0);
   CHECK(len == (int)strlen(expect));
 }
-
 static int call_vprintf(const char *format, ...) {
   va_list ap;
   va_start(ap, format);

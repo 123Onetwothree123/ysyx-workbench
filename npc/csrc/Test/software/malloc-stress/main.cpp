@@ -11,7 +11,6 @@ static size_t sizes[SLOTS];
 static bool is_malloc_aligned(const void *p) {
   return ((uintptr_t)p % alignof(max_align_t)) == 0;
 }
-
 static bool fill_check(uint8_t *p, size_t n, uint8_t seed) {
   if (n > 4096) n = 4096;
   for (size_t i = 0; i < n; i++) p[i] = (uint8_t)(seed + i);
@@ -24,7 +23,6 @@ static bool fill_check(uint8_t *p, size_t n, uint8_t seed) {
   }
   return true;
 }
-
 int main() {
   printf("malloc-stress: heap=[0x%x, 0x%x), alignment=%u\n",
          (unsigned)(uintptr_t)heap.start, (unsigned)(uintptr_t)heap.end,

@@ -22,7 +22,6 @@ Metadata LoadMetadata(const std::filesystem::path &path)
     }
     return metadata;
 }
-
 std::string MetadataValue(
     const Metadata &metadata,
     std::string_view key,
@@ -32,7 +31,6 @@ std::string MetadataValue(
         return found->second;
     return std::string{fallback};
 }
-
 bool IsPositiveFiniteNumber(std::string_view text)
 {
     if (text.empty())
@@ -43,7 +41,6 @@ bool IsPositiveFiniteNumber(std::string_view text)
     return error == std::errc{} && end == text.data() + text.size() &&
            std::isfinite(value) && value > 0.0;
 }
-
 std::filesystem::path CreateUniqueDirectory(
     const std::filesystem::path &root,
     std::string_view name,
@@ -90,7 +87,6 @@ std::filesystem::path NPCSimResult::CreateDefaultResultDirectory()
     return CreateUniqueDirectory(
         result_root, timestamp, "无法创建默认性能结果目录");
 }
-
 void NPCSimResult::Save(
     std::filesystem::path result_dir,
     const DicArchCounterStats &stats,

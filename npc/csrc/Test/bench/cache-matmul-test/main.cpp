@@ -25,7 +25,6 @@ static uint32_t checksum(void)
   }
   return sum;
 }
-
 // i-k-j顺序：对out的一行连续累加，空间局部性好。
 static void multiply_rows(void)
 {
@@ -45,7 +44,6 @@ static void multiply_rows(void)
     }
   }
 }
-
 // i-j-k顺序：对rhs按列遍历，测试不同访问模式。
 static void multiply_columns(void)
 {
@@ -62,7 +60,6 @@ static void multiply_columns(void)
     }
   }
 }
-
 int main()
 {
   for (uint32_t row = 0; row < N; row++)

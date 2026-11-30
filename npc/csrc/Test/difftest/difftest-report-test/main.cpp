@@ -18,14 +18,12 @@ void check(bool condition, const std::string &message) {
     std::cerr << "[FAIL] " << message << '\n';
   }
 }
-
 void contains(const std::string &text, std::string_view needle,
               const std::string &what) {
   check(text.find(needle) != std::string::npos,
         what + "：缺少 '" + std::string{needle} + "'\n--- 实际输出 ---\n" +
             text);
 }
-
 npc::difftest::DifftestReport makeBase(std::string event, unsigned xlen) {
   npc::difftest::DifftestReport report{};
   report.Event = std::move(event);
@@ -47,7 +45,6 @@ npc::difftest::DifftestReport makeBase(std::string event, unsigned xlen) {
   report.RefAssembly = "addi\tsp, sp, -32";
   return report;
 }
-
 void checkGPRMismatch() {
   auto report = makeBase("retire-post", 64);
   report.RefState = npc::difftest::ReportGPRState{};
@@ -77,7 +74,6 @@ void checkGPRMismatch() {
            "SP 摘要");
   contains(text, "CSR 差异：无", "GPR 用例 CSR 无差异");
 }
-
 void checkCSRMismatch() {
   auto report = makeBase("retire-post-csr", 64);
   report.RefState = npc::difftest::ReportGPRState{};
@@ -112,7 +108,6 @@ void checkCSRMismatch() {
   contains(text, "mtval     REF=0xdeadbeefcafebabe  DUT=0xdeadbeefcafe0001",
            "CSR mtval 不截断高 32 位");
 }
-
 void checkPCMismatch() {
   auto report = makeBase("retire-pre", 32);
   report.DUTRetirePC = 0x80001000;
@@ -135,7 +130,6 @@ void checkPCMismatch() {
   check(text.find("差异 GPR") == std::string::npos,
         "PC 用例没有 GPR 快照时不应伪造寄存器差异");
 }
-
 void checkTrapMismatch() {
   auto report = makeBase("trap-post", 64);
   report.HasTrap = true;
@@ -178,7 +172,6 @@ void checkTrapMismatch() {
            "REF mtval/stval 全宽输出");
   contains(text, "stval", "委托 trap 的 tval CSR 名称");
 }
-
 void checkFPMismatch() {
   auto report = makeBase("retire-post-fp", 64);
   report.RefState = npc::difftest::ReportGPRState{};
@@ -203,7 +196,6 @@ void checkFPMismatch() {
   check(text.find("f31") == std::string::npos,
         "FP 用例不应报告没有差异的 f31");
 }
-
 void checkRefInstructionUnavailable() {
   auto report = makeBase("retire-post", 64);
   report.HasRefInstruction = false;

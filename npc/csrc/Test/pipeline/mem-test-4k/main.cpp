@@ -21,7 +21,6 @@ static const char *WidthName(std::size_t width) {
     return "?";
   }
 }
-
 // 复用 mem_test.hpp 的走查算法，但保留本测试逐宽度的 PASS/FAIL 日志。
 static void LogStep(const npc_test::MemTestStep &step) {
   const char *name = WidthName(step.Width);
@@ -33,7 +32,6 @@ static void LogStep(const npc_test::MemTestStep &step) {
            (unsigned)step.Actual);
   }
 }
-
 int main() {
   uintptr_t begin = reinterpret_cast<uintptr_t>(heap.start);
   printf("mem-test-4k: begin=0x%08x len=0x%x\n", (unsigned)begin, (unsigned)TEST_LEN);

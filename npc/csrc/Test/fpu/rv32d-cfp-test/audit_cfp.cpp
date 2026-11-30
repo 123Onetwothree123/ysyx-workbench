@@ -39,7 +39,6 @@ const char *classifyRv32(unsigned half)
     }
     return nullptr;
 }
-
 const char *classifyRv64(unsigned half)
 {
     const unsigned quadrant = half & 0x3U;
@@ -60,7 +59,6 @@ const char *classifyRv64(unsigned half)
     }
     return nullptr;
 }
-
 bool isHex4(const std::string &text)
 {
     if (text.size() != 4)

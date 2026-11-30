@@ -41,7 +41,6 @@ auto RunOne(DCache& cache,
     }
     return st;
 }
-
 auto Run(const DCachesType& caches,
          std::span<const AccessRecord> trace)
     -> std::vector<std::pair<std::string_view, stats>>

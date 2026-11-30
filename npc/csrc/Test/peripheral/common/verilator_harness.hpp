@@ -18,7 +18,6 @@ inline void tick(Vriscv32e_npc_SimTop &dut)
     dut.clock = 1;
     dut.eval();
 }
-
 inline bool load_image(int argc, char **argv, std::vector<std::uint8_t> &image)
 {
     if (argc < 2)
@@ -36,7 +35,6 @@ inline bool load_image(int argc, char **argv, std::vector<std::uint8_t> &image)
     image.assign(std::istreambuf_iterator<char>(in), {});
     return true;
 }
-
 inline void reset_and_load(Vriscv32e_npc_SimTop &dut,
                            const std::vector<std::uint8_t> &image)
 {
@@ -73,7 +71,6 @@ inline void reset_and_load(Vriscv32e_npc_SimTop &dut,
     dut.ram_init_valid = 0;
     dut.reset = 0;
 }
-
 inline bool halt(Vriscv32e_npc_SimTop &dut, int &exit_code)
 {
     if (!dut.trap_valid)
@@ -87,7 +84,6 @@ inline bool halt(Vriscv32e_npc_SimTop &dut, int &exit_code)
     exit_code = code == 0 ? 0 : 1;
     return true;
 }
-
 inline int timeout(Vriscv32e_npc_SimTop &dut)
 {
     std::printf("timeout pc=%08x\n", dut.debug_arch_pc);

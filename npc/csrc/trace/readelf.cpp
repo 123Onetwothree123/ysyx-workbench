@@ -12,7 +12,6 @@ Readelf::Readelf() = default;
 Readelf::Readelf(Readelf &&) noexcept = default;
 Readelf &Readelf::operator=(Readelf &&) noexcept = default;
 Readelf::~Readelf() = default;
-
 std::expected<Readelf, std::string> Readelf::load(std::filesystem::path elf_file)
 {
     Readelf readelf;
@@ -24,37 +23,30 @@ std::expected<Readelf, std::string> Readelf::load(std::filesystem::path elf_file
     }
     return readelf;
 }
-
 bool Readelf::loaded() const noexcept
 {
     return loaded_;
 }
-
 const std::filesystem::path &Readelf::path() const noexcept
 {
     return path_;
 }
-
 const Readelf::header_type &Readelf::header() const
 {
     return header_;
 }
-
 std::span<const Readelf::section_header_type> Readelf::section_headers() const noexcept
 {
     return section_headers_;
 }
-
 std::span<const Readelf::symbol_type> Readelf::symbols() const noexcept
 {
     return symbols_;
 }
-
 std::span<const ReadelfFunction> Readelf::functions() const noexcept
 {
     return functions_;
 }
-
 std::optional<ReadelfFunction> Readelf::find_function(std::size_t address) const noexcept
 {
     if (!loaded_)
@@ -63,7 +55,6 @@ std::optional<ReadelfFunction> Readelf::find_function(std::size_t address) const
     }
     return npc::elf::find_function(functions_, address);
 }
-
 std::optional<std::string_view> Readelf::find_function_name(std::size_t address) const noexcept
 {
     if (!loaded_)
@@ -72,7 +63,6 @@ std::optional<std::string_view> Readelf::find_function_name(std::size_t address)
     }
     return npc::elf::find_function_name(functions_, address);
 }
-
 void Readelf::print_file_header(std::ostream &os) const
 {
     if (!loaded_)
@@ -82,7 +72,6 @@ void Readelf::print_file_header(std::ostream &os) const
     }
     npc::elf::print_file_header(os, header_);
 }
-
 void Readelf::print_section_headers(std::ostream &os) const
 {
     if (!loaded_)
@@ -92,7 +81,6 @@ void Readelf::print_section_headers(std::ostream &os) const
     }
     npc::elf::print_section_headers(os, section_headers_, section_name_table_);
 }
-
 void Readelf::print_symbols(std::ostream &os) const
 {
     if (!loaded_)
@@ -102,7 +90,6 @@ void Readelf::print_symbols(std::ostream &os) const
     }
     npc::elf::print_symbols(os, symbols_, section_headers_, string_table_, section_name_table_);
 }
-
 std::expected<void, std::string> Readelf::load_from_file()
 {
     loaded_ = false;

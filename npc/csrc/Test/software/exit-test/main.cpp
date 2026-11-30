@@ -14,7 +14,6 @@ static int exit_file_open(const char *path, const char *mode)
   }
   return 9;
 }
-
 static ptrdiff_t exit_file_write(int fd, const void *data, size_t length)
 {
   if (fd != 9 || length > sizeof(file_output) - file_output_length)
@@ -25,7 +24,6 @@ static ptrdiff_t exit_file_write(int fd, const void *data, size_t length)
   file_output_length += length;
   return (ptrdiff_t)length;
 }
-
 static int exit_file_close(int fd)
 {
   if (fd != 9 || file_output_length != 7 ||
@@ -35,7 +33,6 @@ static int exit_file_close(int fd)
   }
   return 0;
 }
-
 static void last_handler(void)
 {
   if (sequence != 2)
@@ -44,7 +41,6 @@ static void last_handler(void)
   }
   fputs("ATEXIT TEST PASS", stdout);
 }
-
 static void second_handler(void)
 {
   if (sequence != 1)
@@ -53,7 +49,6 @@ static void second_handler(void)
   }
   sequence = 2;
 }
-
 static void first_handler(void)
 {
   if (sequence != 0)

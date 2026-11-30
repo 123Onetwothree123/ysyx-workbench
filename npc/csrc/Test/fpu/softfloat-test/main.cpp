@@ -51,46 +51,39 @@ static uint32_t float_bits(float value)
   memcpy(&bits, &value, sizeof(bits));
   return bits;
 }
-
 static uint64_t double_bits(double value)
 {
   uint64_t bits;
   memcpy(&bits, &value, sizeof(bits));
   return bits;
 }
-
 static float float_from_bits(uint32_t bits)
 {
   float value;
   memcpy(&value, &bits, sizeof(value));
   return value;
 }
-
 static double double_from_bits(uint64_t bits)
 {
   double value;
   memcpy(&value, &bits, sizeof(value));
   return value;
 }
-
 static float counted_float(float value)
 {
   classification_evaluations++;
   return value;
 }
-
 static double counted_double(double value)
 {
   classification_evaluations++;
   return value;
 }
-
 static long double counted_long_double(long double value)
 {
   classification_evaluations++;
   return value;
 }
-
 static int long_double_same_magnitude(long double left, long double right)
 {
   unsigned char left_bytes[sizeof(long double)];
@@ -126,18 +119,15 @@ static int long_double_same_magnitude(long double left, long double right)
 #error "softfloat-test: unsupported long double representation"
 #endif
 }
-
 static int float_bits_are_nan(uint32_t bits)
 {
   return (bits & UINT32_C(0x7fffffff)) > UINT32_C(0x7f800000);
 }
-
 static int double_bits_are_nan(uint64_t bits)
 {
   return (bits & UINT64_C(0x7fffffffffffffff)) >
          UINT64_C(0x7ff0000000000000);
 }
-
 static void test_float_arithmetic(void)
 {
   volatile float a = 1.5f;
@@ -174,7 +164,6 @@ static void test_float_arithmetic(void)
   CHECK(!(qnan < a) && !(qnan <= a));
   CHECK(!(qnan > a) && !(qnan >= a));
 }
-
 static void test_double_arithmetic(void)
 {
   volatile double a = 1.5;
@@ -214,7 +203,6 @@ static void test_double_arithmetic(void)
   CHECK(!(qnan < a) && !(qnan <= a));
   CHECK(!(qnan > a) && !(qnan >= a));
 }
-
 static void test_conversions(void)
 {
   volatile int signed_value = -1234567;
@@ -396,7 +384,6 @@ static void test_foundational_math(void)
         UINT64_C(0x7ff8000000000000));
 #endif
 }
-
 static void test_classification_and_scaling(void)
 {
   const float f_pos_zero = float_from_bits(UINT32_C(0));
@@ -687,7 +674,6 @@ static void test_classification_and_scaling(void)
   CHECK(float_bits(nextafterf(f_nan, 1.0f)) == UINT32_C(0x7fc00000));
 #endif
 }
-
 int main()
 {
   test_float_arithmetic();

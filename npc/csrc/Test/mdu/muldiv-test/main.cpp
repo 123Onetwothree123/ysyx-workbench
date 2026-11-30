@@ -60,7 +60,6 @@ static int sanity_check()
     }
     return mask;
 }
-
 int main()
 {
     ioe_init();

@@ -21,7 +21,6 @@ static uint32_t checksum(const uint8_t *data, uint32_t bytes)
   }
   return sum;
 }
-
 static void init_source(uint32_t bytes)
 {
   for (uint32_t index = 0; index < bytes; index++)
@@ -29,7 +28,6 @@ static void init_source(uint32_t bytes)
     source[index] = (uint8_t)(index * 37u + 11u);
   }
 }
-
 static int verify_copy(const char *name, uint32_t bytes, uint32_t cycles)
 {
   uint32_t expect = checksum(source, bytes);
@@ -44,7 +42,6 @@ static int verify_copy(const char *name, uint32_t bytes, uint32_t cycles)
   }
   return 0;
 }
-
 int main()
 {
   static const uint32_t sizes[] = {64u, 256u, 1024u, 4096u, 16384u, 32768u};

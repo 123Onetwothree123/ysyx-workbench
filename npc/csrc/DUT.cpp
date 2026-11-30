@@ -249,7 +249,6 @@ DUT::DUT(SimulationContext &Context) : context{Context}
         });
 }
 DUT::~DUT() = default;
-
 void DUT::InitializeMemory(std::span<const std::uint8_t> image)
 {
 #ifdef VRISCV32E_NPC
@@ -349,7 +348,6 @@ TransferCheckpoint(Top &top,
         return {};
     }
 }
-
 template <typename Top>
 std::expected<void, std::string>
 SaveCheckpointImpl(Top &top, const std::filesystem::path &path)
@@ -357,7 +355,6 @@ SaveCheckpointImpl(Top &top, const std::filesystem::path &path)
     return TransferCheckpoint<Top, VerilatedSave, CheckpointTransferDirection::Save>(
         top, path, "保存", "当前 RTL 未使用 Verilator --savable 构建，无法保存检查点");
 }
-
 template <typename Top>
 std::expected<void, std::string>
 RestoreCheckpointImpl(Top &top, const std::filesystem::path &path)
@@ -365,13 +362,11 @@ RestoreCheckpointImpl(Top &top, const std::filesystem::path &path)
     return TransferCheckpoint<Top, VerilatedRestore, CheckpointTransferDirection::Restore>(
         top, path, "恢复", "当前 RTL 未使用 Verilator --savable 构建，无法恢复检查点");
 }
-
 std::expected<void, std::string>
 DUT::SaveCheckpoint(const std::filesystem::path &path)
 {
     return SaveCheckpointImpl(*dut, path);
 }
-
 std::expected<void, std::string>
 DUT::RestoreCheckpoint(const std::filesystem::path &path)
 {
@@ -393,7 +388,6 @@ void DUT::eval()
 {
     dut->eval();
 }
-
 void DUT::Tick()
 {
     dut->clock = 0;
@@ -401,14 +395,12 @@ void DUT::Tick()
     dut->clock = 1;
     dut->eval();
 }
-
 npc::XWord DUT::ReadPhysicalGPR(std::uint32_t index)
 {
     dut->debug_gpr_raddr = static_cast<CData>(index);
     dut->eval();
     return DebugGPR(*dut);
 }
-
 std::uint64_t DUT::ReadPhysicalFPR(std::uint32_t index)
 {
     if constexpr (HasFPDebugPorts<TargetTop>)
@@ -427,7 +419,6 @@ void DUT::SetShutdownHook(std::function<void()> hook)
 {
     shutdown_hook = std::move(hook);
 }
-
 void DUT::final()
 {
     if (finalized)
@@ -441,7 +432,6 @@ void DUT::EnableUARTStdin(bool enable)
 {
     uart.EnableStdin(enable);
 }
-
 void DUT::reset()
 {
     dut->clock = 0;

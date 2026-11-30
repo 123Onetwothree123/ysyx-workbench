@@ -26,7 +26,6 @@ std::expected<void, std::string> log_init(Output &out) noexcept
     }
     return {};
 }
-
 void log_close(Output &out)
 {
     if constexpr (npc::HasLogToFile)

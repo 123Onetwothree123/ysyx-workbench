@@ -21,21 +21,18 @@ namespace npc::difftest::detail
     }
 
     npc::XWord ReadTrapTval(DUT &dut) { return dut.ReadTrapTval(); }
-
     DifftestCPUState ReadReferenceState()
     {
         DifftestCPUState state;
         State().ref.REFRegcpy(&state, DifftestCPUState::GetDirectionToDUT());
         return state;
     }
-
     DifftestCPUState ReadDUTStateAtPC(DUT &dut, npc::XWord pc)
     {
         auto state{DifftestCPUState::ReadDUTState(dut)};
         state.SetPC(pc);
         return state;
     }
-
     DifftestFPState ReadReferenceFPState()
     {
         DifftestFPState state;
@@ -43,30 +40,25 @@ namespace npc::difftest::detail
         state.NormalizeFromABI();
         return state;
     }
-
     DifftestCSRState ReadDUTRetireCSR(DUT &dut)
     {
         return dut.ReadRetireCSR();
     }
-
     DifftestCSRState ReadDUTTrapCSR(DUT &dut)
     {
         return dut.ReadTrapCSR();
     }
-
     DifftestCSRState ReadReferenceCSR()
     {
         DifftestCSRState state{};
         State().ref.REFCSRcpy(&state, DifftestCPUState::GetDirectionToDUT());
         return state;
     }
-
     bool CheckCSR(const DifftestCSRState &reference,
                   const DifftestCSRState &dut)
     {
         return reference == dut;
     }
-
     constexpr bool RangeContains(npc::XWord address,
                                  npc::XWord bytes,
                                  npc::XWord base,
@@ -77,7 +69,6 @@ namespace npc::difftest::detail
         return bytes != 0 && address >= base &&
                ysyx_26030103::FitsWithinCapacity(address - base, bytes, size);
     }
-
     bool ReferenceModelsDataAccess(DUT &dut)
     {
         if (!dut->debug_mtrace_valid ||
@@ -96,7 +87,6 @@ namespace npc::difftest::detail
         return SoCMemoryMap::IsReferenceModeledRam(address, bytes);
 #endif
     }
-
     bool IsNondeterministicCSR(DUT &dut)
     {
         const auto instruction{static_cast<std::uint32_t>(dut->debug_instructions)};
@@ -105,7 +95,6 @@ namespace npc::difftest::detail
         const auto address{instruction >> 20};
         return address == 0xb00U || address == 0xb80U;
     }
-
     std::string DisassembleWord(std::uint64_t pc, std::uint32_t instruction)
     {
         auto assembly{::DisassembleWord(pc, instruction)};
@@ -113,7 +102,6 @@ namespace npc::difftest::detail
             return "<反汇编失败>";
         return assembly;
     }
-
     npc::difftest::ReportGPRState MakeReportGPRState(
         const DifftestCPUState &state)
     {
@@ -123,7 +111,6 @@ namespace npc::difftest::detail
         result.PC = state.GetPC();
         return result;
     }
-
     // REF/DUT 的 CSR 快照成员 -> 报告结构成员。不再维护第二份“Ref 成员”
     // 列表：直接按下标从 npc::CSR::CoreFields 取源成员、从报告表取目标
     // 成员；两表的字段名/顺序在编译期逐项核对。
@@ -158,7 +145,6 @@ namespace npc::difftest::detail
         }
         return result;
     }
-
     npc::difftest::ReportFPState MakeReportFPState(
         const DifftestFPState &state)
     {
@@ -168,14 +154,12 @@ namespace npc::difftest::detail
         result.FCSR = state.GetFCSR();
         return result;
     }
-
     std::string PostEvent(bool regsOk, bool csrOk, bool fpOk)
     {
         // regsOk不参与命名，GPR差异由基串"retire-post"表示
         static_cast<void>(regsOk);
         return npc::difftest::EventNameWithSuffix("retire-post", csrOk, fpOk);
     }
-
     void FillDUTInstruction(npc::difftest::DifftestReport &report,
                             DUT &dut,
                             bool trapEvent)
@@ -190,7 +174,6 @@ namespace npc::difftest::detail
             trapEvent ? "最近退休指令，不一定是触发 trap 的指令"
                       : "本步退休指令";
     }
-
     void FillRefInstruction(npc::difftest::DifftestReport &report,
                             bool current,
                             std::string_view note)
@@ -212,7 +195,6 @@ namespace npc::difftest::detail
         if (!note.empty())
             report.RefInstructionNote = std::string{note};
     }
-
     void FillTrapReport(npc::difftest::DifftestReport &report, DUT &dut)
     {
         report.HasTrap = true;
@@ -249,7 +231,6 @@ namespace npc::difftest::detail
             }
         }
     }
-
     void FillTrapTvalCSR(npc::difftest::DifftestReport &report,
                          npc::difftest::ReportCSRState &refCSR,
                          npc::difftest::ReportCSRState &dutCSR)
@@ -277,7 +258,6 @@ namespace npc::difftest::detail
             refCSR.MtvalLabel = "stval";
         }
     }
-
     void AppendMemoryDump(npc::difftest::DifftestReport &report,
                           DUT &dut,
                           std::string_view label,
@@ -305,7 +285,6 @@ namespace npc::difftest::detail
         }
         report.Memory.push_back(std::move(dump));
     }
-
     npc::difftest::DifftestReport MakeBaseReport(DUT &dut,
                                                  std::string_view event,
                                                  bool trapEvent)
@@ -328,7 +307,6 @@ namespace npc::difftest::detail
         }
         return report;
     }
-
     void ReportMismatch(DUT &dut,
                         std::string_view event,
                         npc::XWord dutPC,

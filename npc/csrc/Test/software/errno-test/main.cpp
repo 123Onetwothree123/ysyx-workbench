@@ -46,7 +46,6 @@ static void test_known_errors(void) {
   CHECK(untouched == 'Q');
   CHECK(strerror_r(EINVAL, NULL, 16) == EINVAL);
 }
-
 static void test_unknown_errors(void) {
   char buffer[32];
   char truncated[8];
@@ -68,7 +67,6 @@ static void test_unknown_errors(void) {
   CHECK(truncated[sizeof(truncated) - 1] == '\0');
   CHECK(strncmp(truncated, "Unknown", sizeof(truncated) - 1) == 0);
 }
-
 static void test_errno_aliases(void) {
   CHECK(EWOULDBLOCK == EAGAIN);
   CHECK(EDEADLOCK == EDEADLK);

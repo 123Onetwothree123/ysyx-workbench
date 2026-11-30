@@ -14,7 +14,6 @@ static void Bump(std::size_t stats::* total, std::size_t stats::* correct,
     if (ok)
         ++(st.*correct);
 }
-
 auto RunOne(BPAlgorithmBase& algo,
             std::span<const BranchRecord> trace) -> stats
 {
@@ -44,7 +43,6 @@ auto RunOne(BPAlgorithmBase& algo,
     }
     return st;
 }
-
 auto Run(const BPAlgorithmsType& algos,
          std::span<const BranchRecord> trace)
     -> std::vector<std::pair<std::string_view, stats>>

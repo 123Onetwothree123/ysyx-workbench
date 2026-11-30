@@ -28,7 +28,6 @@ static int call_vsscanf(const char *input, const char *format, ...)
   va_end(ap);
   return result;
 }
-
 static int call_vfscanf(FILE *stream, const char *format, ...)
 {
   va_list ap;
@@ -37,7 +36,6 @@ static int call_vfscanf(FILE *stream, const char *format, ...)
   va_end(ap);
   return result;
 }
-
 static int call_vscanf(const char *format, ...)
 {
   va_list ap;
@@ -69,7 +67,6 @@ static size_t scan_memory_read(
   }
   return amount;
 }
-
 static void init_scan_stream(
     FILE *stream,
     ScanReadCookie *cookie,
@@ -95,7 +92,6 @@ static void init_scan_stream(
       .lock = -1,
   };
 }
-
 static void test_integer_conversions(void)
 {
   int decimal = 0;
@@ -171,7 +167,6 @@ static void test_integer_conversions(void)
   CHECK(decimal == -1);
   CHECK(tail == '2');
 }
-
 static void test_width_suppression_and_literals(void)
 {
   int value = -1;
@@ -207,7 +202,6 @@ static void test_width_suppression_and_literals(void)
   CHECK(call_vsscanf("  321", " %d", &value) == 1);
   CHECK(value == 321);
 }
-
 static void test_strings_and_characters(void)
 {
   char first[8] = "bad";
@@ -238,7 +232,6 @@ static void test_strings_and_characters(void)
   CHECK(chars[0] == 'a');
   CHECK(chars[1] == 'Y');
 }
-
 static void test_length_modifiers(void)
 {
   signed char hh = 0;
@@ -279,7 +272,6 @@ static void test_length_modifiers(void)
   CHECK(ut == (size_t)54321);
   CHECK(uj == (uintmax_t)18000000000ULL);
 }
-
 static void test_pointer(void)
 {
   void *pointer = NULL;
@@ -294,7 +286,6 @@ static void test_pointer(void)
   CHECK(result == 1);
   CHECK(pointer == NULL);
 }
-
 static void test_failures_and_eof(void)
 {
   int value = 123;
@@ -355,7 +346,6 @@ static void test_failures_and_eof(void)
   CHECK(value == 7);
   CHECK(errno == EINVAL);
 }
-
 static void test_overflow(void)
 {
   int signed_value = 0;
@@ -390,7 +380,6 @@ static void test_overflow(void)
   CHECK(normal == 42u);
   CHECK(errno == EFAULT);
 }
-
 static void test_stream_scanning(void)
 {
   unsigned char storage[24];

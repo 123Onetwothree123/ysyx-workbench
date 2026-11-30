@@ -52,7 +52,6 @@ SDBParseIntegerArgument(std::string_view arguments)
         result.ptr, static_cast<std::size_t>(arguments.data() + arguments.size() - result.ptr)})};
     return SDBIntegerArgument<Integer>{value, remainder};
 }
-
 // 求值已经过参数检查的表达式；错误文本为求值器给出的原因。
 export [[nodiscard]] std::expected<std::uint64_t, std::string>
     SDBEvaluateExpressionValue(std::string_view expression, DUT &dut);

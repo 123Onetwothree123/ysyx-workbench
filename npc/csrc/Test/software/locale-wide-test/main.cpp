@@ -73,7 +73,6 @@ static void test_locale(void)
   CHECK(strxfrm(short_transform, "abcd", sizeof(short_transform)) == 4);
   CHECK(memcmp(short_transform, "abc", sizeof(short_transform)) == 0);
 }
-
 static void test_wide_strings(void)
 {
   const wchar_t sample[] = {L'a', (wchar_t)0x1234, L'b', L'a', L'\0'};
@@ -184,7 +183,6 @@ static void test_wide_strings(void)
   CHECK(*number_end == L'?');
   CHECK(wcstoul(L"377", NULL, 8) == 255UL);
 }
-
 static void test_multibyte(void)
 {
   CHECK(MB_CUR_MAX == 1);
@@ -315,7 +313,6 @@ static void test_multibyte(void)
   CHECK(strcmp(byte_buffer, "xyz") == 0);
   CHECK(wcstombs(NULL, L"xyz", 0) == 3);
 }
-
 static void test_wide_ctype(void)
 {
   CHECK(iswalnum(L'A') && iswalnum(L'7') && !iswalnum(L'!'));
@@ -347,7 +344,6 @@ static void test_wide_ctype(void)
   CHECK(towctrans(L'Q', lower) == L'q');
   CHECK(towctrans(L'q', upper) == L'Q');
 }
-
 static void test_time_basics(void)
 {
   struct timespec timestamp;
@@ -416,7 +412,6 @@ static void test_time_basics(void)
   memcpy(&bits, &delta, sizeof(bits));
   CHECK(bits == UINT64_C(0x401c000000000000));
 }
-
 int main()
 {
   CHECK(locale_wide_include_order_probe());

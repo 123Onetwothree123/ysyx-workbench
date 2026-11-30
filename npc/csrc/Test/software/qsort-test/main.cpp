@@ -19,7 +19,6 @@ static int CompareInt(const void *left, const void *right)
   int b = *(const int *)right;
   return (a > b) - (a < b);
 }
-
 static int CountingCompare(const void *left, const void *right)
 {
   (void)left;
@@ -91,12 +90,10 @@ static int CompareBigElement(const void *left, const void *right)
   }
   return (a->id > b->id) - (a->id < b->id);
 }
-
 static unsigned char PayloadByte(uint32_t id, size_t offset)
 {
   return (unsigned char)(id * 29u + (uint32_t)offset * 17u + 3u);
 }
-
 static void TestNoOpCases(void)
 {
   int one = 42;
@@ -127,7 +124,6 @@ static void TestNoOpCases(void)
   CHECK(compare_calls == 0);
 #endif
 }
-
 static void TestIntsAndDuplicates(void)
 {
   int values[] = {
@@ -141,7 +137,6 @@ static void TestIntsAndDuplicates(void)
         CompareInt);
   CHECK(memcmp(values, expected, sizeof(values)) == 0);
 }
-
 static void TestStructures(void)
 {
   Record records[] = {
@@ -155,7 +150,6 @@ static void TestStructures(void)
         CompareRecord);
   CHECK(memcmp(records, expected, sizeof(records)) == 0);
 }
-
 static void TestOddElementSize(void)
 {
   Triple triples[] = {
@@ -171,7 +165,6 @@ static void TestOddElementSize(void)
         CompareTriple);
   CHECK(memcmp(triples, expected, sizeof(triples)) == 0);
 }
-
 static void TestLargeElements(void)
 {
   for (uint32_t i = 0; i < BigElementCount; i++)
@@ -203,7 +196,6 @@ static void TestLargeElements(void)
     }
   }
 }
-
 static void TestBsearchInts(void)
 {
   const int values[] = {
@@ -232,7 +224,6 @@ static void TestBsearchInts(void)
                   CompareInt) == NULL);
   }
 }
-
 static void TestBsearchStructures(void)
 {
   const Record records[] = {
@@ -248,7 +239,6 @@ static void TestBsearchStructures(void)
   CHECK(bsearch(&missing, records, sizeof(records) / sizeof(records[0]),
                 sizeof(records[0]), CompareRecord) == NULL);
 }
-
 int main()
 {
   TestNoOpCases();

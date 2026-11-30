@@ -15,7 +15,6 @@ CacheSim::CacheSim(const CacheConfig& cfg)
     fa_ways_ = cfg.num_blocks;
     fa_blocks_.resize(fa_ways_);
 }
-
 auto CacheSim::find_victim(std::span<const Block> set) -> unsigned
 {
     return static_cast<unsigned>(common::SelectVictimIndex(
@@ -27,7 +26,6 @@ auto CacheSim::find_victim(std::span<const Block> set) -> unsigned
                 std::uniform_int_distribution<unsigned>{0, static_cast<unsigned>(size) - 1}(rng_));
         }));
 }
-
 auto CacheSim::fa_access(Addr tag) -> bool
 {
     for (auto& blk : fa_blocks_) {
@@ -57,7 +55,6 @@ auto CacheSim::fa_access(Addr tag) -> bool
     fa_blocks_[victim].insert_time = tick_;
     return false;
 }
-
 auto CacheSim::access(Addr addr) -> void
 {
     ++tick_;

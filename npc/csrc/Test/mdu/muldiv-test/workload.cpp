@@ -23,7 +23,6 @@ Num constant(const uint32_t words[4])
 {
     return bn::make(words);
 }
-
 // F(n)与F(n+1) mod 2^128: 快速倍增法, 每个bit做3次128位乘法
 void fib_pair(Num &out_a, Num &out_b, uint32_t n)
 {
@@ -107,7 +106,6 @@ WorkResult run_phase_fib(int scale)
     }
     return res;
 }
-
 WorkResult run_phase_gcd(int scale)
 {
     WorkResult res{0u, 0};
@@ -143,7 +141,6 @@ WorkResult run_phase_gcd(int scale)
     }
     return res;
 }
-
 WorkResult run_phase_modexp(int scale)
 {
     WorkResult res{0u, 0};
@@ -197,7 +194,6 @@ WorkResult run_phase_modexp(int scale)
     }
     return res;
 }
-
 WorkResult run_phase_miller(int scale)
 {
     WorkResult res{0u, 0};
@@ -247,7 +243,6 @@ WorkResult run_phase_miller(int scale)
     }
     return res;
 }
-
 WorkResult run_phase_rsa(int scale)
 {
     WorkResult res{0u, 0};

@@ -8,7 +8,6 @@ public:
     ~TraceReader();
     TraceReader(const TraceReader&) = delete;
     TraceReader& operator=(const TraceReader&) = delete;
-
     auto next() -> std::optional<Addr>;
     [[nodiscard]] auto count() const -> std::size_t { return count_; }
 

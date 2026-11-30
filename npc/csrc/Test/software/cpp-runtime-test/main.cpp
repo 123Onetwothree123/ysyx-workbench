@@ -43,7 +43,6 @@ static void construct_local_once() {
   static LocalObject local;
   (void)local;
 }
-
 int main() {
   construct_local_once();
   construct_local_once();

@@ -42,7 +42,6 @@ static WorkResult phase_serial(int scale)
     res.checksum = x;
     return res;
 }
-
 // ---------------- 2) 8路独立乘链: 测吞吐 ----------------
 static WorkResult phase_parallel(int scale)
 {
@@ -94,7 +93,6 @@ static void bm_mul(uint16_t *r, const uint16_t *x, const uint16_t *y)
         }
     }
 }
-
 static WorkResult phase_bigmul(int scale)
 {
     WorkResult res{0u, 0};
@@ -135,7 +133,6 @@ static WorkResult phase_bigmul(int scale)
     res.checksum = acc ^ ((uint32_t)t[0] << 8) ^ (uint32_t)t[1];
     return res;
 }
-
 // ---------------- 4) 64位斐波那契快速倍增(纯乘法) ----------------
 static uint64_t fib_pair64(uint64_t n, uint64_t &out_b)
 {
@@ -160,7 +157,6 @@ static uint64_t fib_pair64(uint64_t n, uint64_t &out_b)
     out_b = b;
     return a;
 }
-
 static WorkResult phase_fib(int scale)
 {
     WorkResult res{0u, 0};
@@ -216,7 +212,6 @@ static void mm_mul(uint32_t c[MM_N][MM_N], const uint32_t a[MM_N][MM_N], const u
         }
     }
 }
-
 static WorkResult phase_matmul(int scale)
 {
     WorkResult res{0u, 0};
@@ -274,7 +269,6 @@ static WorkResult phase_matmul(int scale)
     res.checksum = acc;
     return res;
 }
-
 int main()
 {
     ioe_init();

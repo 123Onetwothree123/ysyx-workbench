@@ -104,7 +104,6 @@ public:
     check(codeSize <= code.size(), "code too large");
     code_ = code;
   }
-
   void writeCode(std::size_t offset, std::initializer_list<std::uint32_t> words) {
     check(offset + words.size() * 4 <= code_.size(), "code overflow");
     std::size_t i = 0;
@@ -113,23 +112,19 @@ public:
       ++i;
     }
   }
-
   void load() {
     ref_.memcpy(kBase, code_.data(), code_.size(), true);
   }
-
   void setPC(Word pc) {
     State state{};
     state.pc = pc;
     ref_.regcpy(&state, true);
   }
-
   State readState() {
     State state{};
     ref_.regcpy(&state, false);
     return state;
   }
-
   Csr readCsr() {
     Csr csr{};
     ref_.csrcpy(&csr, false);

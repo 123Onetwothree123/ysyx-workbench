@@ -448,7 +448,6 @@ export constexpr bool CounterHasShareLine(CounterId Id) noexcept
            Id == CounterId::ControlStatusRegisterOperation ||
            Id == CounterId::BranchOperation;
 }
-
 export constexpr std::string_view CounterShareLabel(CounterId Id) noexcept
 {
     if (Id == CounterId::ArithmeticOperation)

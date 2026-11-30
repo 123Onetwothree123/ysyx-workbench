@@ -20,7 +20,6 @@ public:
       throw std::runtime_error(std::string{"dlopen failed: "} + dlerror());
     }
   }
-
   ~RefLibrary() {
     if (handle_ != nullptr) {
       dlclose(handle_);
@@ -29,7 +28,6 @@ public:
 
   RefLibrary(const RefLibrary &) = delete;
   RefLibrary &operator=(const RefLibrary &) = delete;
-
   // 取必需符号；缺失时抛异常，避免用空指针继续跑。
   template <typename Function> Function symbol(const char *name) const {
     dlerror();

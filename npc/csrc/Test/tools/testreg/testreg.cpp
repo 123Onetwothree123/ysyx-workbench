@@ -142,14 +142,12 @@ std::string ReplaceArch(std::string s, const std::string &arch) {
     }
     return s;
 }
-
 bool ReadFile(const fs::path &path, std::string &out) {
     std::ifstream in(path, std::ios::binary);
     if (!in) return false;
     out.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
     return true;
 }
-
 std::optional<TestCase> MakeTest(const Json &j, const fs::path &base) {
     TestCase t;
     if (!j.IsObject()) return std::nullopt;
@@ -204,7 +202,6 @@ std::string TrimQuotes(std::string s) {
     if (s.size() >= 2 && s.front() == '"' && s.back() == '"') return s.substr(1, s.size() - 2);
     return s;
 }
-
 Selection LoadSelection(const fs::path &path) {
     Selection sel;
     std::ifstream in(path);
@@ -232,7 +229,6 @@ Selection LoadSelection(const fs::path &path) {
     if (customEnabled) sel.arch = custom;
     return sel;
 }
-
 std::string ShellQuote(const std::string &s) {
     std::string out = "'";
     for (char c : s) {
@@ -242,7 +238,6 @@ std::string ShellQuote(const std::string &s) {
     out += "'";
     return out;
 }
-
 // 读取 xlen.mk 的 XLEN_AM_ARCH，保证和测试 Makefile 用同一份映射。
 std::optional<std::string> FollowArch(const fs::path &testDir) {
     const fs::path xlen = testDir / "xlen.mk";
@@ -265,7 +260,6 @@ std::optional<std::string> FollowArch(const fs::path &testDir) {
     ::pclose(pipe);
     return arch;
 }
-
 std::vector<TestCase> Scan(const fs::path &root) {
     std::vector<TestCase> tests;
     std::error_code ec;
@@ -306,7 +300,6 @@ std::vector<TestCase> Scan(const fs::path &root) {
     }
     return tests;
 }
-
 bool Match(const TestCase &t, const std::string &tier, const std::string &tag,
            const std::string &nameFilter, const std::string &arch, bool allTiers = false) {
     if (!t.enabled) return false;
@@ -317,12 +310,10 @@ bool Match(const TestCase &t, const std::string &tier, const std::string &tag,
         std::find(t.archs.begin(), t.archs.end(), arch) == t.archs.end()) return false;
     return true;
 }
-
 // build-only 条目只验证“能构建”，不计入 PASS；失败仍计 FAIL，超时仍计 HANG。
 bool IsBuildOnly(const TestCase &t) {
     return std::find(t.tags.begin(), t.tags.end(), "build-only") != t.tags.end();
 }
-
 std::string Sanitize(std::string s) {
     for (char &c : s) if (c == '/' || c == ' ' || c == ':') c = '_';
     return s;
@@ -343,7 +334,6 @@ Result Run(const TestCase &t, const std::string &arch, const fs::path &logDir) {
     }
     return last;
 }
-
 Result RunOnce(const TestCase &t, const std::string &arch, const fs::path &logDir) {
     fs::create_directories(logDir);
     const auto logPath = logDir / (Sanitize(t.name) + ".log");
@@ -383,7 +373,6 @@ Result RunOnce(const TestCase &t, const std::string &arch, const fs::path &logDi
     if (WIFEXITED(status) && WEXITSTATUS(status) == 0) return Result::Pass;
     return Result::Fail;
 }
-
 // 和 abstract-machine/Makefile 一样，ARCH 的合法取值就是 scripts/*.mk 的文件名。
 std::vector<std::string> AvailableArchs(const fs::path &testDir) {
     fs::path scripts;
@@ -399,7 +388,6 @@ std::vector<std::string> AvailableArchs(const fs::path &testDir) {
     std::ranges::sort(out);
     return out;
 }
-
 std::string JoinArchs(const std::vector<std::string> &archs) {
     std::string out;
     for (const auto &a : archs) {
@@ -408,7 +396,6 @@ std::string JoinArchs(const std::vector<std::string> &archs) {
     }
     return out;
 }
-
 std::string Usage() {
     return "用法:\n"
            "  testreg list   [--tier functional|performance] [--tag T] [--name S] [--json]\n"

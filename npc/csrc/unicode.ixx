@@ -96,7 +96,6 @@ export int display_width(std::string_view text)
     }
     return static_cast<int>(width);
 }
-
 export std::string clip_to_width(std::string_view text, std::size_t width)
 {
     auto result{std::string{}};
@@ -115,7 +114,6 @@ export std::string clip_to_width(std::string_view text, std::size_t width)
     }
     return result;
 }
-
 export std::string pad_right(std::string_view text, std::size_t width)
 {
     auto result{clip_to_width(text, width)};
@@ -126,7 +124,6 @@ export std::string pad_right(std::string_view text, std::size_t width)
     }
     return result;
 }
-
 export std::string pad_left(std::string_view text, std::size_t width)
 {
     auto clipped{clip_to_width(text, width)};

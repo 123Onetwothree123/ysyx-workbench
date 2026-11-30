@@ -15,7 +15,6 @@ TraceReader::TraceReader(const std::string& path)
 }
 
 TraceReader::~TraceReader() = default;
-
 auto TraceReader::try_parse(const std::string& line) -> std::optional<Addr>
 {
     const auto record{common::ParseTraceRecord<Addr>(
@@ -25,7 +24,6 @@ auto TraceReader::try_parse(const std::string& line) -> std::optional<Addr>
         return std::nullopt;
     return record->address;
 }
-
 auto TraceReader::next() -> std::optional<Addr>
 {
     if (!impl_)

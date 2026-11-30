@@ -17,7 +17,6 @@ constexpr std::uint32_t EncodeJalr(std::uint32_t Rd,
            (Rd & 0x1fu) << 7u |
            0x67u;
 }
-
 void check(bool condition, std::string_view message)
 {
     if (condition)
@@ -25,14 +24,12 @@ void check(bool condition, std::string_view message)
     ++failures;
     std::println(std::cerr, "[FAIL] {}", message);
 }
-
 std::filesystem::path fixture_path(std::string_view name)
 {
     const auto nonce{std::chrono::steady_clock::now().time_since_epoch().count()};
     return std::filesystem::temp_directory_path() /
            std::format("npc-ftrace-{}-{}.elf", name, nonce);
 }
-
 bool write_minimal_riscv_elf(const std::filesystem::path &path,
                              std::uint16_t type)
 {

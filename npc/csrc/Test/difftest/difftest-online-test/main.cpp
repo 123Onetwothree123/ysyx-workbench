@@ -51,7 +51,6 @@ static bool test_zicsr_and_mstatus_warl() {
   asm volatile("csrw mstatus, zero" ::: "memory");
   return true;
 }
-
 // Each test trap is a four-byte instruction.  Record its cause, advance mepc,
 // and return so online DiffTest must synchronize both the trap edge and the
 // handler's subsequent CSR/control-flow instructions.

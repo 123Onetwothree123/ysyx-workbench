@@ -15,7 +15,6 @@ DTraceReader::DTraceReader(const std::string& path)
 }
 
 DTraceReader::~DTraceReader() = default;
-
 std::optional<AccessRecord> DTraceReader::next()
 {
     if (!impl)
@@ -25,7 +24,6 @@ std::optional<AccessRecord> DTraceReader::next()
     return common::ReadNextRecord(impl->reader, count,
                                   [this](const std::string& line) { return TryParse(line); });
 }
-
 std::optional<AccessRecord> DTraceReader::TryParse(std::string_view line)
 {
     const auto record{common::ParseTraceRecord<Addr>(
@@ -37,7 +35,6 @@ std::optional<AccessRecord> DTraceReader::TryParse(std::string_view line)
     }
     return AccessRecord{record->address, record->is_write};
 }
-
 std::size_t DTraceReader::GetCount() const
 {
     return count;

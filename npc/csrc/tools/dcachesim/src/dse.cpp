@@ -45,7 +45,6 @@ auto RunDse(std::span<const AccessRecord> trace,
     common::SortByDescending(table, [](const DseEntry& e) { return e.st.HitRate(); });
     return table;
 }
-
 void WriteDseCSV(std::span<const DseEntry> results, const std::filesystem::path& base)
 {
     constexpr std::string_view Header{

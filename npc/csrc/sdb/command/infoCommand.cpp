@@ -211,7 +211,6 @@ static void PrintGPR(DUT &dut, Output &out)
         print_border(ColumnWidths);
     }
 }
-
 std::string_view infoCommand::name() const noexcept
 {
     return "info";

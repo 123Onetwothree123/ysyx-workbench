@@ -18,7 +18,6 @@ auto parse_repl(std::string_view s) -> common::ReplacementPolicy
     std::println(std::cerr, "未知替换策略: {}, 使用默认 FIFO", s);
     return common::ReplacementPolicy::FIFO;
 }
-
 void single_run(CacheConfig config, const char* trace_path)
 {
     CacheSim sim(config);
@@ -28,7 +27,6 @@ void single_run(CacheConfig config, const char* trace_path)
     std::println("处理了 {} 条 PC 记录", reader.count());
     print_stats(sim.stats(), sim.config());
 }
-
 void dse_run(const char* trace_path, unsigned bus_width)
 {
     const unsigned block_sizes[] = {4, 8, 16, 32, 64, 128};

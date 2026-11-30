@@ -30,7 +30,6 @@ static void check_case(
            a, b, quotient, combined, modulo, remainder);
   }
 }
-
 int main()
 {
   check_case(LLONG_MIN, 1, LLONG_MIN, 0);

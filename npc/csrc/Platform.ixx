@@ -35,7 +35,6 @@ inline std::uint32_t LoadLittleEndian32(std::span<const std::uint8_t> memory,
                 std::min<std::size_t>(sizeof(std::uint32_t), available));
     return value;
 }
-
 // 防下溢的“偏移 + 长度 <= 容量”判定：先比较偏移，确认减法安全后再算
 // 剩余容量。参数必须为同一无符号整数类型。零长度允许落在容量末尾
 // （Offset == Capacity 时为真），这是下面各调用点共同依赖的边界语义。

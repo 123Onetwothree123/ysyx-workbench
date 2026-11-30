@@ -19,21 +19,18 @@ void log_error(Output &out, std::format_string<Args...> fmt, Args&&... args) {
         log_write(out, LogLevel::Error, std::format(fmt, std::forward<Args>(args)...), std::source_location::current());
     }
 }
-
 export template<typename... Args>
 void log_warn(Output &out, std::format_string<Args...> fmt, Args&&... args) {
     if constexpr (CURRENT_LOG_LEVEL >= LogLevel::Warn) {
         log_write(out, LogLevel::Warn, std::format(fmt, std::forward<Args>(args)...), std::source_location::current());
     }
 }
-
 export template<typename... Args>
 void log_info(Output &out, std::format_string<Args...> fmt, Args&&... args) {
     if constexpr (CURRENT_LOG_LEVEL >= LogLevel::Info) {
         log_write(out, LogLevel::Info, std::format(fmt, std::forward<Args>(args)...), std::source_location::current());
     }
 }
-
 export template<typename... Args>
 void log_debug(Output &out, std::format_string<Args...> fmt, Args&&... args) {
     if constexpr (CURRENT_LOG_LEVEL >= LogLevel::Debug) {

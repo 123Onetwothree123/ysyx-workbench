@@ -45,7 +45,6 @@ static void tick(VysyxSoCFull &dut) {
   dut.clock = 1;
   dut.eval();
 }
-
 int main(int argc, char **argv) {
   if (argc < 2) {
     std::fprintf(stderr, "用法: %s main.bin\n", argv[0]);

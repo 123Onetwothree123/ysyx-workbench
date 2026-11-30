@@ -46,7 +46,6 @@ std::expected<std::vector<std::uint8_t>, std::string> ReadWholeFile(
     }
     return bytes;
 }
-
 // PT_LOAD 段展开为从 MBase 开始的连续镜像，使用 p_paddr。
 template <typename Ehdr, typename Phdr>
 std::expected<std::size_t, std::string> LoadELFImage(

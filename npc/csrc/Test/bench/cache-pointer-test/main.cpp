@@ -20,7 +20,6 @@ static uint32_t next_random(uint32_t *state)
   *state = *state * 1664525u + 1013904223u;
   return *state >> 8;
 }
-
 int main()
 {
   // 用Fisher-Yates洗牌生成一条遍历所有节点的随机次序环。

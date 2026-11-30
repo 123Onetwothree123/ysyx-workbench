@@ -73,7 +73,6 @@ inline std::expected<void, std::uintptr_t> mem_test(std::uintptr_t begin, std::s
     }
     return detail::test_width<std::uint64_t>(begin, length, log);
 }
-
 // 带日志接口：8/16/32/64 位四个宽度全部走完，每个宽度结束时调用一次
 // log(MemTestStep)；返回第一个失败的地址。
 template <typename Log>

@@ -68,13 +68,11 @@ std::vector<std::uint8_t> ReadImage(const char *path) {
   }
   return image;
 }
-
 void Step(Sriscv32e_npc_SimTop &dut, std::uint64_t count = 1) {
   for (std::uint64_t index = 0; index < count; ++index) {
     dut.step();
   }
 }
-
 npc::image::Layout ImageLayout()
 {
   return {
@@ -86,7 +84,6 @@ npc::image::Layout ImageLayout()
       .WordWidth = WordBytes,
   };
 }
-
 std::string LoadImage(Sriscv32e_npc_SimTop &dut,
                       const std::vector<std::uint8_t> &image) {
   // 镜像整体后移padding，复位PC由RTL同步加padding。
@@ -103,7 +100,6 @@ std::string LoadImage(Sriscv32e_npc_SimTop &dut,
   dut.set_ram_init_data(0);
   return error;
 }
-
 void PumpStdin(std::deque<std::uint8_t> &pending) {
   // 非阻塞地尽量读空stdin，避免每周期一次read系统调用
   while (pending.size() < 256) {

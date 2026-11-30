@@ -44,7 +44,6 @@ AliasNames(std::size_t Index) noexcept
     }
     return {};
 }
-
 [[nodiscard]] constexpr std::optional<std::uint32_t>
 IndexFromAbiName(std::string_view RegisterName) noexcept
 {

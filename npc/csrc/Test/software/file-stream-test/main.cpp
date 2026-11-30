@@ -64,7 +64,6 @@ static size_t capped_write(FILE *stream, const unsigned char *data,
   cookie->calls++;
   return amount;
 }
-
 static size_t capped_repeat(FILE *stream, unsigned char byte, size_t length) {
   WriteCookie *cookie = (WriteCookie *)stream->cookie;
   size_t amount = length;
@@ -81,7 +80,6 @@ static size_t capped_repeat(FILE *stream, unsigned char byte, size_t length) {
   cookie->calls++;
   return amount;
 }
-
 static size_t memory_read(FILE *stream, unsigned char *data, size_t length) {
   ReadCookie *cookie = (ReadCookie *)stream->cookie;
   size_t remaining = cookie->length - cookie->position;
@@ -93,7 +91,6 @@ static size_t memory_read(FILE *stream, unsigned char *data, size_t length) {
   cookie->calls++;
   return amount;
 }
-
 static int virtual_open(const char *path, const char *mode) {
   if (strcmp(path, "memory") != 0) {
     errno = ENOENT;
@@ -106,7 +103,6 @@ static int virtual_open(const char *path, const char *mode) {
   }
   return 7;
 }
-
 static ptrdiff_t virtual_read(int fd, void *buf, size_t len) {
   if (fd != 7) {
     errno = EBADF;
@@ -118,7 +114,6 @@ static ptrdiff_t virtual_read(int fd, void *buf, size_t len) {
   virtual_file.position += amount;
   return (ptrdiff_t)amount;
 }
-
 static ptrdiff_t virtual_write(int fd, const void *buf, size_t len) {
   if (fd != 7) {
     errno = EBADF;
@@ -133,7 +128,6 @@ static ptrdiff_t virtual_write(int fd, const void *buf, size_t len) {
   }
   return (ptrdiff_t)amount;
 }
-
 static int64_t virtual_seek(int fd, int64_t offset, int whence) {
   if (fd != 7) {
     errno = EBADF;
@@ -157,7 +151,6 @@ static int64_t virtual_seek(int fd, int64_t offset, int whence) {
   virtual_file.position = (size_t)(base + offset);
   return (int64_t)virtual_file.position;
 }
-
 static int virtual_close(int fd) {
   if (fd != 7) {
     errno = EBADF;
@@ -166,7 +159,6 @@ static int virtual_close(int fd) {
   virtual_file.closes++;
   return 0;
 }
-
 static void test_short_write_backend(void) {
   static const unsigned char payload[] = "abcdefg";
   WriteCookie cookie = {.limit = 2};
@@ -185,7 +177,6 @@ static void test_short_write_backend(void) {
   CHECK(memcmp(cookie.data, payload, sizeof(payload) - 1) == 0);
   CHECK(ferror(&stream) == 0);
 }
-
 static void test_short_repeat_backend(void) {
   WriteCookie cookie = {.limit = 3};
   FILE stream = {
@@ -205,7 +196,6 @@ static void test_short_repeat_backend(void) {
   }
   CHECK(ferror(&stream) == 0);
 }
-
 static void test_line_buffer(void) {
   static const unsigned char payload[] = "ab\ncd";
   unsigned char buffer[8];
@@ -238,7 +228,6 @@ static void test_line_buffer(void) {
   CHECK(stream.wpos == stream.wbase);
   CHECK(ferror(&stream) == 0);
 }
-
 static void test_memory_read_backend(void) {
   static const unsigned char input[] = "abc\ndef\n";
   unsigned char storage[4];
@@ -275,7 +264,6 @@ static void test_memory_read_backend(void) {
   CHECK(cookie.position == cookie.length);
   CHECK(cookie.calls >= 2);
 }
-
 static void test_close_unseekable_input(void) {
   static const unsigned char input[] = "pipe";
   unsigned char storage[8];
@@ -301,7 +289,6 @@ static void test_close_unseekable_input(void) {
   CHECK(fclose(&stream) == 0);
   CHECK(errno == EFAULT);
 }
-
 static void test_buffer_configuration(void) {
   unsigned char user_buffer[8];
   WriteCookie cookie = {.limit = sizeof(cookie.data)};
@@ -330,7 +317,6 @@ static void test_buffer_configuration(void) {
   CHECK(fclose(&stream) == 0);
   CHECK(fputc('X', &stream) == EOF);
 }
-
 static void test_fd_streams(void) {
   const KFILE_FD_OPS operations = {
       .open = virtual_open,
@@ -426,7 +412,6 @@ static void test_fd_streams(void) {
   CHECK(fopen("memory", "r") == NULL);
   CHECK(errno == ENOSYS);
 }
-
 static void test_output_streams(void) {
   static const char stdout_data[] = "[fwrite stdout]";
   static const char stderr_data[] = "[fwrite stderr]";
@@ -460,7 +445,6 @@ static void test_output_streams(void) {
   CHECK(ferror(stdout) == 0);
   CHECK(errno == EINVAL);
 }
-
 static void test_sticky_error_and_eof(void) {
   clearerr(stdin);
   errno = 0;
@@ -488,7 +472,6 @@ static void test_sticky_error_and_eof(void) {
   CHECK(feof(stdin) == 0);
   CHECK(ferror(stdin) == 0);
 }
-
 static void test_ungetc(void) {
   unsigned char pushed[512];
   size_t pushed_count = 0;
@@ -532,7 +515,6 @@ static void test_ungetc(void) {
   CHECK(ferror(stdin) == 0);
   clearerr(stdin);
 }
-
 static void test_input_helpers(void) {
   unsigned char bytes[8];
   char line[8] = "keep";
@@ -552,7 +534,6 @@ static void test_input_helpers(void) {
   CHECK(ferror(stdin) == 0);
   clearerr(stdin);
 }
-
 static void test_size_overflow(void) {
   unsigned char byte = 0x5a;
 
@@ -575,7 +556,6 @@ static void test_size_overflow(void) {
   clearerr(stdin);
   CHECK(ferror(stdin) == 0);
 }
-
 static void report_result(void) {
   size_t i;
 

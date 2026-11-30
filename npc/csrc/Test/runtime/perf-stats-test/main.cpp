@@ -20,7 +20,6 @@ void check(bool condition, std::string_view message)
     ++failures;
     std::println(std::cerr, "[FAIL] {}", message);
 }
-
 std::vector<std::string> parse_csv(std::string_view line)
 {
     std::vector<std::string> fields;
@@ -63,7 +62,6 @@ std::vector<std::string> parse_csv(std::string_view line)
     fields.push_back(std::move(field));
     return fields;
 }
-
 std::string_view value_for(
     const std::vector<std::string> &header,
     const std::vector<std::string> &row,
@@ -191,7 +189,6 @@ int main(int argc, char **argv)
               value_for(header_fields, row_fields, "综合面积(um^2)") ==
                   (expect_valid_synth ? "123.5" : "0"),
           "stale synthesis metadata must not be attributed to the current RTL");
-
 
     // ---- 单一 descriptor 表的一致性检查 -------------------------------
     // 新增计数器必须同时声明文本/CSV 路由；漏掉任一路由会让下面的

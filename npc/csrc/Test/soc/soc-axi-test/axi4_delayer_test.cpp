@@ -47,7 +47,6 @@ static void defaults(DUT &dut) {
   dut.io_out_rresp = 0;
   dut.io_out_rlast = 0;
 }
-
 static void read_address_is_not_replayed(DUT &dut) {
   dut.io_in_arvalid = 1;
   dut.io_in_arid = 1;
@@ -90,7 +89,6 @@ static void read_address_is_not_replayed(DUT &dut) {
         "delayer did not release the waiting AR after read completion");
   dut.io_in_arvalid = 0;
 }
-
 static void write_burst_and_address_gating(DUT &dut) {
   dut.io_in_awvalid = 1;
   dut.io_in_awid = 3;
@@ -168,7 +166,6 @@ static void write_burst_and_address_gating(DUT &dut) {
         "delayer did not release the waiting AW after B completion");
   dut.io_in_awvalid = 0;
 }
-
 int main(int argc, char **argv) {
   Verilated::commandArgs(argc, argv);
   return run_test("SoC AXI4 delayer gating and write bursts", [] {

@@ -23,23 +23,19 @@ extern "C" {
 std::size_t difftest_state_size() {
   return npc_test::ref_shim::RealStateSize();
 }
-
 std::size_t difftest_csr_state_size() {
   return npc_test::ref_shim::Get<std::size_t (*)()>(
       "difftest_csr_state_size")();
 }
-
 bool difftest_memory_range_supported(std::uint32_t addr, std::size_t n) {
   return npc_test::ref_shim::Get<bool (*)(std::uint32_t, std::size_t)>(
       "difftest_memory_range_supported")(addr, n);
 }
-
 void difftest_memcpy(std::uint64_t addr, void *buf, std::size_t n,
                      bool direction) {
   npc_test::ref_shim::Get<void (*)(std::uint64_t, void *, std::size_t, bool)>(
       "difftest_memcpy")(addr, buf, n, direction);
 }
-
 void difftest_regcpy(void *dut, bool direction) {
   npc_test::ref_shim::Get<void (*)(void *, bool)>("difftest_regcpy")(dut,
                                                                     direction);
@@ -69,33 +65,26 @@ void difftest_regcpy(void *dut, bool direction) {
 #endif
   }
 }
-
 void difftest_csrcpy(void *dut, bool direction) {
   npc_test::ref_shim::Get<void (*)(void *, bool)>("difftest_csrcpy")(dut,
                                                                    direction);
 }
-
 void difftest_exec(std::uint64_t n) {
   npc_test::ref_shim::Get<void (*)(std::uint64_t)>("difftest_exec")(n);
 }
-
 void difftest_raise_intr(std::uint64_t no) {
   npc_test::ref_shim::Get<void (*)(std::uint64_t)>("difftest_raise_intr")(no);
 }
-
 void difftest_trap(std::uint64_t no, std::uint64_t epc, std::uint64_t tval) {
   npc_test::ref_shim::Get<void (*)(std::uint64_t, std::uint64_t, std::uint64_t)>(
       "difftest_trap")(no, epc, tval);
 }
-
 void difftest_init(int port) {
   npc_test::ref_shim::Get<void (*)(int)>("difftest_init")(port);
 }
-
 void difftest_set_platform(int ysyxsoc) {
   npc_test::ref_shim::Get<void (*)(int)>("difftest_set_platform")(ysyxsoc);
 }
-
 void difftest_get_last_instruction(std::uint64_t *pc, std::uint64_t *inst) {
   using Fn = void (*)(std::uint64_t *, std::uint64_t *);
   if (auto fn = npc_test::ref_shim::GetOptional<Fn>(
@@ -106,7 +95,6 @@ void difftest_get_last_instruction(std::uint64_t *pc, std::uint64_t *inst) {
     *inst = 0;
   }
 }
-
 bool difftest_get_csr(std::uint32_t csr, std::uint64_t *value) {
   using Fn = bool (*)(std::uint32_t, std::uint64_t *);
   if (auto fn = npc_test::ref_shim::GetOptional<Fn>("difftest_get_csr")) {

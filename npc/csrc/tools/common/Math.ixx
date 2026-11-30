@@ -31,7 +31,6 @@ export struct CacheGeometry
     {
         return static_cast<Address>(address >> offset_bits);
     }
-
     template <typename Address>
     [[nodiscard]] auto Index(Address tag) const -> std::size_t
     {

@@ -18,46 +18,36 @@ extern "C" {
 std::size_t difftest_state_size() {
   return shim::Get<std::size_t (*)()>("difftest_state_size")();
 }
-
 std::size_t difftest_csr_state_size() {
   return shim::Get<std::size_t (*)()>("difftest_csr_state_size")();
 }
-
 void difftest_memcpy(std::uint64_t addr, void *buf, std::size_t n,
                      bool direction) {
   shim::Get<void (*)(std::uint64_t, void *, std::size_t, bool)>(
       "difftest_memcpy")(addr, buf, n, direction);
 }
-
 void difftest_regcpy(void *dut, bool direction) {
   shim::Get<void (*)(void *, bool)>("difftest_regcpy")(dut, direction);
 }
-
 void difftest_csrcpy(void *dut, bool direction) {
   shim::Get<void (*)(void *, bool)>("difftest_csrcpy")(dut, direction);
 }
-
 void difftest_exec(std::uint64_t n) {
   shim::Get<void (*)(std::uint64_t)>("difftest_exec")(n);
 }
-
 void difftest_raise_intr(std::uint64_t no) {
   shim::Get<void (*)(std::uint64_t)>("difftest_raise_intr")(no);
 }
-
 void difftest_trap(std::uint64_t no, std::uint64_t epc, std::uint64_t tval) {
   shim::Get<void (*)(std::uint64_t, std::uint64_t, std::uint64_t)>(
       "difftest_trap")(no, epc, tval);
 }
-
 void difftest_init(int port) {
   shim::Get<void (*)(int)>("difftest_init")(port);
 }
-
 void difftest_set_platform(int ysyxsoc) {
   shim::Get<void (*)(int)>("difftest_set_platform")(ysyxsoc);
 }
-
 void difftest_get_last_instruction(std::uint64_t *pc, std::uint64_t *inst) {
   using Fn = void (*)(std::uint64_t *, std::uint64_t *);
   if (auto fn = shim::GetOptional<Fn>("difftest_get_last_instruction")) {
@@ -67,7 +57,6 @@ void difftest_get_last_instruction(std::uint64_t *pc, std::uint64_t *inst) {
     *inst = 0;
   }
 }
-
 bool difftest_get_csr(std::uint32_t csr, std::uint64_t *value) {
   using Fn = bool (*)(std::uint32_t, std::uint64_t *);
   if (auto fn = shim::GetOptional<Fn>("difftest_get_csr")) {
@@ -89,11 +78,9 @@ static_assert(sizeof(FPState) == 33 * sizeof(std::uint64_t));
 std::uint32_t difftest_fp_abi_version() {
   return shim::Get<std::uint32_t (*)()>("difftest_fp_abi_version")();
 }
-
 std::size_t difftest_fp_state_size() {
   return shim::Get<std::size_t (*)()>("difftest_fp_state_size")();
 }
-
 void difftest_fp_regcpy(void *dut, bool direction) {
   shim::Get<void (*)(void *, bool)>("difftest_fp_regcpy")(dut, direction);
 #ifdef DIFFTEST_SHIM_CORRUPT_FP

@@ -51,7 +51,6 @@ auto RunDse(std::span<const BranchRecord> trace,
     common::SortByDescending(table, [](const DseEntry& e) { return e.st.Accuracy(); });
     return table;
 }
-
 void WriteDseCSV(std::span<const DseEntry> results,
                  const std::filesystem::path& base,
                  std::string_view tag)
