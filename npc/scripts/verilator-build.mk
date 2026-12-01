@@ -8,11 +8,13 @@ endif
 # 顶层 Makefile 会传入当前 config hash 下的投影模块路径；独立调用本
 # wrapper 时仍回退到仓库内的兼容路径。
 NPC_CONFIG_MODULE ?= $(NPC_CSRC_DIR)/generated/NPCConfigModule.ixx
+NPC_IMAGE_LAYOUT_MODULE ?= $(NPC_CSRC_DIR)/generated/BoardImageLayout.ixx
 NPC_CONFIG_JSON := $(abspath $(NPC_CSRC_DIR)/../include/generated/NPCConfigFlat.json)
 NPC_CONFIG_EFFECTIVE_JSON ?=
 ifneq ($(wildcard $(NPC_CONFIG_EFFECTIVE_JSON)),)
 NPC_CONFIG_EXTERNAL_MODULE := 1
 endif
+NPC_CONFIG_BOARD_FILES := $(wildcard $(NPC_CSRC_DIR)/../params/boards/*.json)
 NPC_CONFIG_GEN_DIR := $(abspath $(NPC_CSRC_DIR)/../tools/NPCConfigGEN)
 NPC_CONFIG_GEN_SOURCES := $(wildcard $(NPC_CONFIG_GEN_DIR)/*.cpp) \
 	$(wildcard $(NPC_CONFIG_GEN_DIR)/JsonConfig/*.cpp) \
@@ -61,20 +63,30 @@ $(NPC_CONFIG_MODULE): $(NPC_CONFIG_EFFECTIVE_JSON)
 		echo "错误：顶层 Makefile 未生成 $(NPC_CONFIG_MODULE)" >&2; \
 		exit 1; \
 	}
+$(NPC_IMAGE_LAYOUT_MODULE): $(NPC_CONFIG_EFFECTIVE_JSON)
+	@test -f $@ || { \
+		echo "错误：顶层 Makefile 未生成 $(NPC_IMAGE_LAYOUT_MODULE)" >&2; \
+		exit 1; \
+	}
 else
-$(NPC_CONFIG_MODULE): $(NPC_CONFIG_JSON) $(NPC_CONFIG_GEN_BIN)
-	@mkdir -p $(@D)
+$(NPC_CONFIG_MODULE) $(NPC_IMAGE_LAYOUT_MODULE) &: $(NPC_CONFIG_JSON) $(NPC_CONFIG_GEN_BIN) $(NPC_CONFIG_BOARD_FILES)
+	@mkdir -p "$(dir $(NPC_CONFIG_MODULE))" "$(dir $(NPC_IMAGE_LAYOUT_MODULE))"
 	$(NPC_CONFIG_GEN_BIN) \
 		--config-json $(NPC_CONFIG_JSON) \
 		--savable $(NPC_SAVABLE) \
 		$(NPC_CONFIG_OVERRIDE_ARGS) \
-		--output $@
+		--output $(NPC_CONFIG_MODULE) \
+		--image-layout-output $(NPC_IMAGE_LAYOUT_MODULE)
 endif
 
 NPC_IMPORT_HEADERS := $(shell grep -rhoP '(?<=import <)[^>]+' $(NPC_CSRC_DIR) --include='*.ixx' --include='*.cpp' 2>/dev/null | sort -u)
 
+# BoardImageLayout 依赖 ImageLayout；PlatformImageLayout 再依赖前两者。
 NPC_IXX_SRCS := \
   $(NPC_CONFIG_MODULE) \
+  $(NPC_CSRC_DIR)/image/ImageLayout.ixx \
+  $(NPC_IMAGE_LAYOUT_MODULE) \
+  $(NPC_CSRC_DIR)/image/PlatformImageLayout.ixx \
   $(NPC_CSRC_DIR)/Platform.ixx \
   $(NPC_CSRC_DIR)/TargetTop.ixx \
   $(NPC_CSRC_DIR)/io/Output.ixx \

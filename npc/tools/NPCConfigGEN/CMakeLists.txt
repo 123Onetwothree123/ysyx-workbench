@@ -14,6 +14,7 @@ set(NPC_CONFIG_GEN_SOURCES
     main.cpp
     io.cpp
     dic_arch_counter.cpp
+    JsonConfig/board.cpp
     JsonConfig/format.cpp
     JsonConfig/parser.cpp
     DeriveConfig/derive.cpp

@@ -3,6 +3,7 @@
 # Do not edit by hand; regenerate from schema.json instead.
 # This file is included by npc/Kconfig and has no mainmenu of its own.
 # schema_version=2 parameters=869 choices=75 menus=92
+# board_profiles=2 source=params/boards
 
 # mainmenu is declared by npc/Kconfig: "NPC配置菜单"
 source "params/generated/kconfig/part-00.Kconfig"

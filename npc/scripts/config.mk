@@ -25,6 +25,8 @@ KCONFIG_SCHEMA_DIR := $(dir $(KCONFIG_SCHEMA))
 KCONFIG_SCHEMA_PARTS_DIR := $(KCONFIG_SCHEMA_DIR)parts
 KCONFIG_SCHEMA_PARTS := $(wildcard $(KCONFIG_SCHEMA_PARTS_DIR)/*.json)
 KCONFIG_GENERATOR := $(NPC_HOME)/tools/ParamGen/gen_kconfig.py
+KCONFIG_BOARDS_DIR := $(NPC_HOME)/params/boards
+KCONFIG_BOARDS := $(wildcard $(KCONFIG_BOARDS_DIR)/*.json)
 KCONFIG_GENERATED_DIR := $(NPC_HOME)/params/generated
 KCONFIG_GENERATED := $(KCONFIG_GENERATED_DIR)/Kconfig
 KCONFIG_DEFAULTS_HEADER := $(KCONFIG_GENERATED_DIR)/NPCConfigDefaults.h
@@ -33,6 +35,8 @@ KCONFIG_GEN_STAMP := $(KCONFIG_GENERATED_DIR)/.generated.stamp
 KCONFIG_GEN_DEPS := $(KCONFIG_SCHEMA) $(KCONFIG_SCHEMA_PARTS) \
 	$(if $(wildcard $(KCONFIG_SCHEMA_PARTS_DIR)),$(KCONFIG_SCHEMA_PARTS_DIR),) \
 	$(if $(wildcard $(KCONFIG_SCHEMA_DIR)),$(KCONFIG_SCHEMA_DIR),) \
+	$(KCONFIG_BOARDS) \
+	$(if $(wildcard $(KCONFIG_BOARDS_DIR)),$(KCONFIG_BOARDS_DIR),) \
 	$(KCONFIG_GENERATOR) $(NPC_HOME)/tools/ParamGen/paramlib.py
 KCONFIG_GEN_CMD = python3 "$(KCONFIG_GENERATOR)" \
 	--schema "$(KCONFIG_SCHEMA)" --out "$(KCONFIG_GENERATED)"
@@ -230,7 +234,8 @@ $(NPC_CONFIG_STAMP): npc-config-stamp-force
 # typed JSON 给 Scala elaboration，Scala 默认值给未加载配置的测试/旧调用。
 # staging 是 config hash 的稳定输入；之后的投影规则按 hash 复制到
 # build/<CONFIG_HASH>/config/，主构建消费投影副本。
-$(NPC_CONFIG_MODULE_STAGE) $(NPC_CONFIG_EFFECTIVE_STAGE) $(NPC_CONFIG_TYPED_STAGE) $(NPC_CONFIG_SCALA_DEFAULTS) &: $(NPC_CONFIG_JSON) $(NPC_CONFIG_GEN_BIN) $(NPC_CONFIG_STAMP)
+# 布局模块单独生成：旧测试只编译 NPCConfigModule，不应被迫依赖 ImageLayout。
+$(NPC_CONFIG_MODULE_STAGE) $(NPC_IMAGE_LAYOUT_STAGE) $(NPC_CONFIG_EFFECTIVE_STAGE) $(NPC_CONFIG_TYPED_STAGE) $(NPC_CONFIG_SCALA_DEFAULTS) &: $(NPC_CONFIG_JSON) $(NPC_CONFIG_GEN_BIN) $(NPC_CONFIG_STAMP) $(KCONFIG_BOARDS)
 	@mkdir -p $(dir $(NPC_CONFIG_MODULE_STAGE)) $(dir $(NPC_CONFIG_SCALA_DEFAULTS))
 	$(NPC_CONFIG_GEN_BIN) \
 		--config-json $(NPC_CONFIG_JSON) \
@@ -241,7 +246,8 @@ $(NPC_CONFIG_MODULE_STAGE) $(NPC_CONFIG_EFFECTIVE_STAGE) $(NPC_CONFIG_TYPED_STAG
 		--perf-synth $(PERF_SYNTH) \
 		--savable $(VERILATOR_SAVABLE) \
 		$(NPC_CONFIG_OVERRIDE_ARGS) \
-		--output $(NPC_CONFIG_MODULE_STAGE)
+		--output $(NPC_CONFIG_MODULE_STAGE) \
+		--image-layout-output $(NPC_IMAGE_LAYOUT_STAGE)
 
 .PHONY: config-projection-dir
 config-projection-dir:
@@ -261,9 +267,13 @@ $(CONFIG_PROJECTION_DIR)/NPCConfigModule.ixx: $(NPC_CONFIG_MODULE_STAGE) | confi
 	@mkdir -p "$(@D)"
 	@if test -f "$@" && cmp -s "$(NPC_CONFIG_MODULE_STAGE)" "$@"; then :; else cp -f "$(NPC_CONFIG_MODULE_STAGE)" "$@"; fi
 
+$(CONFIG_PROJECTION_DIR)/BoardImageLayout.ixx: $(NPC_IMAGE_LAYOUT_STAGE) | config-hash-require config-projection-dir
+	@mkdir -p "$(@D)"
+	@if test -f "$@" && cmp -s "$(NPC_IMAGE_LAYOUT_STAGE)" "$@"; then :; else cp -f "$(NPC_IMAGE_LAYOUT_STAGE)" "$@"; fi
+
 npc-config-json: $(NPC_CONFIG_JSON) $(NPC_CONFIG_AUTOCONF)
 npc-config-tool: $(NPC_CONFIG_GEN_BIN) | kconfig-generated-check
-npc-config: $(NPC_CONFIG_MODULE) $(NPC_CONFIG_EFFECTIVE_JSON) $(NPC_CONFIG_TYPED_JSON) $(NPC_CONFIG_SCALA_DEFAULTS) $(NPC_CONFIG_AUTOCONF) | config-hash-require kconfig-generated-check
+npc-config: $(NPC_CONFIG_MODULE) $(NPC_IMAGE_LAYOUT_MODULE) $(NPC_CONFIG_EFFECTIVE_JSON) $(NPC_CONFIG_TYPED_JSON) $(NPC_CONFIG_SCALA_DEFAULTS) $(NPC_CONFIG_AUTOCONF) | config-hash-require kconfig-generated-check
 	@set -eu; \
 	test -f "$(CONFIG_HASH_SCHEMA)" || { \
 		echo "错误：缺少 ParamGen schema：$(CONFIG_HASH_SCHEMA)" >&2; \
@@ -271,6 +281,10 @@ npc-config: $(NPC_CONFIG_MODULE) $(NPC_CONFIG_EFFECTIVE_JSON) $(NPC_CONFIG_TYPED
 	}; \
 	test -f "$(NPC_CONFIG_MODULE)" || { \
 		echo "错误：配置投影缺少 $(NPC_CONFIG_MODULE)" >&2; \
+		exit 2; \
+	}; \
+	test -f "$(NPC_IMAGE_LAYOUT_MODULE)" || { \
+		echo "错误：配置投影缺少 $(NPC_IMAGE_LAYOUT_MODULE)" >&2; \
 		exit 2; \
 	}; \
 	echo "[npc-config] CONFIG_HASH=$(CONFIG_HASH)"; \

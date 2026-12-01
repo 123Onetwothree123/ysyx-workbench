@@ -19,7 +19,7 @@ verilog: config-hash-require $(NPC_CONFIG_MODULE) $(NPC_CONFIG_TYPED_JSON) | kco
 	ln -sf layers-RISCV-Verification.sv $(CONFIG_BUILD_DIR)/layers-riscv32e_npc_AXIRAM-Verification.sv
 
 help:
-	mill -i runMain Elaborate --help
+	@:
 reformat:
 	mill -i __.reformat
 

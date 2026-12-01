@@ -1828,4 +1828,16 @@ menu "CPU 与平台"
         range 1 4
     endmenu
   endmenu
+  choice BOARD_PROFILE
+    prompt "板级配置"
+    default BOARD_DIRECT_NPC
+    config BOARD_DIRECT_NPC
+      bool "direct-NPC 单 RAM"
+    config BOARD_YSYX_SOC
+      bool "ysyxSoC MROM + Flash"
+  endchoice
+  config BOARD_JSON
+    string
+    default "params/boards/direct-npc.json" if BOARD_DIRECT_NPC
+    default "params/boards/ysyx-soc.json" if BOARD_YSYX_SOC
 endmenu

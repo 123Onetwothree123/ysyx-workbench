@@ -169,6 +169,55 @@ inline std::vector<long long> parseIntList(const std::string &key,
     }
     return result;
 }
+enum class BoardRegionKind {
+    RAM,
+    ROM,
+    Flash,
+};
+enum class BoardEntryPolicy {
+    RequireReset,
+    RequireInExecutable,
+    AllowAny,
+};
+enum class BoardPlatformMode {
+    Direct,
+    SOC,
+};
+enum class BoardRawMode {
+    Single,
+    Mirror,
+};
+struct BoardRegion {
+    std::string name;
+    std::uint64_t BaseAddress{0};
+    std::uint64_t RegionSize{0};
+    BoardRegionKind kind{BoardRegionKind::RAM};
+};
+struct BoardRawPlacement {
+    BoardRawMode mode{BoardRawMode::Single};
+    std::vector<std::string> regions;
+};
+struct BoardComposite {
+    std::uint64_t StubBytes{0};
+    std::uint64_t SizeOffset{0};
+    std::string StubRegion;
+    std::string PayloadRegion;
+};
+struct BoardProfile {
+    std::string name;
+    std::uint64_t ResetAddress{0};
+    BoardEntryPolicy EntryPolicy{BoardEntryPolicy::RequireReset};
+    std::uint64_t CachePadding{0};
+    BoardPlatformMode mode{BoardPlatformMode::Direct};
+    std::vector<BoardRegion> regions;
+    std::vector<std::string> formats;
+    BoardRawPlacement RawPlacement;
+    std::optional<BoardComposite> composite;
+};
+BoardProfile loadBoardProfile(const std::string &configPath,
+                              const std::string &boardPath,
+                              const Config *configValues = nullptr);
+std::string renderBoardImageLayoutModule(const BoardProfile &board);
 struct DicArchCounterGroup {
     const char *name;
     std::vector<const char *> counters;

@@ -6,6 +6,7 @@ int main(int argc, char **argv)
     try {
         std::string configJson;
         std::string output;
+        std::string imageLayoutOutput;
         std::string effectiveJson;
         std::string typedJson;
         std::string scalaDefaults;
@@ -27,6 +28,8 @@ int main(int argc, char **argv)
                 configJson = next("--config-json");
             else if (argument == "--output")
                 output = next("--output");
+            else if (argument == "--image-layout-output")
+                imageLayoutOutput = next("--image-layout-output");
             else if (argument == "--effective-json")
                 effectiveJson = next("--effective-json");
             else if (argument == "--typed-json")
@@ -52,11 +55,12 @@ int main(int argc, char **argv)
         }
         if (configJson.empty())
             throw std::runtime_error("必须指定 --config-json");
-        if (output.empty() && effectiveJson.empty() && typedJson.empty() &&
-            getKey.empty() && scalaDefaults.empty())
+        if (output.empty() && imageLayoutOutput.empty() &&
+            effectiveJson.empty() && typedJson.empty() && getKey.empty() &&
+            scalaDefaults.empty())
             throw std::runtime_error(
-                "必须指定 --output、--effective-json、--typed-json、"
-                "--scala-defaults 或 --get 之一");
+                "必须指定 --output、--image-layout-output、--effective-json、"
+                "--typed-json、--scala-defaults 或 --get 之一");
         auto values = parseFlatJson(readFile(configJson));
         for (const auto &assignment : overrides) {
             const auto separator = assignment.find('=');
@@ -109,6 +113,15 @@ int main(int argc, char **argv)
             const auto found = values.find(key);
             std::cout << (found == values.end() ? "" : found->second) << "\n";
             return 0;
+        }
+        // 板级 JSON 只在生成布局模块时读取，旧调用方只传 --output。
+        if (!imageLayoutOutput.empty()) {
+            const auto board = loadBoardProfile(
+                configJson, asString(values, "BOARD_JSON"), &values);
+            writeIfChanged(imageLayoutOutput,
+                           renderBoardImageLayoutModule(board));
+            std::cout << "[npc-config] generated " << imageLayoutOutput
+                      << "\n";
         }
         if (output.empty())
             return 0;

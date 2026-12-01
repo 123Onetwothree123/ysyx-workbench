@@ -146,7 +146,8 @@ npc_copy_if_changed = \
 # makefile 重建阶段先生成配置，再算哈希并落盘配置投影；失败时明确报错，
 # 不静默使用固定目录。内容不变时不更新时间戳，避免 make 无谓重启。
 $(CONFIG_HASH_MK): $(NPC_CONFIG_TYPED_STAGE) $(NPC_CONFIG_EFFECTIVE_STAGE) \
-	$(NPC_CONFIG_MODULE_STAGE) $(NPC_CONFIG_SCALA_DEFAULTS) \
+	$(NPC_CONFIG_MODULE_STAGE) $(NPC_IMAGE_LAYOUT_STAGE) \
+	$(NPC_CONFIG_SCALA_DEFAULTS) \
 	$(NPC_CONFIG_AUTOCONF) \
 	$(CONFIG_HASH_TOOL) $(CONFIG_HASH_SCHEMA_DEPS) .config
 	@set -eu; \
@@ -184,9 +185,11 @@ $(CONFIG_HASH_MK): $(NPC_CONFIG_TYPED_STAGE) $(NPC_CONFIG_EFFECTIVE_STAGE) \
 	$(call npc_copy_if_changed,$(NPC_CONFIG_EFFECTIVE_STAGE),$$config_dir/NPCConfigEffective.json); \
 	$(call npc_copy_if_changed,$(NPC_CONFIG_TYPED_STAGE),$$config_dir/NPCConfigTyped.json); \
 	$(call npc_copy_if_changed,$(NPC_CONFIG_MODULE_STAGE),$$config_dir/NPCConfigModule.ixx); \
+	$(call npc_copy_if_changed,$(NPC_IMAGE_LAYOUT_STAGE),$$config_dir/BoardImageLayout.ixx); \
 	$(call npc_copy_if_changed,$(NPC_CONFIG_SCALA_DEFAULTS),$$config_dir/ConfigDefaults.scala); \
 	mkdir -p "$(CSRC_DIR)/generated"; \
 	$(call npc_copy_if_changed,$$config_dir/NPCConfigModule.ixx,$(CSRC_DIR)/generated/NPCConfigModule.ixx); \
+	$(call npc_copy_if_changed,$$config_dir/BoardImageLayout.ixx,$(CSRC_DIR)/generated/BoardImageLayout.ixx); \
 	{ \
 		printf 'format=1\n'; \
 		printf 'config_hash=%s\n' "$$hash"; \
@@ -199,6 +202,8 @@ $(CONFIG_HASH_MK): $(NPC_CONFIG_TYPED_STAGE) $(NPC_CONFIG_EFFECTIVE_STAGE) \
 		printf 'auto_conf_note=Kconfig output from .config; command-line CONFIG_* overrides appear only in effective/typed JSON\n'; \
 		printf 'cxx_module_source=$(NPC_CONFIG_MODULE_STAGE)\n'; \
 		printf 'cxx_module_compat=csrc/generated/NPCConfigModule.ixx (compatibility copy, not used by main build)\n'; \
+		printf 'image_layout_module_source=$(NPC_IMAGE_LAYOUT_STAGE)\n'; \
+		printf 'image_layout_module_compat=csrc/generated/BoardImageLayout.ixx (compatibility copy, not used by main build)\n'; \
 		printf 'scala_source=$(NPC_CONFIG_SCALA_DEFAULTS)\n'; \
 		printf 'scala_note=mill source root is npc/src; global file remains authoritative\n'; \
 		printf 'global_staging=build/generated (hash input; still shared by processes)\n'; \

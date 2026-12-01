@@ -71,6 +71,13 @@ void deriveEffectiveConfig(std::map<std::string, std::string> &values)
     }
     setConfigDefault(values, "ADDRESS_WIDTH",
                      xlen == 64 ? "64" : "32");
+    // direct-NPC 复位入口与 NPCConfigModule 的 NpcResetPC 保持一致。
+    const long long npcResetAddress =
+        asInt(values, "NPC_RAM_BASE", defaults::NPCRAMBase()) +
+        asInt(values, "CACHE_PADDING", 0);
+    if (npcResetAddress < 0)
+        throw std::runtime_error("NPC_RESET_PC 必须非负");
+    values["NPC_RESET_PC"] = std::to_string(npcResetAddress);
     values["APB_CPU_FREQ_MHZ"] = values["SYNTH_FREQ"];
     values["AXI_CPU_FREQ_MHZ"] = values["SYNTH_FREQ"];
     values["APB_DEVICE_FREQ_MHZ"] = values["APB_DEVICE_FREQ"];

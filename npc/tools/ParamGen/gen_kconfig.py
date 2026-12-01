@@ -32,6 +32,7 @@ error.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
@@ -39,13 +40,28 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from paramlib import ParamError, REPO_ROOT, load_schema
+from paramlib import ParamError, REPO_ROOT, load_schema, read_json
 
 TYPE_KEYWORDS = {"bool", "tristate", "int", "hex", "string"}
 Y = "y"
 DEFAULT_SOURCE_PREFIX = "params/generated"
 SCHEMA_AUTHORITY = "npc/params/schema/schema.json"
 DEFAULTS_HEADER_NAME = "NPCConfigDefaults.h"
+
+# 板级 choice 来自目录扫描，不在 schema.json 手写。
+NPC_ROOT = REPO_ROOT / "npc"
+DEFAULT_BOARD_DIRECTORY = NPC_ROOT / "params/boards"
+BOARD_PATH_PREFIX = "params/boards"
+BOARD_PROFILE_CHOICE = "BOARD_PROFILE"
+BOARD_JSON_SYMBOL = "BOARD_JSON"
+BOARD_SYMBOL_PREFIX = "BOARD_"
+DEFAULT_BOARD_NAME = "direct-npc"
+BOARD_STEM_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*$")
+BOARD_FORMAT_PATTERN = re.compile(r"^[A-Za-z0-9_.+-]+$")
+BOARD_REFERENCE_PATTERN = re.compile(r"^\$[A-Za-z_][A-Za-z0-9_]*$")
+BOARD_MODES = ("direct", "soc")
+BOARD_RAW_MODES = ("single", "mirror")
+BOARD_FORMATS = ("elf", "raw", "c5")
 
 # Defaults consumed by the C++ tools (NPCConfigGEN, KconfigContract and
 # BuildTools).  The header is generated from the same schema as Kconfig so a
@@ -147,6 +163,316 @@ def help_lines(help_text: str, indent: int) -> List[str]:
     return lines
 
 
+def _board_integer(value: Any, *, field: str, path: Path) -> Any:
+    if isinstance(value, bool):
+        raise GenerationError(
+            f"{path}: {field} must be an integer, 0x string or $KEY reference, "
+            f"got {value!r}"
+        )
+    if isinstance(value, int):
+        number = value
+    elif isinstance(value, str):
+        text = value.strip()
+        if not text:
+            raise GenerationError(f"{path}: {field} must not be empty")
+        if text.startswith("$"):
+            if not BOARD_REFERENCE_PATTERN.match(text):
+                raise GenerationError(
+                    f"{path}: {field} has invalid config reference {value!r}"
+                )
+            # 引用值由 C++ 生成器按 flat/派生配置解析，这里不猜测数值。
+            return text
+        try:
+            number = int(text, 0)
+        except ValueError as error:
+            raise GenerationError(
+                f"{path}: {field} must be an integer, 0x string or $KEY "
+                f"reference, got {value!r}"
+            ) from error
+    else:
+        raise GenerationError(
+            f"{path}: {field} must be an integer, 0x string or $KEY reference, "
+            f"got {value!r}"
+        )
+    if number < 0:
+        raise GenerationError(f"{path}: {field} must not be negative")
+    return number
+
+
+def _board_text(value: Any, *, field: str, path: Path) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise GenerationError(f"{path}: {field} must be a non-empty string")
+    return value.strip()
+
+
+def _board_regions(value: Any, *, path: Path) -> List[Dict[str, Any]]:
+    if not isinstance(value, list) or not value:
+        raise GenerationError(f"{path}: regions must be a non-empty list")
+    regions: List[Dict[str, Any]] = []
+    names: Set[str] = set()
+    for index, item in enumerate(value):
+        where = f"regions[{index}]"
+        if not isinstance(item, dict):
+            raise GenerationError(f"{path}: {where} must be an object")
+        for key in ("name", "base", "size", "kind"):
+            if key not in item:
+                raise GenerationError(f"{path}: {where} is missing {key!r}")
+        name = _board_text(item["name"], field=f"{where}.name", path=path)
+        if name in names:
+            raise GenerationError(f"{path}: duplicate region name {name!r}")
+        names.add(name)
+        base = _board_integer(item["base"], field=f"{where}.base", path=path)
+        size = _board_integer(item["size"], field=f"{where}.size", path=path)
+        if isinstance(size, int) and size <= 0:
+            raise GenerationError(f"{path}: {where}.size must be positive")
+        if (
+            isinstance(base, int)
+            and isinstance(size, int)
+            and base + size > 1 << 64
+        ):
+            raise GenerationError(f"{path}: {where} exceeds the 64-bit address space")
+        kind = _board_text(item["kind"], field=f"{where}.kind", path=path)
+        if kind not in ("ram", "rom", "flash"):
+            raise GenerationError(
+                f"{path}: {where}.kind must be ram, rom or flash, got {kind!r}"
+            )
+        regions.append({"name": name, "base": base, "size": size, "kind": kind})
+    return regions
+
+
+def _board_formats(value: Any, *, path: Path) -> List[str]:
+    if not isinstance(value, list) or not value:
+        raise GenerationError(f"{path}: formats must be a non-empty list")
+    formats: List[str] = []
+    for index, item in enumerate(value):
+        if not isinstance(item, str) or not item.strip():
+            raise GenerationError(
+                f"{path}: formats[{index}] must be a non-empty string"
+            )
+        text = item.strip()
+        if not BOARD_FORMAT_PATTERN.match(text):
+            raise GenerationError(
+                f"{path}: formats[{index}] has invalid characters: {text!r}"
+            )
+        if text not in BOARD_FORMATS:
+            raise GenerationError(
+                f"{path}: formats[{index}] must be one of "
+                f"{', '.join(BOARD_FORMATS)}, got {text!r}"
+            )
+        if text in formats:
+            raise GenerationError(f"{path}: duplicate format {text!r}")
+        formats.append(text)
+    return formats
+
+
+def _board_raw(value: Any, *, regions: List[Dict[str, Any]], path: Path) -> Dict[str, Any]:
+    if not isinstance(value, dict):
+        raise GenerationError(f"{path}: raw must be an object")
+    for key in ("mode", "regions"):
+        if key not in value:
+            raise GenerationError(f"{path}: raw is missing {key!r}")
+    mode = _board_text(value["mode"], field="raw.mode", path=path)
+    if mode not in BOARD_RAW_MODES:
+        raise GenerationError(
+            f"{path}: raw.mode must be single or mirror, got {mode!r}"
+        )
+    items = value["regions"]
+    if not isinstance(items, list) or not items:
+        raise GenerationError(f"{path}: raw.regions must be a non-empty list")
+    region_names = {region["name"] for region in regions}
+    names: List[str] = []
+    for index, item in enumerate(items):
+        where = f"raw.regions[{index}]"
+        name = _board_text(item, field=where, path=path)
+        if name not in region_names:
+            raise GenerationError(f"{path}: {where} references unknown region {name!r}")
+        if name in names:
+            raise GenerationError(f"{path}: duplicate raw region {name!r}")
+        names.append(name)
+    if mode == "single" and len(names) != 1:
+        raise GenerationError(
+            f"{path}: raw.mode single requires exactly one region, got {len(names)}"
+        )
+    return {"mode": mode, "regions": names}
+
+
+def _board_composite(
+    value: Any, *, regions: List[Dict[str, Any]], path: Path
+) -> Optional[Dict[str, Any]]:
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise GenerationError(f"{path}: composite must be an object")
+    for key in ("StubBytes", "SizeOffset", "StubRegion", "PayloadRegion"):
+        if key not in value:
+            raise GenerationError(f"{path}: composite is missing {key!r}")
+    stub_bytes = _board_integer(
+        value["StubBytes"], field="composite.StubBytes", path=path
+    )
+    size_offset = _board_integer(
+        value["SizeOffset"], field="composite.SizeOffset", path=path
+    )
+    if isinstance(stub_bytes, int) and stub_bytes <= 0:
+        raise GenerationError(f"{path}: composite.StubBytes must be positive")
+    if (
+        isinstance(stub_bytes, int)
+        and isinstance(size_offset, int)
+        and size_offset >= stub_bytes
+    ):
+        raise GenerationError(
+            f"{path}: composite.SizeOffset must be smaller than StubBytes"
+        )
+    region_names = {region["name"] for region in regions}
+    stub_region = _board_text(
+        value["StubRegion"], field="composite.StubRegion", path=path
+    )
+    payload_region = _board_text(
+        value["PayloadRegion"], field="composite.PayloadRegion", path=path
+    )
+    for field, name in (
+        ("composite.StubRegion", stub_region),
+        ("composite.PayloadRegion", payload_region),
+    ):
+        if name not in region_names:
+            raise GenerationError(f"{path}: {field} references unknown region {name!r}")
+    return {
+        "StubBytes": stub_bytes,
+        "SizeOffset": size_offset,
+        "StubRegion": stub_region,
+        "PayloadRegion": payload_region,
+    }
+
+
+def load_boards(directory: Optional[Path] = None) -> List[Dict[str, Any]]:
+    """扫描并校验板级 JSON；按文件名排序保证生成结果稳定。"""
+    board_directory = (
+        Path(directory) if directory is not None else DEFAULT_BOARD_DIRECTORY
+    )
+    if not board_directory.is_dir():
+        raise GenerationError(f"board directory is missing: {board_directory}")
+    files = sorted(board_directory.glob("*.json"), key=lambda item: item.name)
+    if not files:
+        raise GenerationError(f"no board JSON files found in {board_directory}")
+
+    boards: List[Dict[str, Any]] = []
+    names: Dict[str, str] = {}
+    symbols: Dict[str, str] = {}
+    for path in files:
+        stem = path.stem
+        if not BOARD_STEM_PATTERN.match(stem):
+            raise GenerationError(
+                f"{path}: invalid board file stem {stem!r}; use letters, digits, "
+                "'_' or '-' and start with a letter"
+            )
+        symbol = BOARD_SYMBOL_PREFIX + stem.replace("-", "_").upper()
+        if symbol in (BOARD_PROFILE_CHOICE, BOARD_JSON_SYMBOL):
+            raise GenerationError(f"{path}: board symbol {symbol} is reserved")
+        if symbol in symbols:
+            raise GenerationError(
+                f"{path}: board symbol {symbol} collides with {symbols[symbol]}"
+            )
+        symbols[symbol] = str(path)
+
+        try:
+            data = read_json(path)
+        except ParamError as error:
+            raise GenerationError(str(error)) from error
+        if not isinstance(data, dict):
+            raise GenerationError(f"{path}: board root must be an object")
+
+        if "name" not in data:
+            raise GenerationError(f"{path}: missing field 'name'")
+        name = _board_text(data["name"], field="name", path=path)
+        if name in names:
+            raise GenerationError(
+                f"{path}: duplicate board name {name!r} (already defined by {names[name]})"
+            )
+        names[name] = str(path)
+
+        description = data.get("description")
+        if description is None:
+            description = name
+        else:
+            description = _board_text(description, field="description", path=path)
+        if "\n" in description:
+            raise GenerationError(f"{path}: description must be a single line")
+
+        if "mode" not in data:
+            raise GenerationError(f"{path}: missing field 'mode'")
+        mode = _board_text(data["mode"], field="mode", path=path)
+        if mode not in BOARD_MODES:
+            raise GenerationError(
+                f"{path}: mode must be direct or soc, got {mode!r}"
+            )
+
+        if "reset" not in data:
+            raise GenerationError(f"{path}: missing field 'reset'")
+        reset = _board_integer(data["reset"], field="reset", path=path)
+
+        if "EntryPolicy" not in data:
+            raise GenerationError(f"{path}: missing field 'EntryPolicy'")
+        entry_policy = _board_text(data["EntryPolicy"], field="EntryPolicy", path=path)
+        if entry_policy not in ("require-reset", "require-in-executable", "allow-any"):
+            raise GenerationError(
+                f"{path}: EntryPolicy must be require-reset, "
+                f"require-in-executable or allow-any, got {entry_policy!r}"
+            )
+
+        if "CachePadding" not in data:
+            raise GenerationError(f"{path}: missing field 'CachePadding'")
+        cache_padding = _board_integer(
+            data["CachePadding"], field="CachePadding", path=path
+        )
+
+        if "regions" not in data:
+            raise GenerationError(f"{path}: missing field 'regions'")
+        regions = _board_regions(data["regions"], path=path)
+
+        if "formats" not in data:
+            raise GenerationError(f"{path}: missing field 'formats'")
+        formats = _board_formats(data["formats"], path=path)
+
+        if "raw" not in data:
+            raise GenerationError(f"{path}: missing field 'raw'")
+        raw = _board_raw(data["raw"], regions=regions, path=path)
+
+        composite = _board_composite(
+            data.get("composite"), regions=regions, path=path
+        )
+        if composite is not None and "c5" not in formats:
+            raise GenerationError(
+                f"{path}: composite requires 'c5' in formats"
+            )
+
+        boards.append(
+            {
+                "name": name,
+                "description": description,
+                "mode": mode,
+                "reset": reset,
+                "EntryPolicy": entry_policy,
+                "CachePadding": cache_padding,
+                "regions": regions,
+                "formats": formats,
+                "raw": raw,
+                "composite": composite,
+                "path": f"{BOARD_PATH_PREFIX}/{path.name}",
+                "symbol": symbol,
+                "stem": stem,
+            }
+        )
+    return boards
+
+
+def default_board(boards: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    if not boards:
+        raise GenerationError("at least one board profile is required")
+    for board in boards:
+        if board["name"] == DEFAULT_BOARD_NAME or board["stem"] == DEFAULT_BOARD_NAME:
+            return board
+    return boards[0]
+
+
 class Emitter:
     def __init__(self, schema: Dict[str, Any]) -> None:
         self.schema = schema
@@ -181,6 +507,52 @@ class Emitter:
             ) from error
         self.referenced_choices.add(choice_id)
         return entry
+
+    def board_items(self, boards: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """把目录扫描结果注册成普通 schema 参数/choice 并返回布局节点。"""
+        if not boards:
+            raise GenerationError("at least one board profile is required")
+        for symbol in (BOARD_PROFILE_CHOICE, BOARD_JSON_SYMBOL):
+            if symbol in self.parameters or symbol in self.choices:
+                raise GenerationError(f"board symbol {symbol} conflicts with schema")
+
+        options: List[str] = []
+        defaults: List[Dict[str, Any]] = []
+        for board in boards:
+            symbol = board["symbol"]
+            if symbol in self.parameters or symbol in self.choices:
+                raise GenerationError(
+                    f"board symbol {symbol} conflicts with schema"
+                )
+            self.parameters[symbol] = {
+                "name": symbol,
+                "type": "bool",
+                "kconfig_type": "bool",
+                "prompt": board["description"],
+                "defaults": [],
+            }
+            options.append(symbol)
+            defaults.append(
+                {"value": board["path"], "condition_local": symbol}
+            )
+
+        self.choices[BOARD_PROFILE_CHOICE] = {
+            "id": BOARD_PROFILE_CHOICE,
+            "name": BOARD_PROFILE_CHOICE,
+            "prompt": "板级配置",
+            "defaults": [{"value": default_board(boards)["symbol"]}],
+            "options_in_order": options,
+        }
+        self.parameters[BOARD_JSON_SYMBOL] = {
+            "name": BOARD_JSON_SYMBOL,
+            "type": "string",
+            "kconfig_type": "string",
+            "defaults": defaults,
+        }
+        return [
+            {"kind": "choice", "id": BOARD_PROFILE_CHOICE},
+            {"kind": "symbol", "name": BOARD_JSON_SYMBOL},
+        ]
 
     # -- properties -----------------------------------------------------
 
@@ -355,7 +727,10 @@ class Emitter:
 
 
 def build_outputs(
-    schema: Dict[str, Any], *, source_prefix: str = DEFAULT_SOURCE_PREFIX
+    schema: Dict[str, Any],
+    *,
+    source_prefix: str = DEFAULT_SOURCE_PREFIX,
+    board_directory: Optional[Path] = None,
 ) -> Dict[str, str]:
     layout = schema.get("layout")
     if not isinstance(layout, dict):
@@ -364,16 +739,38 @@ def build_outputs(
     top_items = layout.get("items", [])
     if not isinstance(top_items, list):
         raise GenerationError("schema layout.items must be a list")
+    boards = load_boards(board_directory)
+    board_items = emitter.board_items(boards)
 
     part_files: List[Tuple[str, List[str]]] = []
     if not top_items:
-        top_items = []
         body: List[str] = []
+        for item in board_items:
+            emitter.emit_node(item, body, 0)
         part_files.append(("kconfig/part-00.Kconfig", body))
     else:
+        # 板级 choice 放在第一个顶层 menu 内，避免新增 schema 未声明的 part 文件。
+        target_index = next(
+            (
+                index
+                for index, item in enumerate(top_items)
+                if isinstance(item, dict) and item.get("kind") == "menu"
+            ),
+            0,
+        )
         for index, item in enumerate(top_items):
             body = []
-            emitter.emit_node(item, body, 0)
+            if index == target_index:
+                if isinstance(item, dict) and item.get("kind") == "menu":
+                    item = dict(item)
+                    item["items"] = list(item.get("items", [])) + board_items
+                    emitter.emit_node(item, body, 0)
+                else:
+                    emitter.emit_node(item, body, 0)
+                    for board_item in board_items:
+                        emitter.emit_node(board_item, body, 0)
+            else:
+                emitter.emit_node(item, body, 0)
             part_files.append((f"kconfig/part-{index:02d}.Kconfig", body))
 
     emitter.check_complete()
@@ -389,6 +786,7 @@ def build_outputs(
             f"choices={len(schema.get('choices', []))} "
             f"menus={len(schema.get('menus', []))}"
         ),
+        f"# board_profiles={len(boards)} source={BOARD_PATH_PREFIX}",
     ]
     if emitter.issues:
         header.append(f"# generation_issues={len(emitter.issues)}")

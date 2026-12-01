@@ -13,6 +13,10 @@
 BUILD_SIGNATURE_DOMAIN := npc-build-signature-v1
 BUILD_SIGNATURE_MK := $(abspath $(BUILD_DIR)/generated/build_signature.mk)
 
+# 板级 JSON 内容参与签名；目录依赖捕获新增/删除。
+NPC_BOARD_DIR := $(abspath $(NPC_HOME)/params/boards)
+NPC_BOARD_FILES := $(wildcard $(NPC_BOARD_DIR)/*.json)
+
 # 单引号 shell 转义：签名输入里的字符串值可能包含空格/引号/逗号。
 npc_signature_shq = '$(subst ','"'"',$(1))'
 
@@ -33,6 +37,7 @@ build-signature-force:
 # 配置投影，只消费已有的 config_hash.mk 或 $(CONFIG_HASH)。
 NPC_SIGNATURE_CONFIG_DEPS := $(if $(NPC_NEEDS_HASH),$(CONFIG_HASH_MK) $(NPC_CONFIG_TYPED_STAGE) $(NPC_CONFIG_MODULE_STAGE),)
 $(BUILD_SIGNATURE_MK): $(if $(wildcard .config),.config,) $(NPC_SIGNATURE_CONFIG_DEPS) \
+	$(NPC_BOARD_FILES) $(if $(wildcard $(NPC_BOARD_DIR)),$(NPC_BOARD_DIR),) \
 	build-signature-force
 	@set -eu; \
 	mkdir -p "$(@D)"; \
@@ -54,6 +59,17 @@ $(BUILD_SIGNATURE_MK): $(if $(wildcard .config),.config,) $(NPC_SIGNATURE_CONFIG
 			echo "错误：CONFIG_HASH 不是十六进制字符串：$$config_hash" >&2; \
 			exit 2 ;; \
 	esac; \
+	board_path="$$(sed -n 's/^CONFIG_BOARD_JSON="\(.*\)"/\1/p' .config 2>/dev/null | tail -n1)"; \
+	board_sha256=missing; \
+	if test -n "$$board_path"; then \
+		case "$$board_path" in \
+			/*) board_file="$$board_path" ;; \
+			*) board_file="$(NPC_HOME)/$$board_path" ;; \
+		esac; \
+		if test -f "$$board_file"; then \
+			board_sha256="$$(sha256sum "$$board_file" | cut -d' ' -f1)"; \
+		fi; \
+	fi; \
 	cc_version="$$($(call npc_signature_first_version,$(CC)) || true)"; \
 	test -n "$$cc_version" || cc_version=unavailable; \
 	cxx_version="$$($(call npc_signature_first_version,$(CXX)) || true)"; \
@@ -123,6 +139,8 @@ $(BUILD_SIGNATURE_MK): $(if $(wildcard .config),.config,) $(NPC_SIGNATURE_CONFIG
 		printf 'CONFIG_SIM_BACKEND_VERILATOR=%s\n' '$(call npc_signature_bool,$(CONFIG_SIM_BACKEND_VERILATOR))'; \
 		printf 'CONFIG_SIM_BACKEND_GSIM=%s\n' '$(call npc_signature_bool,$(CONFIG_SIM_BACKEND_GSIM))'; \
 		printf 'CONFIG_NPC_MODE_FPGA_ONLY=%s\n' '$(call npc_signature_bool,$(CONFIG_NPC_MODE_FPGA_ONLY))'; \
+		printf 'CONFIG_BOARD_JSON=%s\n' "$$board_path"; \
+		printf 'CONFIG_BOARD_JSON_SHA256=%s\n' "$$board_sha256"; \
 		printf 'VERILATOR_OPT_FLAG=%s\n' $(call npc_signature_shq,$(strip $(VERILATOR_OPT_FLAG))); \
 		printf 'VERILATOR_COMPILER=%s\n' $(call npc_signature_shq,$(strip $(VERILATOR_COMPILER))); \
 		printf 'VERILATOR_WARN_FLAGS=%s\n' $(call npc_signature_shq,$(strip $(VERILATOR_WARN_FLAGS))); \

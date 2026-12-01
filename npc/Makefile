@@ -43,6 +43,7 @@ NPC_CONFIG_JSON   := $(abspath include/generated/NPCConfigFlat.json)
 NPC_CONFIG_AUTOCONF := $(abspath include/generated/autoconf.h)
 NPC_CONFIG_STAGE_DIR := $(abspath $(BUILD_DIR)/generated)
 NPC_CONFIG_MODULE_STAGE := $(NPC_CONFIG_STAGE_DIR)/NPCConfigModule.ixx
+NPC_IMAGE_LAYOUT_STAGE := $(NPC_CONFIG_STAGE_DIR)/BoardImageLayout.ixx
 # C++ 模块、Scala elaboration 和脚本共用同一次 Kconfig + Makefile/命令行
 # 覆盖的结果；effective 保留扁平键值，typed 是同一结果的结构化投影。
 NPC_CONFIG_EFFECTIVE_STAGE := $(NPC_CONFIG_STAGE_DIR)/NPCConfigEffective.json
@@ -88,6 +89,7 @@ include scripts/builddir.mk
 NPC_CONFIG_EFFECTIVE_JSON := $(CONFIG_PROJECTION_DIR)/NPCConfigEffective.json
 NPC_CONFIG_TYPED_JSON := $(CONFIG_PROJECTION_DIR)/NPCConfigTyped.json
 NPC_CONFIG_MODULE := $(CONFIG_PROJECTION_DIR)/NPCConfigModule.ixx
+NPC_IMAGE_LAYOUT_MODULE := $(CONFIG_PROJECTION_DIR)/BoardImageLayout.ixx
 # C++ 生成器负责所有派生值。Makefile 只转发 Kconfig 风格的 CONFIG_*
 # 命令行覆盖；不再提供 SOC_XLEN/CHIPLINK 等裸 Make 变量兼容入口。
 NPC_CONFIG_OVERRIDE_ARGS = $(foreach item,$(filter CONFIG_%,$(MAKEOVERRIDES)),--set '$(item)')
