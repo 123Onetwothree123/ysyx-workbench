@@ -10,32 +10,8 @@ import TargetTop;
 extern void nvboard_bind_all_pins(TargetTop* top);
 import std;
 import npc.Output;
+import npc.ScopeExit;
 import npc;
-
-namespace
-{
-class ScopeExit
-{
-public:
-    explicit ScopeExit(std::function<void()> action) : action{std::move(action)} {}
-    ScopeExit(const ScopeExit &) = delete;
-    ScopeExit &operator=(const ScopeExit &) = delete;
-    ~ScopeExit() { Run(); }
-    void Run()
-    {
-        if (done)
-        {
-            return;
-        }
-        done = true;
-        action();
-    }
-
-private:
-    std::function<void()> action;
-    bool done{false};
-};
-}
 
 int main(int argc, char const *argv[])
 {

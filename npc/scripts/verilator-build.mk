@@ -80,6 +80,7 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/io/Output.ixx \
   $(NPC_CSRC_DIR)/log/log.ixx \
   $(NPC_CSRC_DIR)/unicode.ixx \
+  $(NPC_CSRC_DIR)/ScopeExit.ixx \
   $(NPC_CSRC_DIR)/DicArchCounterStats.ixx \
   $(NPC_CSRC_DIR)/sim/PerfCounterDescriptors.ixx \
   $(NPC_CSRC_DIR)/NPCTrap.ixx \
