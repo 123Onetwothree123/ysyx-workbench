@@ -42,7 +42,8 @@ static_assert([] {
     return true;
 }());
 // 命令行接受的写法；保持原 parse_repl 的可接受集合不变。
-inline constexpr std::array<std::pair<std::string_view, ReplacementPolicy>, 6>
+// Random 是策略表显示名，额外接受该写法。
+inline constexpr std::array<std::pair<std::string_view, ReplacementPolicy>, 7>
     ReplacementPolicyAliases{{
         {"fifo", ReplacementPolicy::FIFO},
         {"FIFO", ReplacementPolicy::FIFO},
@@ -50,6 +51,7 @@ inline constexpr std::array<std::pair<std::string_view, ReplacementPolicy>, 6>
         {"LRU", ReplacementPolicy::LRU},
         {"random", ReplacementPolicy::Random},
         {"RANDOM", ReplacementPolicy::Random},
+        {"Random", ReplacementPolicy::Random},
     }};
 inline auto ParseReplacementPolicy(std::string_view text) -> std::optional<ReplacementPolicy>
 {

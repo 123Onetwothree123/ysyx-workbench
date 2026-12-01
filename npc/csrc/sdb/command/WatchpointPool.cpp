@@ -2,6 +2,7 @@ module npc.sdb.command.WatchpointPool;
 import npc.unicode;
 import npc.Output;
 import npc.sdb.TablePrinter;
+import npc.sdb.RegisterName;
 
 namespace
 {
@@ -137,17 +138,26 @@ static const char *get_watchpoint_type_name(const char *expr)
     {
         return "解引用";
     }
-    if (*p == '$')
+    const bool HasDollarPrefix{*p == '$'};
+    const auto *NameStart{p + (HasDollarPrefix ? 1 : 0)};
+    auto *NameEnd{NameStart};
+    while (*NameEnd != '\0' &&
+           (std::isalnum(static_cast<unsigned char>(*NameEnd)) || *NameEnd == '_'))
     {
-        p++;
-        while (*p != '\0' && (std::isalnum(static_cast<unsigned char>(*p)) || *p == '_'))
-        {
-            p++;
-        }
-        p = skip_leading_spaces(p);
-        return (*p == '\0') ? "寄存器" : "表达式";
+        NameEnd++;
     }
-    for (; *p != '\0'; p++)
+    const std::string_view name{NameStart, static_cast<std::size_t>(NameEnd - NameStart)};
+    const auto *AfterName{skip_leading_spaces(NameEnd)};
+    if (*AfterName == '\0' && !name.empty())
+    {
+        const bool IsNumeric{std::isdigit(static_cast<unsigned char>(name.front())) != 0};
+        if (HasDollarPrefix ||
+            (!IsNumeric && (IsProgramCounterName(name) || RegisterNameToIndex(name).has_value())))
+        {
+            return "寄存器";
+        }
+    }
+    for (p = NameEnd; *p != '\0'; p++)
     {
         if (std::strchr("+-*/()=!&|%^<>", *p) != nullptr)
         {

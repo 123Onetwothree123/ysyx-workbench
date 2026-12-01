@@ -25,5 +25,5 @@ int main(const char *args)
     {
         putstr("FAIL\n");
     }
-    return 0;
+    return errors == 0 ? 0 : 1;
 }

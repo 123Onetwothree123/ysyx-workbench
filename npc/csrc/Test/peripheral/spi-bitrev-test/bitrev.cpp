@@ -23,5 +23,5 @@ int main(const char *args)
     {
         putstr("FAIL\n");
     }
-    return 0;
+    return rx == 0x43 ? 0 : 1;
 }

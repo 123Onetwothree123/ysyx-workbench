@@ -23,16 +23,16 @@ namespace
 // RV32 不允许把 64 位地址截断。
 constexpr npc::XWord kImageBase{npc::MBase};
 #ifndef VRISCV32E_NPC
-std::expected<std::vector<std::uint8_t>, std::string> ReadWholeFile(
+std::expected<std::vector<std::uint8_t>, std::string> ReadFileBytes(
     const std::filesystem::path &Path,
-    std::uintmax_t FileSize)
+    std::uintmax_t Bytes)
 {
     std::ifstream ifs(Path, std::ios::binary);
     if (!ifs)
     {
         return std::unexpected{std::format("文件打不开{}", Path.string())};
     }
-    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(FileSize));
+    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(Bytes));
     if (!bytes.empty())
     {
         ifs.read(reinterpret_cast<char *>(bytes.data()),
@@ -78,13 +78,17 @@ std::expected<std::size_t, std::string> LoadELFImage(
     const auto &segments{*SegmentsResult};
     npc::XWord imageEnd{kImageBase};
     const auto hasLoadSegment{[&](const npc::elf::ELFImageSegment &Segment) {
-        if (Segment.Type != PT_LOAD || Segment.MemorySize == 0)
+        if (Segment.Type != PT_LOAD)
         {
             return true;
         }
         if (Segment.FileSize > Segment.MemorySize)
         {
             return false;
+        }
+        if (Segment.MemorySize == 0)
+        {
+            return true;
         }
         // RV32 收到高位 ELF64 段必须报错，不能截断。
         if (!npc::FitsXWord(Segment.PhysicalAddress) ||
@@ -197,10 +201,7 @@ std::expected<std::size_t, std::string> ImageLoader::LoadFromCLI(
             return std::unexpected(std::format("无法获取镜像文件大小{}: {}", path.string(), error.message()));
         }
         const auto padding{static_cast<std::uintmax_t>(kCachePadding)};
-        if (!ysyx_26030103::ImageFitsWindow(FileSize, padding, kImageCapacity))
-        {
-            return std::unexpected(std::format("镜像过大：{} 字节 + {} 字节填充，但当前仿真内存只有 {} 字节", FileSize, kCachePadding, kImageCapacity));
-        }
+        // ELF 只按实际 PT_LOAD 范围校验；裸镜像/C5 在下面按目标窗口校验。
         // 按 ELF 魔数选择加载路径，保留裸 .bin。
         {
             auto ELFResult{npc::elf::ELFFile::open(path)};
@@ -223,28 +224,36 @@ std::expected<std::size_t, std::string> ImageLoader::LoadFromCLI(
         // 只在 size 与文件长度严格对应时拆分，避免把普通裸镜像误判。
         if (FileSize > kSocStubBytes)
         {
-            auto file{ReadWholeFile(path, FileSize)};
-            if (!file)
+            // 只读 4 KiB 判断 C5，避免超大裸镜像在容量检查前被整文件读入。
+            auto stub{ReadFileBytes(path, kSocStubBytes)};
+            if (!stub)
             {
-                return std::unexpected{file.error()};
+                return std::unexpected{stub.error()};
             }
             const auto payloadSize{ysyx_26030103::LoadLittleEndian32(
-                *file,
+                *stub,
                 kSocStubSizeOffset,
                 ysyx_26030103::LoadPolicy::RequireFull)};
             if (payloadSize == FileSize - kSocStubBytes)
             {
-                std::vector<std::uint8_t> stub(
-                    file->begin(), file->begin() + kSocStubBytes);
+                if (!ysyx_26030103::ImageFitsWindow(payloadSize, padding, kImageCapacity))
+                {
+                    return std::unexpected{std::format("镜像过大：Flash payload {} 字节 + {} 字节填充，但当前仿真内存只有 {} 字节", payloadSize, kCachePadding, kImageCapacity)};
+                }
+                auto file{ReadFileBytes(path, FileSize)};
+                if (!file)
+                {
+                    return std::unexpected{file.error()};
+                }
                 std::vector<std::uint8_t> payload(
                     file->begin() + kSocStubBytes, file->end());
-                if (stub.size() > npc::SocMSize)
+                if (stub->size() > npc::SocMSize)
                 {
                     return std::unexpected{std::format(
                         "MROM stub {} 字节超过 MROM 窗口 {} 字节",
-                        stub.size(), npc::SocMSize)};
+                        stub->size(), npc::SocMSize)};
                 }
-                Context.Mrom() = std::move(stub);
+                Context.Mrom() = std::move(*stub);
                 Context.Flash() = std::move(payload);
                 out.Info("SoC 镜像拆分: MROM stub {} 字节 @0x{:x}, "
                          "Flash payload {} 字节 @0x{:x}",
@@ -254,6 +263,10 @@ std::expected<std::size_t, std::string> ImageLoader::LoadFromCLI(
             }
         }
 #endif
+        if (!ysyx_26030103::ImageFitsWindow(FileSize, padding, kImageCapacity))
+        {
+            return std::unexpected{std::format("镜像过大：{} 字节 + {} 字节填充，但当前仿真内存只有 {} 字节", FileSize, kCachePadding, kImageCapacity)};
+        }
         const auto allocationSize{static_cast<std::size_t>(FileSize + padding)};
         std::ifstream ifs(path, std::ios::binary);
         if (!ifs)

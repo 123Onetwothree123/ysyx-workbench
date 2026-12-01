@@ -72,7 +72,7 @@ SDBCommandResult ftraceCommand::execute(SDBCommandContext &context, std::string_
         out.Info("ftrace: 已清空调用栈和历史记录");
         return SDBCommandResult::Continue;
     }
-    out.Info("用法：ftrace on | off | status | now | history | history on | history off | reset");
+    out.Info("用法：ftrace on | off | status | now | stack | history | history on | history off | reset");
     }
     return SDBCommandResult::Continue;
 }
