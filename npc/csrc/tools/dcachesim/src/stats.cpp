@@ -1,6 +1,14 @@
 module stats;
 import std;
 import CSVResult;
+import DseRunner;
+auto CSVPolicyName(std::string_view name) -> std::string_view
+{
+    for (std::size_t index{0}; index < common::ReplacementPolicyCount; ++index)
+        if (common::ReplacementPolicyName(index) == name)
+            return common::ReplacementPolicyCsvName(index);
+    throw std::invalid_argument(std::format("未知替换策略: {}", name));
+}
 auto stats::Misses() const -> std::size_t
 {
     return total - hits;
@@ -30,7 +38,7 @@ void WriteCSV(std::span<const std::pair<std::string_view, stats>> results, const
     {
         const auto& [name, s]{row};
         return std::vector<std::string>{
-            std::format("{}", name),
+            std::format("{}", CSVPolicyName(name)),
             std::format("{}", s.total),
             std::format("{}", s.hits),
             std::format("{}", s.Misses()),

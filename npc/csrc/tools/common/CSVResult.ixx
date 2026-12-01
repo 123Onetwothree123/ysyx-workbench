@@ -91,7 +91,7 @@ void WriteCsvFile(const std::filesystem::path& path, std::string_view header,
 template <typename Row, typename ToCells>
 auto WriteDseCsv(std::span<const Row> rows, const std::filesystem::path& base,
                  std::string_view tag, std::string_view header, ToCells to_cells,
-                 bool bom = true) -> std::filesystem::path
+                 bool bom = false) -> std::filesystem::path
 {
     const auto path{CreateTimestampDir(base, tag) / "result.csv"};
     WriteCsvFile(path, header, rows, to_cells, bom);

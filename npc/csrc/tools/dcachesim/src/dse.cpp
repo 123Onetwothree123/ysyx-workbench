@@ -37,7 +37,7 @@ auto RunDse(std::span<const AccessRecord> trace,
                 e.block_size = config.get_block_size();
                 e.num_blocks = config.get_num_blocks();
                 e.ways = config.get_ways();
-                e.policy = caches[k].GetName();
+                e.policy = CSVPolicyName(caches[k].GetName());
                 e.st = RunOne(caches[k], trace);
             }
         })};

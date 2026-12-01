@@ -36,7 +36,7 @@ void dse_run(const char* trace_path, unsigned bus_width)
     const auto repl_list{common::ReplacementPolicyValues()};
     auto results = run_dse(trace_path, block_sizes, num_blocks_list, ways_list, repl_list);
     constexpr std::string_view Header{
-        "块大小,块总数,容量(B),相联度,替换策略,总访问,命中,缺失,强制缺失,容量缺失,冲突缺失,命中率,缺失代价(事务数)"};
+        "块大小,块总数,容量(B),相联度,替换策略,总访问,命中,缺失,强制缺失,容量缺失,冲突缺失,命中率(%),缺失代价(事务数)"};
     const auto result_path{common::WriteDseCsv(
         std::span<const DseEntry>{results},
         std::filesystem::path{CACHESIM_DIR} / "TestResult", "", Header,
@@ -60,7 +60,7 @@ void dse_run(const char* trace_path, unsigned bus_width)
                 std::format("{}", s.miss_compulsory),
                 std::format("{}", s.miss_capacity),
                 std::format("{}", s.miss_conflict),
-                std::format("{:.2f}%", rate),
+                std::format("{:.2f}", rate),
                 std::format("{}", total_transactions)};
         })};
     std::println("DSE 完成，{} 组参数组合，结果保存在 {}", results.size(), result_path.string());

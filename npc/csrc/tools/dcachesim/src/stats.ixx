@@ -16,3 +16,4 @@ export struct stats
 };
 export void PrintTable(std::span<const std::pair<std::string_view, stats>> results);
 export void WriteCSV(std::span<const std::pair<std::string_view, stats>> results, const std::filesystem::path& dir);
+export auto CSVPolicyName(std::string_view name) -> std::string_view;

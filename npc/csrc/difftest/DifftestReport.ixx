@@ -237,6 +237,12 @@ struct DifftestReport
     }
     if (Report.RefState && Report.DUTState)
     {
+        if (Report.RefState->PC != Report.DUTState->PC)
+        {
+            Add(Out, std::format("  差异 PC：REF={}  DUT={}",
+                                 HexValue(Report.RefState->PC, XLen),
+                                 HexValue(Report.DUTState->PC, XLen)));
+        }
         std::vector<std::size_t> Differences;
         for (std::size_t Index{0}; Index < 32; ++Index)
         {

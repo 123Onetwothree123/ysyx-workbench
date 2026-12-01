@@ -1,6 +1,7 @@
 module;
 #include <elf.h>
 module npc.trace.ftrace;
+import npc.NPCConfig;
 /**
  * @file ftrace.cpp
  * @brief NPC的函数调用跟踪实现。
@@ -365,12 +366,13 @@ void Ftrace::PrintCurrentStack() const
     {
         const auto &Frame{CallStack[Index]};
         output_sink(std::format(
-            "  #{0} {1} @ 0x{2:08x} (call 0x{3:08x}, ret 0x{4:08x})",
+            "  #{0} {1} @ 0x{2:0{5}x} (call 0x{3:0{5}x}, ret 0x{4:0{5}x})",
             Index,
             PrintableName(Frame.GetFunctionName()),
             Frame.GetFunctionAddress(),
             Frame.GetCallPC(),
-            Frame.GetReturnPC()));
+            Frame.GetReturnPC(),
+            npc::XHexDigits));
     }
 }
 /**
@@ -435,18 +437,20 @@ void Ftrace::PrintEventLine(const FtraceEvent &Event) const
     if (Event.GetType() == FtraceEventType::Call)
     {
         output_sink(std::format(
-            "0x{0:08x}: {1}call [{2}@0x{3:08x}]",
+            "0x{0:0{4}x}: {1}call [{2}@0x{3:0{4}x}]",
             Event.GetCurrentPC(),
             Indent,
             PrintableName(Event.GetFunctionName()),
-            Event.GetTargetPC()));
+            Event.GetTargetPC(),
+            npc::XHexDigits));
         return;
     }
     output_sink(std::format(
-        "0x{0:08x}: {1}ret  [{2}]",
+        "0x{0:0{3}x}: {1}ret  [{2}]",
         Event.GetCurrentPC(),
         Indent,
-        PrintableName(Event.GetFunctionName())));
+        PrintableName(Event.GetFunctionName()),
+        npc::XHexDigits));
 }
 /**
  * @brief 初始化ftrace。

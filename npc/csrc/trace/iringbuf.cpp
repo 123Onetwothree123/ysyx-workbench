@@ -1,4 +1,5 @@
 module npc.trace.iringbuf;
+import npc.NPCConfig;
 import npc.Output;
 import npc.trace.disasm;
 iringbuf::iringbuf() noexcept = default;
@@ -59,9 +60,10 @@ void iringbuf::print(std::uint64_t ErrorPC, Output &out) const
             std::format_to(std::back_inserter(BytesText), " {:02x}", EncodedBytes[ByteIndex]);
         }
         const auto assembly{DisassembleWord(entry.GetPC(), instruction, length)};
-        out.Info("{:s} 0x{:016x}: {:<24s}{:s}",
+        out.Info("{0:s} 0x{1:0{2}x}: {3:<24s}{4:s}",
                  marker,
                  entry.GetPC(),
+                 npc::XHexDigits,
                  assembly,
                  BytesText);
     }
