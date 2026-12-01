@@ -18,10 +18,10 @@ include $(TEST_DIR)/../common/nemu_ref.mk
 NAME = nemu-difftest-isolation-test
 SRCS = main.cpp
 
-# 本测试固定构建 RV32 NEMU REF；RV64 DiffTest 请用 xlen-dual-test。
+# 本测试固定构建 RV32 NEMU REF；RV64 DiffTest 需在 RV64 配置下单独运行。
 include $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../xlen.mk)
 ifeq ($(XLEN_IS_64),64)
-$(error nemu-difftest-isolation-test 固定 RV32 REF；RV64 DiffTest 请用 xlen-dual-test)
+$(error nemu-difftest-isolation-test 固定 RV32 REF；RV64 DiffTest 需在 RV64 配置下单独运行)
 endif
 
 ARCH ?= riscv32e-npc

@@ -27,7 +27,7 @@ RUNNER := $(TEST_DIR)/run.sh
 
 # CONFIG_SDB=y 的 DUT 在非 tty stdin 上会因 SDB 无输入提前退出，必须带
 # -b/--batch 才会直接跑到 trap；未启用 SDB 的构建不认识该参数，因此按
-# 当前 .config 决定是否传入（与 xlen/xlen-dual-test 保持一致）。
+# 当前 .config 决定是否传入（与当前 XLEN 配置保持一致）。
 NPC_BATCH_FLAG := $(if $(filter y,$(CONFIG_SDB)),-b,)
 # 由 run.sh 通过环境读取，避免每条规则重复写前缀。
 export NPC_BATCH_FLAG

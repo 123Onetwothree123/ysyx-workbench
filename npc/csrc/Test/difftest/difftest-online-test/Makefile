@@ -19,11 +19,11 @@ NAME = difftest-online-test
 SRCS = main.cpp
 
 # 本测试固定构建 RV32 NEMU REF 和 riscv32e guest；RV64 下必须明确失败
-# 而不是用 RV32 guest 去跑 RV64 NPC。RV64 DiffTest 见 xlen-dual-test。
+# 而不是用 RV32 guest 去跑 RV64 NPC。RV64 DiffTest 需在 RV64 配置下单独运行。
 # XLEN 从 Kconfig 读取。
 include $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../xlen.mk)
 ifeq ($(XLEN_IS_64),64)
-$(error difftest-online-test 固定 RV32 REF/guest；RV64 DiffTest 请用 xlen-dual-test)
+$(error difftest-online-test 固定 RV32 REF/guest；RV64 DiffTest 需在 RV64 配置下单独运行)
 endif
 
 ARCH ?= riscv32e-npc
