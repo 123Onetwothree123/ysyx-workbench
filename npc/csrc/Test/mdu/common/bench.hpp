@@ -1,8 +1,8 @@
 // mdu 性能测试共用的计时 / 统计 / 报告脚手架。
 //
-// mul-test 与 muldiv-test 只需要各自的负载函数，计时窗口（mcycle + AM
-// uptime）、逐阶段累加和末尾的 Scored/Total 输出格式完全一致，抽到这里，
-// 保证两个测试的输出口径不会漂移。
+// 各 mdu 测试只需要提供自己的负载函数，计时窗口（mcycle + AM uptime）、
+// 逐阶段累加和末尾的 Scored/Total 输出格式完全一致，抽到这里，保证输出
+// 口径不会漂移。
 #ifndef MDU_COMMON_BENCH_HPP
 #define MDU_COMMON_BENCH_HPP
 
