@@ -1,4 +1,4 @@
-# RV64 Sv48 独立回归：四级页表 + TLB；仅用于 rv64-sv48-test。
+# RV64 Sv48 独立回归：四级页表 + TLB。
 CONFIG_XLEN=64
 CONFIG_RISCV_M=y
 # 固定该回归的 ISA 基线，不跟随新的 RV64GC 默认值。
