@@ -10,7 +10,7 @@ import _root_.ysyx_26030103.config._
   *
   * 存储介质由 Storage 选择：寄存器阵列(Reg)或同步读SRAM(SRAM/SRAMNoBypass)。
   * 公共 core + 两个存储适配：Reg 组合读，SRAM 同步读（响应多一拍）。
-  * 修改任一实现后必须跑 csrc/Test/rtl/issue-audit-test 全套。
+  * 修改任一实现后必须跑缓存相关的 RTL 协议回归。
   */
 object DCacheFactory {
   // Create 的参数集合。DCacheReg/DCacheSRAM 共用同一组几何、alias/PMA 与

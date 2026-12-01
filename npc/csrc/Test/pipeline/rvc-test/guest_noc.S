@@ -3,8 +3,8 @@
 # 它和后面的半字拼成合法 32 位指令。
 #
 # 本文件用 -march=rv32im（无 C）编译，保证 trap handler 自身不会生成
-# 压缩指令。mainline 的 rvc-difftest-test/negative 还会检查 mtval；
-# 这里做本目录自己的短回归：cause=2、mepc 精确指向 .word 槽、返回 +4。
+# 压缩指令。这里做本目录自己的短回归：cause=2、mepc 精确指向 .word 槽、
+# 返回 +4。
     .section .text
     .globl _start
 _start:

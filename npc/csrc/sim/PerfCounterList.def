@@ -151,7 +151,7 @@
 
 // CSV 列顺序的唯一顺序表。计数器列必须且只能覆盖 Reporting 为 TextAndCSV
 // 的 descriptor；派生列在此声明标签，数值由 NPCSimResult 计算。顺序即 CSV
-// 表头/数据列顺序，改动时需同步更新 perf-stats-test 的固定列数期望。
+// 表头/数据列顺序，改动时需同步检查列数与表头。
     NPC_CSV_COUNTER(InstructionFetch)
     NPC_CSV_COUNTER(ExecutionComplete)
     NPC_CSV_COUNTER(LoadData)

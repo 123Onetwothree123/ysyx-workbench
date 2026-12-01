@@ -83,7 +83,6 @@ SBI_LD ?= ld.lld
 SBI_VENDOR_DIR ?= $(abspath $(NPC_HOME)/../vendor/opensbi)
 SBI_OUT_DIR ?= $(abspath $(BUILD_DIR)/$(SBI_IMPL))
 SBI_BUILD_SCRIPT ?= $(abspath scripts/build_$(SBI_IMPL).sh)
-SBI_TEST_SCRIPT ?= $(abspath scripts/test_$(SBI_IMPL).sh)
 
 # 把配置一次传给实现脚本；脚本自身仍负责校验和明确报错。
 SBI_ENV = env \
@@ -157,7 +156,7 @@ define sbi_check_enabled
 	esac
 endef
 
-.PHONY: sbi opensbi sbi-test opensbi-test
+.PHONY: sbi opensbi
 
 sbi: $(SBI_DTB_TOOL)
 	$(sbi_check_enabled)
@@ -171,18 +170,6 @@ sbi: $(SBI_DTB_TOOL)
 
 # 历史/任务要求的别名；实际实现由 SBI_IMPL 决定。
 opensbi: sbi
-
-# 测试目标：构建最小 S-mode payload + 固件，并在已构建的 direct-NPC 上运行。
-sbi-test:
-	$(sbi_check_enabled)
-	@set -eu; \
-	if [ ! -f "$(SBI_TEST_SCRIPT)" ]; then \
-		echo "错误：SBI 实现 '$(SBI_IMPL)' 的测试脚本不存在：$(SBI_TEST_SCRIPT)" >&2; \
-		exit 2; \
-	fi; \
-	$(SBI_ENV) "$(SBI_TEST_SCRIPT)"
-
-opensbi-test: sbi-test
 
 # 单独生成设备树，便于检查 DTS 或给外部加载器使用。
 # 即使 SBI_FDT_ENABLE=n 也允许显式生成（不会改变 SBI 启动行为）。

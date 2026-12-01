@@ -151,8 +151,8 @@ export struct CSVColumnDescriptor
 };
 
 // 计数器是否进入文本/CSV。InternalOnly 表示已采样但不进入输出列；
-// 新增计数器必须显式选择 TextAndCSV/TextOnly，否则 perf-stats-test
-// 的一致性检查会失败。
+// 新增计数器必须显式选择 TextAndCSV/TextOnly，否则文本与 CSV 的列
+// 会与这张表不一致。
 export enum class CounterReporting : std::uint8_t
 {
     TextAndCSV,
@@ -238,8 +238,8 @@ export constexpr std::string_view PrintGroupTitle(PrintGroup group) noexcept
 
 // 单一事实表的行定义在 csrc/sim/PerfCounterList.def；本文件只定义
 // descriptor 结构和展开结果的消费者。PerfCounterAccumulator、NPCTrap 文本
-// 和 NPCSimResult CSV 都消费这张表。文本路由由 perf-stats-test 的打印次数
-// 检查覆盖；CSV 路由和顺序由下面的 consteval 检查在编译期覆盖。
+// 和 NPCSimResult CSV 都消费这张表。CSV 路由和顺序由下面的 consteval
+// 检查在编译期覆盖。
 export struct CounterDescriptor
 {
     bool Enabled;

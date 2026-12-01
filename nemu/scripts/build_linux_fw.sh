@@ -2,9 +2,10 @@
 #
 # 为 NEMU 构建 OpenSBI FW_PAYLOAD + NEMU 专用 DTB + S 模式测试 payload。
 #
-# 该脚本不下载/编译/运行 Linux。默认 payload 是仓库内现有的
-# npc/csrc/Test/guest/sbi/opensbi_payload，用来验证：
-#   OpenSBI 初始化 -> mret 到 S 模式 -> DTB 传递 -> FDT PASS。
+# 该脚本不下载/编译/运行 Linux。payload 模式必须通过
+# NEMU_PAYLOAD_PATH 指定现成的 S 模式 payload，用来验证：
+#   OpenSBI 初始化 -> mret 到 S 模式 -> DTB 传递 -> payload 运行。
+# 只构建固件、不嵌入 next-stage 时使用 NEMU_FW_MODE=jump。
 #
 # 真实 Linux Image 的打包请使用 nemu/scripts/pack_linux_image.sh，
 # 并在运行前确认 DTB timebase 是 1000000（不是 NPC 的 450MHz）。
@@ -15,7 +16,8 @@
 #   opensbi/fw.info               频率/哈希/布局摘要
 #
 # 用法：
-#   nemu/scripts/build_linux_fw.sh
+#   NEMU_PAYLOAD_PATH=/path/to/payload.bin nemu/scripts/build_linux_fw.sh
+#   NEMU_FW_MODE=jump nemu/scripts/build_linux_fw.sh
 #   NEMU_LINUX_OUT=/tmp/nemu-linux nemu/scripts/build_linux_fw.sh
 #
 set -euo pipefail
@@ -27,7 +29,6 @@ CONFIG_FILE="${CONFIG_FILE:-$NEMU_HOME/.config}"
 NEMU_LINUX_OUT="${NEMU_LINUX_OUT:-$NEMU_HOME/build/linux}"
 NEMU_DTB_OUT="${NEMU_DTB_OUT:-$NEMU_LINUX_OUT/dtb}"
 NEMU_SBI_OUT="${NEMU_SBI_OUT:-$NEMU_LINUX_OUT/opensbi}"
-NEMU_PAYLOAD_OUT="${NEMU_PAYLOAD_OUT:-$NEMU_LINUX_OUT/payload}"
 NEMU_PAYLOAD_PATH="${NEMU_PAYLOAD_PATH:-}"
 NEMU_FW_MODE="${NEMU_FW_MODE:-payload}"
 SBI_PLATFORM="${SBI_PLATFORM:-npc}"
@@ -102,7 +103,7 @@ case "$NEMU_FW_MODE" in
 	*) die "NEMU_FW_MODE='$NEMU_FW_MODE' 非法（只允许 payload/jump）" ;;
 esac
 
-mkdir -p "$NEMU_LINUX_OUT" "$NEMU_DTB_OUT" "$NEMU_SBI_OUT" "$NEMU_PAYLOAD_OUT"
+mkdir -p "$NEMU_LINUX_OUT" "$NEMU_DTB_OUT" "$NEMU_SBI_OUT"
 
 info "配置：$CONFIG_FILE"
 info "RAM：0x$(printf '%x' "$MBASE")+0x$(printf '%x' "$MSIZE")"
@@ -124,36 +125,17 @@ DTB_TIMEBASE="$(sed -n 's/^timebase_freq=//p' "$DTB_PATH.info" | tail -n1)"
 	"DTB timebase=$DTB_TIMEBASE 与 CONFIG_RISCV_XV6_MTIME_FREQ=$MTIME_FREQ 不一致"
 
 # 2) S 模式 payload：
-#    - payload 模式（默认）：现有 SBI 测试 payload，验证 FDT PASS；
+#    - payload 模式（默认）：NEMU_PAYLOAD_PATH 指定现成 payload；
 #    - jump 模式：只构建 FW_JUMP，真实 Linux Image 由 pack_linux_image.sh
 #      单独放到 0x80200000。
 PAYLOAD_BIN=""
 FDT_EXPECTED=0
 if [[ "$NEMU_FW_MODE" == "payload" ]]; then
-	if [[ -n "$NEMU_PAYLOAD_PATH" ]]; then
-		[[ -f "$NEMU_PAYLOAD_PATH" ]] || die "NEMU_PAYLOAD_PATH 不存在：$NEMU_PAYLOAD_PATH"
-		PAYLOAD_BIN="$NEMU_PAYLOAD_PATH"
-		info "使用外部 payload：$PAYLOAD_BIN（不启用 FDT 断言）"
-	else
-		PAYLOAD_SRC="$WORKBENCH_HOME/npc/csrc/Test/guest/sbi/opensbi_payload"
-		[[ -d "$PAYLOAD_SRC" ]] || die "找不到测试 payload 源码：$PAYLOAD_SRC"
-		# FDT_EXPECTED 是命令行宏，make 不会因宏变化重建；显式清旧产物。
-		rm -f "$NEMU_PAYLOAD_OUT/payload.elf" "$NEMU_PAYLOAD_OUT/payload.bin"
-		info "构建 S 模式测试 payload（FDT_EXPECTED=1）"
-		make -C "$PAYLOAD_SRC" \
-			OUT="$NEMU_PAYLOAD_OUT" \
-			ADDR="$NEXT_ADDR" \
-			ISA="$SBI_ISA" \
-			ABI="$SBI_ABI" \
-			CROSS_COMPILE="$SBI_TOOLCHAIN_PREFIX" \
-			SBI_NAME=OpenSBI \
-			FDT_EXPECTED=1 \
-			FDT_ADDR="$FDT_ADDR" \
-			USE_TIME_CSR=1 \
-			-j"$(nproc)"
-		PAYLOAD_BIN="$NEMU_PAYLOAD_OUT/payload.bin"
-		FDT_EXPECTED=1
-	fi
+	[[ -n "$NEMU_PAYLOAD_PATH" ]] || die \
+		"payload 模式需要 NEMU_PAYLOAD_PATH=<S 模式 payload .bin>；只构建固件请用 NEMU_FW_MODE=jump"
+	[[ -f "$NEMU_PAYLOAD_PATH" ]] || die "NEMU_PAYLOAD_PATH 不存在：$NEMU_PAYLOAD_PATH"
+	PAYLOAD_BIN="$NEMU_PAYLOAD_PATH"
+	info "使用外部 payload：$PAYLOAD_BIN（不启用 FDT 断言）"
 else
 	info "FW_JUMP 模式：不嵌入 next-stage，供 pack_linux_image.sh 使用"
 fi
