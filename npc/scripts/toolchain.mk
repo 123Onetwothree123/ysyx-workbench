@@ -41,7 +41,7 @@ GSIM_THREADS_REQ := $(call remove_quote,$(CONFIG_GSIM_THREADS))
 endif
 GSIM_THREADS := $(shell if [ "$(GSIM_THREADS_REQ)" -eq 0 ] 2>/dev/null || [ "$(GSIM_THREADS_REQ)" -gt "$(NPROC_MAX)" ] 2>/dev/null; then echo $(NPROC_MAX); else echo $(GSIM_THREADS_REQ); fi)
 GSIM_THREADS_FLAG := --threads=$(GSIM_THREADS)
-GSIM_DIR := $(abspath $(CONFIG_BUILD_DIR)/gsim)
+GSIM_DIR := $(abspath $(CONFIG_BUILD_DIR)/gsim_model)
 GSIM_CHIRRTL := $(abspath $(CONFIG_BUILD_DIR)/riscv32e_npc_SimTop.fir)
 GSIM_MODEL := $(GSIM_DIR)/riscv32e_npc_SimTop0.cpp
 GSIM_BIN := $(abspath $(CONFIG_BUILD_DIR)/gsim)
