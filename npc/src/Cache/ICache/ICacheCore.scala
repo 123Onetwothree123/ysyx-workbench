@@ -117,9 +117,10 @@ private[cache] trait ICacheCore extends CacheGeometry with CacheAliasSupport {
     AnyOf(
       regions.map(addressInRegion(address, _)))
 
-  private val executableRegions = PMARegions.filter(_.Executable)
+  // PMA 只保留“哪些区域可以缓存”的属性；不要再用 Executable 白名单
+  // 在 NPC 内部拒绝取指。流片 SoC 可能新增 NPC 不知道的内存/设备区域，
+  // 所有取指都应发给下游 AXI，由 SoC 的响应决定是否产生取指访问故障。
   private val cacheableRegions = PMARegions.filter(r => r.Executable && r.Cacheable)
-  require(executableRegions.nonEmpty, "ICache至少需要一个可执行PMA区域")
   require(
     cacheableRegions.forall(r =>
       r.Size >= (1L << BlockSizeLog2) &&
@@ -133,9 +134,9 @@ private[cache] trait ICacheCore extends CacheGeometry with CacheAliasSupport {
   // 请求 VA”的翻译结果，避免把上一笔请求的旧 PA 用到新 PC 上。
   val incomingPhysicalAddressMatch =
     !VIPT.B || (io.FetchPaddrValid && io.FetchPaddrVaddr === io.FetchVaddr)
-  // 可执行权限和可缓存属性是两个独立的PMA属性。非法取指在本模块
-  // 直接形成instruction access fault，不允许向MMIO/CLINT/地址空洞发AR。
-  val executable = addressInRegions(io.FetchAddress, executableRegions)
+  // 开放地址空间：不再用 PMA 做可执行白名单。取指始终交给下游 AXI，
+  // 不存在的地址由 SoC 返回错误响应，再由 ICache 转成取指访问故障。
+  // PMA 只决定该地址是否可缓存。
   val cacheable =
     if (Enable) addressInRegions(io.FetchAddress, cacheableRegions) else false.B
   // 两级流水: s1受理级(寄存请求) -> 响应级(命中按存储时序交付,缺失走refill)
@@ -163,8 +164,8 @@ private[cache] trait ICacheCore extends CacheGeometry with CacheAliasSupport {
     if (Snoop && Enable) io.SnoopValid && snoopLineMatch(io.FetchAddress)
     else false.B
   // 已被 s1 锁存、且 PA 已知的请求命中 store 行：撤回本拍响应，让它
-  // 在 store 完成后的新一次 refill 中重新取指。异常响应不能撤回，否则
-  // 会把不可执行区域的故障取指错误地变成一次总线读。
+  // 在 store 完成后的新一次 refill 中重新取指。总线故障响应不能撤回，
+  // 否则会把一次已经失败的取指错误地变成新总线读。
   // DMA 写的行失效与 CPU store snoop 使用同一套“同拍命中必须让路”的
   // 规则，但地址范围独立，两个事件可以同拍发生。
   val DMASnoopLineHitNow =
@@ -375,8 +376,7 @@ private[cache] trait ICacheCore extends CacheGeometry with CacheAliasSupport {
   val requestHitEval =
     Evaluate(indexSafe, blockOffset, RequestTag, underRefill, anySnoopLineHitNow)
   val requestHit =
-    incomingPhysicalAddressMatch && executable && cacheable &&
-      requestHitEval.requestHit
+    incomingPhysicalAddressMatch && cacheable && requestHitEval.requestHit
   // VIPT 的“迟到的 PA”解析：s1 里保存的是受理时的 VA/index/offset，
   // 只有 PA 携带的 VA 与之一致时才允许把 PA 装入请求。注意这里不能使用
   // 当前 io.FetchVaddr（IFU 可能已经推进到下一 PC）。
@@ -393,7 +393,7 @@ private[cache] trait ICacheCore extends CacheGeometry with CacheAliasSupport {
     anySnoopLineHitNow
   )
   val resolveRequestHit =
-    executable && cacheable && resolveHitEval.requestHit
+    cacheable && resolveHitEval.requestHit
   io.AccessFaultResponse := accessFaultResponseReg
   AXIDefaults(io.AXI, true.B, beatSizeLog2.U)
   // 响应级: 命中按存储时序交付; 关键词返回/refill完成(s1_ready)后,
@@ -432,8 +432,8 @@ private[cache] trait ICacheCore extends CacheGeometry with CacheAliasSupport {
   io.perf_hit := (accept && requestHit) || (resolveTranslate && resolveRequestHit)
   // 非缓存取指（ICACHE=n 或未来的可执行不可缓存区）不是 miss。
   io.perf_miss :=
-    (accept && incomingPhysicalAddressMatch && executable && cacheable && !requestHit) ||
-      (resolveTranslate && executable && cacheable && !resolveRequestHit)
+    (accept && incomingPhysicalAddressMatch && cacheable && !requestHit) ||
+      (resolveTranslate && cacheable && !resolveRequestHit)
   io.perf_refill_req := refillState === refillRequest
   io.perf_refill_resp := refillState === refillResponse
   val perfLineFill = WireDefault(false.B)
@@ -463,14 +463,14 @@ private[cache] trait ICacheCore extends CacheGeometry with CacheAliasSupport {
       storageOnAcceptPa()
       cacheableReg := cacheable
       stage1Hit := requestHit
-      // PMA拒绝不需要总线往返；用DECERR作为调试响应码，并让带故障的
-      // NOP响应沿正常流水线到达EXU，在提交点精确写入mepc/mcause。
-      stage1Ready := !executable
-      accessFaultReg := !executable
-      accessFaultResponseReg := Mux(executable, 0.U, 3.U)
+      // 开放地址空间后，PMA 不再在本地拒绝取指；先清掉上一次的故障
+      // 状态，只有下面的总线故障才会生成本次取指的访问故障。
+      stage1Ready := false.B
+      accessFaultReg := false.B
+      accessFaultResponseReg := 0.U
       // 总线已超时：不再发AR，直接以故障响应结束本次取指（命中仍可正常
       // 服务，数据在阵列里不需要总线）。
-      when(busFault && executable && !requestHit) {
+      when(busFault && !requestHit) {
         stage1Ready := true.B
         accessFaultReg := true.B
         accessFaultResponseReg := 2.U
@@ -492,11 +492,12 @@ private[cache] trait ICacheCore extends CacheGeometry with CacheAliasSupport {
     stage1PhysicalAddressValid := true.B
     cacheableReg := cacheable
     stage1Hit := resolveRequestHit
-    stage1Ready := !executable
-    accessFaultReg := !executable
-    accessFaultResponseReg := Mux(executable, 0.U, 3.U)
+    // 与受理拍一致：PMA 不本地拒绝取指，故障只来自总线响应。
+    stage1Ready := false.B
+    accessFaultReg := false.B
+    accessFaultResponseReg := 0.U
     storageOnResolve()
-    when(busFault && executable && !resolveRequestHit) {
+    when(busFault && !resolveRequestHit) {
       stage1Ready := true.B
       accessFaultReg := true.B
       accessFaultResponseReg := 2.U

@@ -9,32 +9,6 @@ private[infra] trait AXI5XbarDecode {
 
   private val busLaneBits = log2Ceil(DataWidth / 8)
 
-  private def inRegion(
-      address: UInt,
-      length: UInt,
-      size: UInt,
-      burst: UInt,
-      region: PMARegion
-  ): Bool =
-    AXI5Burst.WithinWindow(
-      address,
-      length,
-      size,
-      burst,
-      BigInt(region.Base),
-      BigInt(region.EndExclusive)
-    )
-  private def inAnyRegion(
-      address: UInt,
-      length: UInt,
-      size: UInt,
-      burst: UInt,
-      regions: Seq[PMARegion]
-  ): Bool =
-    AnyOf(
-      regions.map(inRegion(address, length, size, burst, _))
-    )
-
   def isCLINT(address: UInt, length: UInt, size: UInt, burst: UInt): Bool =
     AXI5Burst.WithinWindow(
       address,
@@ -78,7 +52,6 @@ private[infra] trait AXI5XbarDecode {
   ): UInt = {
     val configSupported =
       size <= busLaneBits.U && (burst === 0.U || burst === 1.U)
-    val permittedRegions = if (isWrite) writableRegions else readableRegions
     val CLINTPermitted = if (isWrite) WritableCLINT else ReadableCLINT
     val PLICPermitted = if (isWrite) WritablePLIC else ReadablePLIC
     // PLIC 叶子只做单拍：不处理 AWLEN/WLAST，读响应只在首拍置 RLAST；
@@ -97,11 +70,10 @@ private[infra] trait AXI5XbarDecode {
             TargetPLIC,
             targetInvalid
           ),
-          Mux(
-            inAnyRegion(address, length, size, burst, permittedRegions),
-            targetSoCBus,
-            targetInvalid
-          )
+          // 开放地址空间：NPC 只把 CLINT/PLIC 留在内部，其余地址全部
+          // 转发到 SoCBus。PMA 不再作为“哪些地址存在”的白名单，地址
+          // 是否有效、设备是否存在由下游 SoC 的 AXI 响应决定。
+          targetSoCBus
         )
       )
     )
