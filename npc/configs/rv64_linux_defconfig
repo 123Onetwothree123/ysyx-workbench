@@ -126,7 +126,7 @@ CONFIG_HAS_CSR_SCOUNTEREN=y
 
 # 仿真/调试：与 rv64_sbi_fdt_defconfig 保持一致，保留 SDB 以便 --batch。
 CONFIG_ICACHE=y
-CONFIG_DCACHE=n
+CONFIG_DCACHE=y
 CONFIG_SDB=y
 CONFIG_TRACE=n
 CONFIG_FTRACE=n
