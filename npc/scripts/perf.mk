@@ -2,6 +2,29 @@
 # 性能元数据、综合与 perf
 # ============================================================================
 
+# 性能计数器/信号表的唯一数据源是 params/perf/*.json；构建时生成普通
+# C++ 模块，运行时不解析 JSON，也不生成任何 .def/.inc 宏表。
+PERF_JSON_DIR := $(abspath params/perf)
+PERF_GEN := $(abspath tools/PerfGen/perf_gen.py)
+PERF_GEN_DIR := $(abspath $(BUILD_DIR)/generated/perf)
+PERF_GENERATED := $(PERF_GEN_DIR)/PerfSignals.ixx \
+	$(PERF_GEN_DIR)/PerfTables.ixx
+PERF_JSON_SOURCES := $(PERF_JSON_DIR)/signals.json \
+	$(PERF_JSON_DIR)/counters.json
+
+$(PERF_GENERATED) &: $(PERF_JSON_SOURCES) $(PERF_GEN)
+	@mkdir -p "$(PERF_GEN_DIR)"
+	python3 "$(PERF_GEN)" \
+		--signals "$(PERF_JSON_DIR)/signals.json" \
+		--counters "$(PERF_JSON_DIR)/counters.json" \
+		--out-dir "$(PERF_GEN_DIR)"
+
+.PHONY: perf-gen
+perf-gen: $(PERF_GENERATED)
+	@python3 "$(PERF_GEN)" \
+		--signals "$(PERF_JSON_DIR)/signals.json" \
+		--counters "$(PERF_JSON_DIR)/counters.json" --check
+
 # The perf recipe's ordered sub-make reuses the RTL and metadata that its
 # successful synth prerequisite just produced.  All ordinary binary targets
 # retain the normal PHONY elaboration dependency.

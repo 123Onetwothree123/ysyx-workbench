@@ -208,8 +208,8 @@ void NPCSimResult::Save(
         {"综合目标频率(MHz)", [&] { return freq; }},
         {"综合面积(um^2)", [&] { return area; }},
     };
-    // 计数器/派生列顺序来自 PerfCounterList.def 的 CSV 顺序段；这里的
-    // 元数据列固定在表头，不参与该顺序表。
+    // 计数器/派生列顺序来自 params/perf/counters.json 的 csv 顺序段；这里
+    // 的元数据列固定在表头，不参与该顺序表。
     csv_fields.reserve(csv_fields.size() + npc::CSVColumnCount);
     for (const auto &column : npc::CSVColumnDescriptors)
     {
