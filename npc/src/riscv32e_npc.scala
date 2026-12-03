@@ -47,6 +47,9 @@ class riscv32e_npc_AXIRAM(
     val UARTRxReady = Output(Bool())
     val UARTTxValid = Output(Bool())
     val UARTTxData = Output(UInt(8.W))
+    // 由仿真顶层选择 UART 字符打印路径：Verilator 用 RTL printf，
+    // GSIM 用 harness 的 uart_tx_valid 输出，二者不能同时打开。
+    val UARTPrintEnable = Input(Bool())
     val UARTIRQ = Output(Bool())
   })
 
@@ -204,6 +207,7 @@ class riscv32e_npc_AXIRAM(
     io.AXI.AR.ARBURST <= 1.U && io.AXI.AR.ARLEN === 0.U
   UART.io.rxValid := io.UARTRxValid
   UART.io.rxData := io.UARTRxData
+  UART.io.printEnable := io.UARTPrintEnable
   UART.io.rdAddress := io.AXI.AR.ARADDR(2, 0)
   UART.io.ReadEnable := UARTARFire
   UART.io.wrAddress := AWAddress(2, 0)

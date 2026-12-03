@@ -212,6 +212,8 @@ DUT::DUT(SimulationContext &Context) : context{Context}
     dut->ram_init_data = 0;
     dut->uart_rx_valid = 0;
     dut->uart_rx_data = 0;
+    // Verilator 没有 GSIM 那样的 host UART 打印器，由 RTL printf 输出。
+    dut->uart_print_enable = 1;
 #endif
     if constexpr (npc::HasITrace || npc::HasIRingBuf)
     {

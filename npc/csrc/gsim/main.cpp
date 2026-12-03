@@ -151,6 +151,9 @@ int main(int argc, char **argv) {
   dut->set_ram_init_data(0);
   dut->set_uart_rx_valid(0);
   dut->set_uart_rx_data(0);
+  // GSIM 的 UART 字符由本 harness 从 uart_tx_valid 打印到 stdout；
+  // 关闭 RTL 内 printf(stderr)，否则同一字符会输出两份。
+  dut->set_uart_print_enable(0);
   dut->set_debug_gpr_raddr(GprA0Index);
 
   if (const auto error{LoadImage(*dut, image)}; !error.empty()) {

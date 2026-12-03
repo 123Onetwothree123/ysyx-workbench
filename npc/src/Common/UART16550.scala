@@ -39,6 +39,11 @@ class UART16550(
     val wrAddress = Input(UInt(AddressWidth.W))
     val WriteEnable = Input(Bool())
     val wrData = Input(UInt(8.W))
+    // 是否为 THR 写入生成 RTL 侧字符打印。
+    // Verilator 等没有 host UART 打印器的后端保持为 1；GSIM 的 harness
+    // 自己从 uart_tx_valid 打印，因此由 main.cpp 置 0，避免同一字符
+    // 同时经 RTL printf(stderr) 和 harness putchar(stdout) 输出两次。
+    val printEnable = Input(Bool())
     // THR 写入的 host 可见副本。仅用于仿真器 marker/检查点触发，
     // 不改变 16550 的 TX 行为。
     val txValid = Output(Bool())
@@ -130,10 +135,12 @@ class UART16550(
     when(wrOffset === 0.U) {
       when(lcr(7)) { divisorLow := io.wrData }
         .otherwise {
-          // THR：进入 THRE=0、TEMT=0 的发送窗口，并清除尚未处理的
-          // THRE pending。UART 字符统一由仿真 harness 从 uart_tx_valid
-          // 打印；这里不能再 printf，否则 GSIM 的 RTL gprintf(stderr)
-          // 会和 harness 的 putchar(stdout) 重复输出。
+          // THR：按后端选择打印路径。Verilator 没有 host 侧 UART 打印器，
+          // 由 RTL printf 输出；GSIM 的 main.cpp 关闭 printEnable，改用
+          // uart_tx_valid 统一打印，避免 stdout/stderr 各打一份。
+          when(io.printEnable) { printf("%c", io.wrData) }
+          // 进入 THRE=0、TEMT=0 的发送窗口，并清除尚未处理的
+          // THRE pending。
           thrHold := TxHoldCycles.U
           txShift := TxShiftCycles.U
           threPending := false.B

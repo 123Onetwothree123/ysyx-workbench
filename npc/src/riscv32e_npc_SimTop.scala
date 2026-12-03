@@ -43,6 +43,9 @@ class Riscv32eNpcSimTop(
   val `uart_rx_ready` = IO(Output(Bool()))
   val `uart_tx_valid` = IO(Output(Bool()))
   val `uart_tx_data` = IO(Output(UInt(8.W)))
+  // 1：UART16550 在 RTL 内 printf（Verilator）；0：由 GSIM harness
+  // 从 uart_tx_valid 打印，避免同一字符输出两次。
+  val `uart_print_enable` = IO(Input(Bool()))
   val `uart_irq` = IO(Output(Bool()))
   val `trap_valid` = IO(Output(Bool()))
   val `trap_pc` = IO(Output(UInt(32.W)))
@@ -319,6 +322,7 @@ class Riscv32eNpcSimTop(
   ram.io.hostWriteData := `ram_init_data`
   ram.io.UARTRxValid := `uart_rx_valid`
   ram.io.UARTRxData := `uart_rx_data`
+  ram.io.UARTPrintEnable := `uart_print_enable`
   `uart_rx_ready` := ram.io.UARTRxReady
   `uart_tx_valid` := ram.io.UARTTxValid
   `uart_tx_data` := ram.io.UARTTxData
