@@ -15,6 +15,7 @@ import npc.CSRSnapshot;
 import Platform;
 import npc.Output;
 import npc.NPCConfig;
+import npc.PerfTables;
 import npc.trace.itrace;
 import npc.trace.disasm;
 import npc.trace.mtrace;
@@ -507,25 +508,9 @@ void DUT::step()
     if (tracer)
         tracer->Dump(cycle * 2);
     // pre-edge 事件沿前采样；关闭的计数器 RTL 绑 0。端口映射由
-    // csrc/sim/PerfSignalList.def 同时生成 PerfSignals 成员。
+    // npc.PerfTables 的 FillPerfSignalsPre 从 perf JSON 生成。
     npc::PerfSignals perf_signals{};
-#define NPC_PERF_PRE(Type, Name, Port) \
-    perf_signals.Name = static_cast<Type>(dut->Port);
-#define NPC_PERF_POST(Type, Name, Port)
-#define NPC_PERF_SPECIAL_PRE(Type, Name, Expression) \
-    perf_signals.Name = static_cast<Type>(Expression);
-#define NPC_PERF_SPECIAL_POST(Type, Name, Expression)
-#define NPC_PERF_SIGNAL(Phase, Type, Name, Port) \
-    NPC_PERF_##Phase(Type, Name, Port)
-#define NPC_PERF_SIGNAL_SPECIAL(Phase, Type, Name, Expression) \
-    NPC_PERF_SPECIAL_##Phase(Type, Name, Expression)
-#include "sim/PerfSignalList.def"
-#undef NPC_PERF_SIGNAL_SPECIAL
-#undef NPC_PERF_SIGNAL
-#undef NPC_PERF_SPECIAL_POST
-#undef NPC_PERF_SPECIAL_PRE
-#undef NPC_PERF_POST
-#undef NPC_PERF_PRE
+    npc::FillPerfSignalsPre(dut, perf_signals);
     dut->clock = 1;
     dut->eval();
     if (tracer)
@@ -589,23 +574,7 @@ if constexpr (npc::HasDicArchCounter)
     {
         ++instructions;
     }
-#define NPC_PERF_PRE(Type, Name, Port)
-#define NPC_PERF_POST(Type, Name, Port) \
-    perf_signals.Name = static_cast<Type>(dut->Port);
-#define NPC_PERF_SPECIAL_PRE(Type, Name, Expression)
-#define NPC_PERF_SPECIAL_POST(Type, Name, Expression) \
-    perf_signals.Name = static_cast<Type>(Expression);
-#define NPC_PERF_SIGNAL(Phase, Type, Name, Port) \
-    NPC_PERF_##Phase(Type, Name, Port)
-#define NPC_PERF_SIGNAL_SPECIAL(Phase, Type, Name, Expression) \
-    NPC_PERF_SPECIAL_##Phase(Type, Name, Expression)
-#include "sim/PerfSignalList.def"
-#undef NPC_PERF_SIGNAL_SPECIAL
-#undef NPC_PERF_SIGNAL
-#undef NPC_PERF_SPECIAL_POST
-#undef NPC_PERF_SPECIAL_PRE
-#undef NPC_PERF_POST
-#undef NPC_PERF_PRE
+    npc::FillPerfSignalsPost(dut, perf_signals);
     perf.Sample(perf_signals);
 }
     if constexpr (npc::HasITrace && !npc::HasITraceWriteFile)

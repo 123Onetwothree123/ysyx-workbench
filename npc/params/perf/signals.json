@@ -1,0 +1,682 @@
+{
+  "signals": [
+    {
+      "phase": "PRE",
+      "type": "bool",
+      "name": "ifu_fetch",
+      "port": "perf_ifu_fetch"
+    },
+    {
+      "phase": "PRE",
+      "type": "bool",
+      "name": "exu_done",
+      "port": "perf_exu_done"
+    },
+    {
+      "phase": "PRE",
+      "type": "bool",
+      "name": "lsu_load",
+      "port": "perf_lsu_load"
+    },
+    {
+      "phase": "PRE",
+      "type": "bool",
+      "name": "lsu_store",
+      "port": "perf_lsu_store"
+    },
+    {
+      "phase": "PRE",
+      "type": "bool",
+      "name": "mdu_req",
+      "port": "perf_mdu_req"
+    },
+    {
+      "phase": "PRE",
+      "type": "bool",
+      "name": "mdu_done",
+      "port": "perf_mdu_done"
+    },
+    {
+      "phase": "PRE",
+      "type": "unsigned",
+      "name": "mdu_op",
+      "port": "perf_mdu_op"
+    },
+    {
+      "phase": "PRE",
+      "type": "unsigned",
+      "name": "exu_event_kind",
+      "special": "exu_event_kind"
+    },
+    {
+      "phase": "PRE",
+      "type": "bool",
+      "name": "ifu_stall_redirect",
+      "port": "perf_ifu_stall_redirect"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "mdu_active",
+      "port": "perf_mdu_active"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "mdu_wait",
+      "port": "perf_mdu_wait"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "ifu_stall_pipeline",
+      "port": "perf_ifu_stall_pipeline"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "ifu_stall_axi",
+      "port": "perf_ifu_stall_axi"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "ifu_stall_ar",
+      "port": "perf_ifu_stall_ar"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "ifu_stall_r",
+      "port": "perf_ifu_stall_r"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "ifu_stall_idle",
+      "port": "perf_ifu_stall_idle"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "execution_active",
+      "port": "perf_execution_active"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "exu_stall_lsu",
+      "port": "perf_exu_stall_lsu"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "mem_waitslot",
+      "port": "perf_mem_waitslot"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "alu_op",
+      "port": "perf_alu_op"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "mem_op",
+      "port": "perf_mem_op"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "csr_op",
+      "port": "perf_csr_op"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "branch_op",
+      "port": "perf_branch_op"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "lsu_active",
+      "port": "perf_lsu_active"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "lsu_load_active",
+      "port": "perf_lsu_load_active"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "lsu_store_active",
+      "port": "perf_lsu_store_active"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "lsu_stall_read_ar",
+      "port": "perf_lsu_stall_read_ar"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "lsu_stall_read_r",
+      "port": "perf_lsu_stall_read_r"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "lsu_stall_write_req",
+      "port": "perf_lsu_stall_write_req"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "lsu_stall_write_b",
+      "port": "perf_lsu_stall_write_b"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "icache_hit",
+      "port": "perf_icache_hit"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "icache_miss",
+      "port": "perf_icache_miss"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "dcache_hit",
+      "port": "perf_dcache_hit"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "dcache_miss",
+      "port": "perf_dcache_miss"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "dcache_refill_req",
+      "port": "perf_dcache_refill_req"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "dcache_refill_resp",
+      "port": "perf_dcache_refill_resp"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "idu_stall_raw",
+      "port": "perf_idu_stall_raw"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "idu_stall_raw_loaduse",
+      "port": "perf_idu_stall_raw_loaduse"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "idu_stall_raw_alu",
+      "port": "perf_idu_stall_raw_alu"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "exu_idle_noinput",
+      "port": "perf_exu_idle_noinput"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "trap_valid",
+      "port": "debug_trap_valid"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "btb_hit",
+      "port": "perf_btb_hit"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "btb_miss",
+      "port": "perf_btb_miss"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "jal_btb_hit",
+      "port": "perf_jal_btb_hit"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "ras_hit",
+      "port": "perf_ras_hit"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "branch_mispredict",
+      "port": "perf_branch_mispredict"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "itlb_hit",
+      "port": "perf_itlb_hit"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "itlb_miss",
+      "port": "perf_itlb_miss"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "dtlb_hit",
+      "port": "perf_dtlb_hit"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "dtlb_miss",
+      "port": "perf_dtlb_miss"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "tlb_refill",
+      "port": "perf_tlb_refill"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "fpu_req",
+      "port": "perf_fpu_req"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "fpu_done",
+      "port": "perf_fpu_done"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "axi_ar",
+      "port": "perf_axi_ar"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "axi_aw",
+      "port": "perf_axi_aw"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "axi_r",
+      "port": "perf_axi_r"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "axi_w",
+      "port": "perf_axi_w"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "axi_b",
+      "port": "perf_axi_b"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "load_op",
+      "port": "perf_load_op"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "store_op",
+      "port": "perf_store_op"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "amo_op",
+      "port": "perf_amo_op"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "branch_taken",
+      "port": "perf_branch_taken"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "branch_not_taken",
+      "port": "perf_branch_not_taken"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "tlb_flush",
+      "port": "perf_tlb_flush"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "fpu_active",
+      "port": "perf_fpu_active"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "fence_op",
+      "port": "perf_fence_op"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "rvc_inst",
+      "port": "perf_rvc_inst"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "system_op",
+      "port": "perf_system_op"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "icache_refill",
+      "port": "perf_icache_refill"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "dcache_refill",
+      "port": "perf_dcache_refill"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "timer_irq",
+      "port": "perf_timer_irq"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "external_irq",
+      "port": "perf_external_irq"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "interrupt_taken",
+      "port": "perf_interrupt_taken"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "wbuf_full",
+      "port": "perf_wbuf_full"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "wbuf_drain",
+      "port": "perf_wbuf_drain"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "csr_read",
+      "port": "perf_csr_read"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "csr_write",
+      "port": "perf_csr_write"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "mul_active",
+      "port": "perf_mul_active"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "div_active",
+      "port": "perf_div_active"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "ptw_walk",
+      "port": "perf_ptw_walk"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "ptw_walk_cycle",
+      "port": "perf_ptw_walk_cycle"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "page_fault",
+      "port": "perf_page_fault"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "ras_miss",
+      "port": "perf_ras_miss"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "redirect_branch",
+      "port": "perf_redirect_branch"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "redirect_fence_i",
+      "port": "perf_redirect_fence_i"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "redirect_trap",
+      "port": "perf_redirect_trap"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "redirect_mret",
+      "port": "perf_redirect_mret"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "fpu_stall",
+      "port": "perf_fpu_stall"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "illegal_inst",
+      "port": "perf_illegal_inst"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "axi_stall",
+      "port": "perf_axi_stall"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "axi_error",
+      "port": "perf_axi_error"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "fpu_divsqrt",
+      "port": "perf_fpu_divsqrt"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "fpu_fma",
+      "port": "perf_fpu_fma"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "fpu_exception",
+      "port": "perf_fpu_exception"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "csr_illegal",
+      "port": "perf_csr_illegal"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "plic_claim",
+      "port": "perf_plic_claim"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "plic_complete",
+      "port": "perf_plic_complete"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "flush_cycle",
+      "port": "perf_flush_cycle"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "uncached_access",
+      "port": "perf_uncached_access"
+    },
+    {
+      "phase": "POST",
+      "type": "unsigned",
+      "name": "wbuf_count",
+      "port": "perf_wbuf_count"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "tlb_superpage_hit",
+      "port": "perf_tlb_superpage_hit"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "tlb_asid_hit",
+      "port": "perf_tlb_asid_hit"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "icache_line_fill",
+      "port": "perf_icache_line_fill"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "dcache_line_fill",
+      "port": "perf_dcache_line_fill"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "dcache_writeback",
+      "port": "perf_dcache_writeback"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "irq_pending",
+      "port": "perf_irq_pending"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "wfi_inst",
+      "port": "perf_wfi_inst"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "issue_occupancy",
+      "port": "perf_issue_occupancy"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "retire_occupancy",
+      "port": "perf_retire_occupancy"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "bubble_cycle",
+      "port": "perf_bubble_cycle"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "div_done",
+      "port": "perf_div_done"
+    },
+    {
+      "phase": "POST",
+      "type": "unsigned",
+      "name": "div_iterations",
+      "port": "perf_div_iterations"
+    },
+    {
+      "phase": "POST",
+      "type": "bool",
+      "name": "div_early_out",
+      "port": "perf_div_early_out"
+    }
+  ]
+}

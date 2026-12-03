@@ -1,32 +1,22 @@
 export module npc.DicArchCounterStats;
 import std;
-
 // CounterId 的顺序就是 DicArchCounterStats::Values 的存储顺序，也是
-// CounterDescriptors 的下标。两者由 csrc/sim/PerfCounterList.def 同时展开，
-// 不再维护独立的字段表和 descriptor 索引。
-export enum class CounterId : std::size_t
-{
-#define NPC_COUNTER(Id, ...) Id,
-#define NPC_EVENT_COUNTER(Id, ...) Id,
-#define NPC_LATENCY_COUNTER(Id, ...) Id,
-#define NPC_TEXT_COUNTER(Id, ...) Id,
-#define NPC_INTERNAL_COUNTER(Id, ...) Id,
-// CSV 列顺序段不参与枚举展开。
-#define NPC_CSV_COUNTER(...)
-#define NPC_CSV_DERIVED(...)
-#include "sim/PerfCounterList.def"
-#undef NPC_CSV_DERIVED
-#undef NPC_CSV_COUNTER
-#undef NPC_INTERNAL_COUNTER
-#undef NPC_TEXT_COUNTER
-#undef NPC_LATENCY_COUNTER
-#undef NPC_EVENT_COUNTER
-#undef NPC_COUNTER
-    Count,
-};
+// CounterDescriptors 的下标。两者由同一份 perf JSON 生成，不再维护独立的
+// 字段表和 descriptor 索引。
+export import npc.PerfTables;
+export import npc.PerfTypes;
 
-export inline constexpr std::size_t CounterCount{
-    static_cast<std::size_t>(CounterId::Count)};
+// 历史消费者在全局命名空间使用 CounterId / PerfEvent*；保留这些别名，
+// 数据与枚举本体由 npc.PerfTables / npc.PerfTypes 提供。
+export using CounterId = npc::CounterId;
+export inline constexpr std::size_t CounterCount = npc::CounterCount;
+export inline constexpr unsigned PerfEventALU = npc::PerfEventALU;
+export inline constexpr unsigned PerfEventMEM = npc::PerfEventMEM;
+export inline constexpr unsigned PerfEventCSR = npc::PerfEventCSR;
+export inline constexpr unsigned PerfEventBRANCH = npc::PerfEventBRANCH;
+export inline constexpr unsigned PerfEventJAL = npc::PerfEventJAL;
+export inline constexpr unsigned PerfEventJALR = npc::PerfEventJALR;
+export inline constexpr unsigned PerfEventAll = npc::PerfEventAll;
 
 export struct DicArchCounterStats
 {
@@ -65,15 +55,6 @@ export constexpr std::size_t ClassifiedInstructionCount(const DicArchCounterStat
 // 与 RTL 的 PerfEventKind 编码保持一致。把事件归类集中在可测试函数中，
 // 避免 JAL/JALR 只增加子计数却漏掉 branch/jump 总数。enabled 位掩码让
 // 单计数器开关关闭的类型不再参与分类统计（默认全开保持原语义）。
-export inline constexpr unsigned PerfEventALU = 1U << 0;
-export inline constexpr unsigned PerfEventMEM = 1U << 1;
-export inline constexpr unsigned PerfEventCSR = 1U << 2;
-export inline constexpr unsigned PerfEventBRANCH = 1U << 3;
-export inline constexpr unsigned PerfEventJAL = 1U << 4;
-export inline constexpr unsigned PerfEventJALR = 1U << 5;
-export inline constexpr unsigned PerfEventAll =
-    PerfEventALU | PerfEventMEM | PerfEventCSR | PerfEventBRANCH | PerfEventJAL |
-    PerfEventJALR;
 export constexpr void RecordExecutionEvent(
     DicArchCounterStats &stats, unsigned event_kind,
     unsigned enabled = PerfEventAll) noexcept

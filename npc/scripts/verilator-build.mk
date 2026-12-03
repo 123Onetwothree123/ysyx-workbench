@@ -9,6 +9,9 @@ endif
 # wrapper 时仍回退到仓库内的兼容路径。
 NPC_CONFIG_MODULE ?= $(NPC_CSRC_DIR)/generated/NPCConfigModule.ixx
 NPC_IMAGE_LAYOUT_MODULE ?= $(NPC_CSRC_DIR)/generated/BoardImageLayout.ixx
+# 性能表由顶层 Makefile 在构建前生成；独立调用本 wrapper 时使用默认
+# 的 build/generated/perf 兼容路径。
+NPC_PERF_GEN_DIR ?= $(abspath $(NPC_CSRC_DIR)/../build/generated/perf)
 NPC_CONFIG_JSON := $(abspath $(NPC_CSRC_DIR)/../include/generated/NPCConfigFlat.json)
 NPC_CONFIG_EFFECTIVE_JSON ?=
 ifneq ($(wildcard $(NPC_CONFIG_EFFECTIVE_JSON)),)
@@ -93,6 +96,10 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/log/log.ixx \
   $(NPC_CSRC_DIR)/unicode.ixx \
   $(NPC_CSRC_DIR)/ScopeExit.ixx \
+  $(NPC_PERF_GEN_DIR)/PerfSignals.ixx \
+  $(NPC_CSRC_DIR)/sim/PerfTypes.ixx \
+  $(NPC_CSRC_DIR)/sim/PerfBindings.ixx \
+  $(NPC_PERF_GEN_DIR)/PerfTables.ixx \
   $(NPC_CSRC_DIR)/DicArchCounterStats.ixx \
   $(NPC_CSRC_DIR)/sim/PerfCounterDescriptors.ixx \
   $(NPC_CSRC_DIR)/NPCTrap.ixx \
