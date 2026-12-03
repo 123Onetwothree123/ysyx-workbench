@@ -47,9 +47,10 @@ HDLcode/**/obj_dir/
 /vendor/**/obj_dir/
 
 
-# 实验/检查点构建目录不纳入版本管理
+# 实验/检查点构建目录、结果目录不纳入版本管理
 /npc/build-*/
 npc/checkpoints/
+/NPCSimResult/
 !/riscv-tests-am/**
 !/rt-thread-am/**
 !/riscv-arch-test-am/**
