@@ -1,3 +1,0 @@
-[alias]
-xtask = "run --locked --package xtask --release --"
-prototyper = "xtask prototyper"

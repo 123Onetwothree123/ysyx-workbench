@@ -19,6 +19,7 @@
 !*.[cSh]
 !*.ld
 !*.v
+!*.sv
 !*.cpp
 !*.cc
 !.gitignore

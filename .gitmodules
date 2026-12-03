@@ -44,3 +44,15 @@
 [submodule "vendor/test-suites/litmus-tests-riscv"]
 	path = vendor/test-suites/litmus-tests-riscv
 	url = https://github.com/litmus-tests/litmus-tests-riscv.git
+[submodule "vendor/rustsbi"]
+	path = vendor/rustsbi
+	url = https://github.com/rustsbi/rustsbi.git
+[submodule "vendor/fudian"]
+	path = vendor/fudian
+	url = https://github.com/OpenXiangShan/fudian.git
+[submodule "vendor/berkeley-hardfloat"]
+	path = vendor/berkeley-hardfloat
+	url = https://github.com/ucb-bar/berkeley-hardfloat.git
+[submodule "vendor/elau"]
+	path = vendor/elau
+	url = https://github.com/pulp-platform/ELAU.git
