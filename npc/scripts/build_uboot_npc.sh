@@ -7,7 +7,7 @@ WORKBENCH_HOME="${WORKBENCH_HOME:-$(cd -- "$NPC_HOME/.." && pwd)}"
 OUT="${NPC_UBOOT_OUT_DIR:-$NPC_HOME/build/uboot}"
 UBOOT_DIR="$WORKBENCH_HOME/vendor/u-boot"
 UBOOT_BUILD="$OUT/uboot-build"
-UBOOT_DEFCONFIG="${NPC_UBOOT_DEFCONFIG:-nemu_riscv64_smode_defconfig}"
+UBOOT_DEFCONFIG="${NPC_UBOOT_DEFCONFIG:-npc_riscv64_smode_defconfig}"
 CROSS_COMPILE="${CROSS_COMPILE:-riscv64-linux-gnu-}"
 JOBS="${NPC_UBOOT_JOBS:-0}"
 if [[ "$JOBS" == "0" ]]; then
@@ -20,12 +20,11 @@ NEXT_ADDR="${SBI_NEXT_ADDR:-0x80200000}"
 DTB_ADDR="${SBI_FDT_ADDR:-0x83f00000}"
 RAM_BASE="${NPC_RAM_BASE:-0x80000000}"
 RAM_SIZE="${NPC_RAM_SIZE:-0x04000000}"
-EFI_APP_ADDR="${NPC_UBOOT_EFI_APP_ADDR:-0x80600000}"
+BOOT_SCRIPT_ADDR="${NPC_UBOOT_EFI_APP_ADDR:-0x80600000}"
 INITRAMFS_ADDR="${NPC_UBOOT_INITRAMFS_ADDR:-0x80800000}"
 KERNEL_ADDR="${NPC_UBOOT_KERNEL_ADDR:-0x81000000}"
-BOOTARGS="${NPC_UBOOT_BOOTARGS:-console=ttyS0,115200 earlycon=sbi no5lvl cpuidle.off=1 loglevel=7}"
-BOOTDELAY="${NPC_UBOOT_BOOTDELAY:--1}"
-EFI_APP_PATH="${NPC_UBOOT_EFI_APP_PATH:-}"
+BOOTARGS="${NPC_UBOOT_BOOTARGS:-console=ttyS0,115200 earlycon=sbi no5lvl cpuidle.off=1 loglevel=7 ignore_loglevel init_on_alloc=0 init_on_free=0}"
+BOOTDELAY="${NPC_UBOOT_BOOTDELAY:-0}"
 INITRAMFS_PATH="${NPC_UBOOT_INITRAMFS_PATH:-}"
 KERNEL_PATH="${NPC_UBOOT_KERNEL_PATH:-}"
 SBI_IMPL="${SBI_IMPL:-opensbi}"
@@ -69,8 +68,8 @@ resolve_path() {
 [[ "${SBI_FDT_ENABLE:-n}" == "y" ]] || die \
 	"SBI_FDT_ENABLE=${SBI_FDT_ENABLE:-n}；U-Boot 需要 a1=DTB"
 [[ "$SBI_IMPL" == "opensbi" ]] || die "当前脚本只支持 SBI_IMPL=opensbi"
-[[ -d "$UBOOT_DIR/board/nemu/riscv64" ]] || die \
-	"找不到 U-Boot 板级目录：$UBOOT_DIR/board/nemu/riscv64"
+[[ -d "$UBOOT_DIR/board/npc/riscv64" ]] || die \
+	"找不到 U-Boot 板级目录：$UBOOT_DIR/board/npc/riscv64"
 [[ -d "$SBI_VENDOR_DIR" ]] || die "找不到 OpenSBI 源码：$SBI_VENDOR_DIR"
 command -v "${CROSS_COMPILE}gcc" >/dev/null || die \
 	"找不到 ${CROSS_COMPILE}gcc"
@@ -81,7 +80,7 @@ NEXT_NUM="$(parse_int SBI_NEXT_ADDR "$NEXT_ADDR")"
 DTB_ADDR_NUM="$(parse_int SBI_FDT_ADDR "$DTB_ADDR")"
 RAM_BASE_NUM="$(parse_int NPC_RAM_BASE "$RAM_BASE")"
 RAM_SIZE_NUM="$(parse_int NPC_RAM_SIZE "$RAM_SIZE")"
-EFI_APP_ADDR_NUM="$(parse_int NPC_UBOOT_EFI_APP_ADDR "$EFI_APP_ADDR")"
+BOOT_SCRIPT_ADDR_NUM="$(parse_int NPC_UBOOT_EFI_APP_ADDR "$BOOT_SCRIPT_ADDR")"
 INITRAMFS_ADDR_NUM="$(parse_int NPC_UBOOT_INITRAMFS_ADDR "$INITRAMFS_ADDR")"
 KERNEL_ADDR_NUM="$(parse_int NPC_UBOOT_KERNEL_ADDR "$KERNEL_ADDR")"
 RAM_END_NUM=$((RAM_BASE_NUM + RAM_SIZE_NUM))
@@ -100,7 +99,7 @@ RAM_END_NUM=$((RAM_BASE_NUM + RAM_SIZE_NUM))
 (( DTB_ADDR_NUM >= RAM_BASE_NUM && DTB_ADDR_NUM + 0x10000 <= RAM_END_NUM )) || die \
 	"SBI_FDT_ADDR=0x$(printf '%x' "$DTB_ADDR_NUM") 超出 RAM"
 for pair in \
-	"NPC_UBOOT_EFI_APP_ADDR:$EFI_APP_ADDR_NUM" \
+	"NPC_UBOOT_EFI_APP_ADDR:$BOOT_SCRIPT_ADDR_NUM" \
 	"NPC_UBOOT_INITRAMFS_ADDR:$INITRAMFS_ADDR_NUM" \
 	"NPC_UBOOT_KERNEL_ADDR:$KERNEL_ADDR_NUM"; do
 	name="${pair%%:*}"
@@ -108,8 +107,8 @@ for pair in \
 	(( value % 4096 == 0 )) || die "$name=0x$(printf '%x' "$value") 必须 4 KiB 对齐"
 	(( value > NEXT_NUM )) || die "$name=0x$(printf '%x' "$value") 位于 U-Boot 之前"
 done
-(( EFI_APP_ADDR_NUM < INITRAMFS_ADDR_NUM && INITRAMFS_ADDR_NUM < KERNEL_ADDR_NUM )) || \
-	die "EFI 应用/initramfs/内核地址必须按顺序递增"
+(( BOOT_SCRIPT_ADDR_NUM < INITRAMFS_ADDR_NUM && INITRAMFS_ADDR_NUM < KERNEL_ADDR_NUM )) || \
+	die "boot script/initramfs/内核地址必须按顺序递增"
 (( KERNEL_ADDR_NUM < DTB_ADDR_NUM )) || die \
 	"内核地址 0x$(printf '%x' "$KERNEL_ADDR_NUM") 必须位于 DTB 之前"
 if [[ "$SBI_TIMEBASE_FREQ" =~ ^[0-9]+$ ]] && (( SBI_TIMEBASE_FREQ > 0 )); then
@@ -193,11 +192,6 @@ DTB_PATH="$OUT/dtb/npc.dtb"
 [[ -f "$DTB_PATH" ]] || die "没有生成 $DTB_PATH"
 DTB_BYTES="$(stat -c '%s' "$DTB_PATH")"
 
-if [[ -n "$EFI_APP_PATH" ]]; then
-	EFI_APP="$(resolve_path "$EFI_APP_PATH")"
-else
-	EFI_APP=""
-fi
 if [[ -n "$INITRAMFS_PATH" ]]; then
 	INITRAMFS="$(resolve_path "$INITRAMFS_PATH")"
 else
@@ -208,21 +202,51 @@ if [[ -n "$KERNEL_PATH" ]]; then
 else
 	KERNEL=""
 fi
-[[ -z "$EFI_APP" || -f "$EFI_APP" ]] || die "EFI 应用不存在：$EFI_APP"
 [[ -z "$INITRAMFS" || -f "$INITRAMFS" ]] || die "initramfs 不存在：$INITRAMFS"
 [[ -z "$KERNEL" || -f "$KERNEL" ]] || die "EFI 内核不存在：$KERNEL"
 
-if [[ -n "$INITRAMFS" && -z "$EFI_APP" ]]; then
-	EFI_APP="$UBOOT_BUILD/lib/efi_loader/initrddump.efi"
-	[[ -f "$EFI_APP" ]] || die "找不到 U-Boot initrddump.efi：$EFI_APP"
-fi
+# 生成 direct-NPC U-Boot 自动启动脚本，放在 0x80600000。
+# U-Boot 的 CONFIG_BOOTCOMMAND 是 "source 0x80600000"，所以上电后会
+# 自动执行这里生成的 npc_reserve / mw / bootefi，不需要人工输入。
+BOOT_SCRIPT="$OUT/npc-boot.scr"
+BOOT_SCRIPT_CMD="$OUT/npc-boot.cmd"
+MKIMAGE="$UBOOT_BUILD/tools/mkimage"
+[[ -x "$MKIMAGE" ]] || die "找不到 U-Boot mkimage：$MKIMAGE"
 
-(( NEXT_NUM + UBOOT_BYTES <= EFI_APP_ADDR_NUM )) || die \
-	"U-Boot $UBOOT_BYTES 字节与 EFI 应用地址 0x$(printf '%x' "$EFI_APP_ADDR_NUM") 重叠"
+{
+	printf 'setenv bootargs %s\n' "$BOOTARGS"
+	if [[ -n "$INITRAMFS" ]]; then
+		printf 'npc_reserve 0x%x 0x%x\n' "$INITRAMFS_ADDR_NUM" "$(stat -c '%s' "$INITRAMFS")"
+	fi
+	if [[ -n "$KERNEL" ]]; then
+		printf 'npc_reserve 0x%x 0x%x\n' "$KERNEL_ADDR_NUM" "$(stat -c '%s' "$KERNEL")"
+	fi
+	printf 'mw.b 0x10000001 0\n'
+	printf 'mw.b 0x10000002 0x07\n'
+	printf 'mw.l 0x0c002080 0\n'
+	printf 'mw.l 0x0c201000 7\n'
+	if [[ -n "$KERNEL" ]]; then
+		if [[ -n "$INITRAMFS" ]]; then
+			printf 'bootefi 0x%x:0x%x 0x%x:0x%x\n' \
+				"$KERNEL_ADDR_NUM" "$(stat -c '%s' "$KERNEL")" \
+				"$INITRAMFS_ADDR_NUM" "$(stat -c '%s' "$INITRAMFS")"
+		else
+			printf 'bootefi 0x%x:0x%x\n' "$KERNEL_ADDR_NUM" "$(stat -c '%s' "$KERNEL")"
+		fi
+	else
+		printf 'echo "NPC: no kernel provided; stopping at U-Boot prompt"\n'
+	fi
+} >"$BOOT_SCRIPT_CMD"
+
+"$MKIMAGE" -A riscv -O linux -T script -C none -n 'NPC auto boot' \
+	-d "$BOOT_SCRIPT_CMD" "$BOOT_SCRIPT" >/dev/null
+
+(( NEXT_NUM + UBOOT_BYTES <= BOOT_SCRIPT_ADDR_NUM )) || die \
+	"U-Boot $UBOOT_BYTES 字节与 boot script 地址 0x$(printf '%x' "$BOOT_SCRIPT_ADDR_NUM") 重叠"
 for pair in \
 	"initramfs:$INITRAMFS:$INITRAMFS_ADDR_NUM" \
 	"kernel:$KERNEL:$KERNEL_ADDR_NUM" \
-	"efi_app:$EFI_APP:$EFI_APP_ADDR_NUM"; do
+	"boot_script:$BOOT_SCRIPT:$BOOT_SCRIPT_ADDR_NUM"; do
 	name="${pair%%:*}"
 	rest="${pair#*:}"
 	path="${rest%%:*}"
@@ -243,10 +267,10 @@ NPC_UBOOT_PACK_BIN="${NPC_UBOOT_PACK_BIN:-$WORKBENCH_HOME/npc/tools/build/pack_u
 [[ -x "$NPC_UBOOT_PACK_BIN" ]] || die \
 	"找不到 U-Boot 打包工具：$NPC_UBOOT_PACK_BIN（先运行 make uboot-image）"
 "$NPC_UBOOT_PACK_BIN" "$OUT/npc-uboot.bin" "$FW_BIN" "$UBOOT_BIN" \
-	"$EFI_APP" "$INITRAMFS" "$KERNEL" \
+	"$BOOT_SCRIPT" "$INITRAMFS" "$KERNEL" \
 	"$((FW_BASE_NUM - RAM_BASE_NUM))" \
 	"$((NEXT_NUM - RAM_BASE_NUM))" \
-	"$((EFI_APP_ADDR_NUM - RAM_BASE_NUM))" \
+	"$((BOOT_SCRIPT_ADDR_NUM - RAM_BASE_NUM))" \
 	"$((INITRAMFS_ADDR_NUM - RAM_BASE_NUM))" \
 	"$((KERNEL_ADDR_NUM - RAM_BASE_NUM))" \
 	"$((DTB_ADDR_NUM - RAM_BASE_NUM))" \
@@ -271,13 +295,11 @@ PACK_INFO="$OUT/npc-uboot.bin.info"
 	echo "dtb_addr=0x$(printf '%x' "$DTB_ADDR_NUM")"
 	echo "dtb_bytes=$DTB_BYTES"
 	echo "dtb_sha256=$(sha256sum "$DTB_PATH" | cut -d' ' -f1)"
-	if [[ -n "$EFI_APP" ]]; then
-		echo "efi_app=$EFI_APP"
-		echo "efi_app_addr=0x$(printf '%x' "$EFI_APP_ADDR_NUM")"
-		echo "efi_app_bytes=$(stat -c '%s' "$EFI_APP")"
-		printf 'efi_app_bytes_hex=0x%x\n' "$(stat -c '%s' "$EFI_APP")"
-		echo "efi_app_sha256=$(sha256sum "$EFI_APP" | cut -d' ' -f1)"
-	fi
+	echo "boot_script=$BOOT_SCRIPT"
+	echo "boot_script_addr=0x$(printf '%x' "$BOOT_SCRIPT_ADDR_NUM")"
+	echo "boot_script_bytes=$(stat -c '%s' "$BOOT_SCRIPT")"
+	printf 'boot_script_bytes_hex=0x%x\n' "$(stat -c '%s' "$BOOT_SCRIPT")"
+	echo "boot_script_sha256=$(sha256sum "$BOOT_SCRIPT" | cut -d' ' -f1)"
 	if [[ -n "$INITRAMFS" ]]; then
 		echo "initrd=$INITRAMFS"
 		echo "initrd_addr=0x$(printf '%x' "$INITRAMFS_ADDR_NUM")"
@@ -302,8 +324,6 @@ fi
 if [[ -n "$INITRAMFS" ]]; then
 	info "initramfs：0x$(printf '%x' "$INITRAMFS_ADDR_NUM")（$(stat -c '%s' "$INITRAMFS") 字节）"
 fi
-if [[ -n "$EFI_APP" ]]; then
-	info "EFI 应用：0x$(printf '%x' "$EFI_APP_ADDR_NUM")（$(stat -c '%s' "$EFI_APP") 字节）"
-fi
-info "运行：cd $NPC_HOME && ./build/npc $OUT/npc-uboot.bin --batch"
+info "自动启动脚本：0x$(printf '%x' "$BOOT_SCRIPT_ADDR_NUM")（$(stat -c '%s' "$BOOT_SCRIPT") 字节）"
+info "运行：$NPC_HOME/build/ysyx_26030103_npc $OUT/npc-uboot.bin --batch"
 info "摘要：$PACK_INFO"

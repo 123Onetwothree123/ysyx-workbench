@@ -49,7 +49,7 @@ bool ffPrintPlayer(FFPlayerOptions* options) {
 
     // If we don't have subdomains, it is usually more pretty to capitalize the first letter.
     if (playerPrettyIsCustom && ffStrbufFirstIndexC(&playerPretty, '.') == playerPretty.length) {
-        playerPretty.chars[0] = (char) toupper(playerPretty.chars[0]);
+        playerPretty.chars[0] = (char) toupper((unsigned char) playerPretty.chars[0]);
     }
 
     if (playerPrettyIsCustom) {
@@ -122,7 +122,7 @@ FFModuleBaseInfo ffPlayerModuleInfo = {
         .he = "נגן מדיה",
         .id = "Pemutar Media",
         .it = "Lettore multimediale",
-        .ja = "メディアプレイヤー",
+        .ja = "メディアプレーヤー",
         .ko = "미디어 플레이어",
         .pl = "Odtwarzacz multimediów",
         .pt = "Reprodutor de mídia",

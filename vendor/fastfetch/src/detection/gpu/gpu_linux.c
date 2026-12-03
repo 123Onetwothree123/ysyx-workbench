@@ -1,12 +1,10 @@
 #include "detection/gpu/gpu.h"
 #include "common/debug.h"
 #include "common/io.h"
-#include "common/FFstrbuf.h"
+#include "common/properties.h"
 #include "common/strutil.h"
-#include "modules/gpu/option.h"
 
 #include <inttypes.h>
-#include <stdint.h>
 
 static bool detectDriverFromSysfs(FFstrbuf* result, FFstrbuf* pciDir, FFstrbuf* buffer, [[maybe_unused]] const char* drmKey) {
     uint32_t pciDirLength = pciDir->length;
@@ -53,7 +51,8 @@ static bool detectDriverFromSysfs(FFstrbuf* result, FFstrbuf* pciDir, FFstrbuf* 
     return true;
 }
 
-[[maybe_unused]] static const char* drmFindRenderFromCard(const char* drmCardKey, FFstrbuf* result) {
+#ifdef FF_GPU_HAS_DRM
+static const char* drmFindRenderFromCard(const char* drmCardKey, FFstrbuf* result) {
     char path[PATH_MAX];
     sprintf(path, "/sys/class/drm/%s/device/drm", drmCardKey);
     FF_AUTO_CLOSE_DIR DIR* dirp = opendir(path);
@@ -85,6 +84,7 @@ static const char* drmDetectAmdSpecific(const FFGPUOptions* options, FFGPUResult
         return ffDrmDetectAmdgpu(options, gpu, buffer->chars);
     }
 }
+#endif
 
 static void pciDetectAmdSpecific(const FFGPUOptions* options, FFGPUResult* gpu, FFstrbuf* pciDir, FFstrbuf* buffer) {
     // https://www.kernel.org/doc/html/v5.10/gpu/amdgpu.html#mem-info-vis-vram-total
@@ -212,6 +212,7 @@ static void pciDetectIntelSpecific(const FFGPUOptions* options, FFGPUResult* gpu
     }
 }
 
+#ifdef FF_GPU_HAS_DRM
 static const char* drmDetectIntelSpecific(FFGPUResult* gpu, const char* drmKey, FFstrbuf* buffer) {
     ffStrbufSetS(buffer, "/dev/dri/");
     ffStrbufAppendS(buffer, drmKey);
@@ -229,6 +230,7 @@ static const char* drmDetectIntelSpecific(FFGPUResult* gpu, const char* drmKey, 
     FF_DEBUG("Unknown Intel GPU driver");
     return "Unknown Intel GPU driver";
 }
+#endif
 
 static const char* pciDetectTempGeneral(const FFGPUOptions* options, FFGPUResult* gpu, FFstrbuf* pciDir, FFstrbuf* buffer) {
     if (options->temp) {
@@ -257,6 +259,7 @@ static const char* pciDetectTempGeneral(const FFGPUOptions* options, FFGPUResult
     return nullptr;
 }
 
+#ifdef FF_GPU_HAS_DRM
 static const char* drmDetectNouveauSpecific(FFGPUResult* gpu, const char* drmKey, FFstrbuf* buffer) {
     ffStrbufSetS(buffer, "/dev/dri/");
     ffStrbufAppendS(buffer, drmKey);
@@ -268,6 +271,7 @@ static const char* drmDetectNouveauSpecific(FFGPUResult* gpu, const char* drmKey
 
     return ffDrmDetectNouveau(gpu, fd);
 }
+#endif
 
 static const char* pciDetectZxSpecific(const FFGPUOptions* options, FFGPUResult* gpu, FFstrbuf* pciDir, FFstrbuf* buffer) {
     gpu->type = FF_GPU_TYPE_INTEGRATED;
@@ -335,6 +339,64 @@ static inline uint16_t pcieWidthToLanes(const FFstrbuf* buffer) {
         return (uint16_t) width;
     }
     return FF_GPU_PCIE_SPEED_UNSET;
+}
+
+static bool parseModelName(const char* data, const char* key, bool stripVendorPrefix, FFstrbuf* name) {
+    ffStrbufClear(name);
+    if (!ffParsePropLines(data, key, name) || !name->length) {
+        return false;
+    }
+
+    ffStrbufDecodeHexEscapeSequences(name); // udev hex-escapes characters that are not allowed in property values
+    ffStrbufTrimSpace(name);
+
+    // hwdb names have the form `Codename [Marketing Name]`. Reduce them exactly like
+    // ffGPUParsePciIdsFile() does, so displaying the name does not change with the source.
+    if (name->length > 1 && name->chars[name->length - 1] == ']') {
+        const char* openingBracket = memrchr(name->chars, '[', name->length - 1);
+        if (openingBracket) {
+            ffStrbufSubstrAfter(name, (uint32_t) (openingBracket - name->chars));
+            ffStrbufSubstrBefore(name, name->length - 1);
+        }
+    }
+
+    // The driver repeats the vendor in its own model line. Dropping it keeps the pci.ids
+    // shape and lets ffGPUDetectTypeByVendorAndName() see the product family prefix.
+    if (stripVendorPrefix && ffStrbufStartsWithIgnCaseS(name, "NVIDIA ")) {
+        ffStrbufSubstrAfter(name, (uint32_t) strlen("NVIDIA ") - 1); // excludes the index itself
+    }
+
+    ffStrbufTrimSpace(name);
+    return name->length > 0;
+}
+
+static bool nameFromFile(const FFstrbuf* path, const char* key, bool stripVendorPrefix, FFstrbuf* buffer, FFstrbuf* name) {
+    if (!ffReadFileBuffer(path->chars, buffer) || !parseModelName(buffer->chars, key, stripVendorPrefix, name)) {
+        return false;
+    }
+    FF_DEBUG("GPU name resolved from %s: %s", path->chars, name->chars);
+    return true;
+}
+
+// The driver and udev already resolved the model name at probe / boot time. Only `Model:` is
+// consumed: the sibling `power` file goes through the RM and can wake a GPU suspended in runtime D3.
+static bool resolveNameFromFiles(const char* pciPath, bool isNvidia, FFstrbuf* buffer, FFstrbuf* name) {
+    FF_STRBUF_AUTO_DESTROY path = ffStrbufCreateA(128);
+
+    if (isNvidia) {
+        ffStrbufSetF(&path, "/proc/driver/nvidia/gpus/%s/information", pciPath);
+        if (nameFromFile(&path, "Model:", true, buffer, name)) {
+            return true;
+        }
+    }
+
+    ffStrbufSetF(&path, "/run/udev/data/+pci:%s", pciPath);
+    if (nameFromFile(&path, "E:ID_MODEL_FROM_DATABASE=", false, buffer, name)) {
+        return true;
+    }
+
+    ffStrbufClear(name);
+    return false;
 }
 
 static const char* detectPci(const FFGPUOptions* options, FFlist* gpus, FFstrbuf* buffer, FFstrbuf* deviceDir, const char* drmKey) {
@@ -423,9 +485,11 @@ static const char* detectPci(const FFGPUOptions* options, FFlist* gpus, FFstrbuf
 
     if (gpu->vendor.chars == FF_GPU_VENDOR_NAME_AMD) {
         bool ok = false;
+#ifdef FF_GPU_HAS_DRM
         if (drmKey && options->driverSpecific) {
             ok = drmDetectAmdSpecific(options, gpu, drmKey, buffer) == nullptr;
         }
+#endif
 
         if (!ok) {
             pciDetectAmdSpecific(options, gpu, deviceDir, buffer);
@@ -444,14 +508,18 @@ static const char* detectPci(const FFGPUOptions* options, FFlist* gpus, FFstrbuf
     } else if (gpu->vendor.chars == FF_GPU_VENDOR_NAME_INTEL) {
         pciDetectIntelSpecific(options, gpu, deviceDir, buffer, drmKey);
         ffStrbufSubstrBefore(deviceDir, drmDirPathLength);
+#ifdef FF_GPU_HAS_DRM
         if (options->driverSpecific && drmKey) {
             drmDetectIntelSpecific(gpu, drmKey, buffer);
         }
+#endif
     } else if (gpu->vendor.chars == FF_GPU_VENDOR_NAME_NVIDIA && ffStrbufEqualS(&gpu->driver, "nouveau")) {
         pciDetectTempGeneral(options, gpu, deviceDir, buffer);
+#ifdef FF_GPU_HAS_DRM
         if (options->driverSpecific && drmKey) {
             drmDetectNouveauSpecific(gpu, drmKey, buffer);
         }
+#endif
     } else if (gpu->vendor.chars == FF_GPU_VENDOR_NAME_ZHAOXIN && ffStrbufStartsWithS(&gpu->driver, "zx")) {
         pciDetectTempGeneral(options, gpu, deviceDir, buffer);
         pciDetectZxSpecific(options, gpu, deviceDir, buffer);
@@ -465,7 +533,12 @@ static const char* detectPci(const FFGPUOptions* options, FFlist* gpus, FFstrbuf
     }
 
     if (gpu->name.length == 0) {
-        ffGPUFillVendorAndName(subclassId, (uint16_t) vendorId, (uint16_t) deviceId, gpu);
+        // Stop at the first hit; unknown vendors are left to pci.ids, which also fills in `vendor`.
+        bool resolved = gpu->vendor.length > 0 &&
+            resolveNameFromFiles(pPciPath, gpu->vendor.chars == FF_GPU_VENDOR_NAME_NVIDIA, buffer, &gpu->name);
+        if (!resolved) {
+            ffGPUFillVendorAndName(subclassId, (uint16_t) vendorId, (uint16_t) deviceId, gpu);
+        }
     }
 
     ffGPUDetectTypeByVendorAndName(gpu);
@@ -512,12 +585,14 @@ static const char* detectPci(const FFGPUOptions* options, FFlist* gpus, FFstrbuf
     }
     ffStrbufSetStatic(&gpu->vendor, FF_GPU_VENDOR_NAME_APPLE);
 
+    #ifdef FF_GPU_HAS_DRM
     ffStrbufSetS(buffer, "/dev/dri/");
     ffStrbufAppendS(buffer, drmKey);
     FF_AUTO_CLOSE_FD int fd = open(buffer->chars, O_RDONLY | O_CLOEXEC);
     if (fd >= 0) {
         return ffDrmDetectAsahi(gpu, fd);
     }
+    #endif
 
     return nullptr;
 }

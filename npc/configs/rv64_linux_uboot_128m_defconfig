@@ -1,7 +1,7 @@
 # NPC RV64GC U-Boot EFI + Debian 128 MiB 启动配置。
 #
-# 默认 rv64_linux_defconfig 仍是 64 MiB / 直接 OpenSBI->Linux 布局。
-# 本配置只把 direct-NPC RAM 扩到 128 MiB，并改用 U-Boot EFI 路径：
+# rv64_linux_defconfig 也是 128 MiB / 直接 OpenSBI->Linux 布局。
+# 本配置保持 128 MiB，但改用 U-Boot EFI 路径：
 #
 #   0x80000000  OpenSBI FW_JUMP（预留 2 MiB，SBI_FW_BASE）
 #   0x80200000  U-Boot（SBI_NEXT_ADDR，也是 CONFIG_TEXT_BASE）
@@ -12,7 +12,7 @@
 #   0x88000000  RAM 结束（128 MiB）
 #
 # 64 MiB 下 efi_load_pe() 需要同时容纳 29.7 MiB 源 PE + 30.4 MiB
-# 目标页 + initrd，剩余空间不足；128 MiB 是 NEMU 已实测可行的规模。
+# 目标页 + initrd，剩余空间不足；128 MiB 是已验证可行的规模。
 #
 # 与默认 Linux 配置一样，本配置不下载/编译 Linux；Image/initramfs
 # 由调用者在运行时提供：
@@ -36,7 +36,7 @@ CONFIG_FPU_HARDFLOAT_RECODE=y
 # CONFIG_FPU_HARDFLOAT_TININESS_BEFORE_ROUNDING is not set
 # CONFIG_FPU_FUDIAN_SHARED_DIVSQRT is not set
 
-# direct-NPC RAM：默认 64 MiB；Debian EFI 需要 128 MiB。
+# direct-NPC RAM：128 MiB；Debian EFI 同样使用这个大小。
 CONFIG_NPC_RAM_SIZE=0x08000000
 
 CONFIG_HAS_S=y
@@ -168,7 +168,7 @@ CONFIG_SBI_FW_SIZE=0x00200000
 CONFIG_SBI_NEXT_ADDR=0x80200000
 CONFIG_SBI_BUILD_JOBS=0
 
-# DTB 放在 128 MiB RAM 末尾前 1 MiB；64 MiB 默认配置仍是 0x83f00000。
+# DTB 放在 128 MiB RAM 末尾前 1 MiB（0x87f00000）。
 CONFIG_SBI_FDT_ENABLE=y
 CONFIG_SBI_PMU_ENABLE=y
 CONFIG_SBI_FDT_PATH="dts/npc.dts"
@@ -183,4 +183,4 @@ CONFIG_NPC_UBOOT_ENABLE=y
 CONFIG_NPC_UBOOT_EFI_APP_ADDR=0x80600000
 CONFIG_NPC_UBOOT_INITRAMFS_ADDR=0x80800000
 CONFIG_NPC_UBOOT_KERNEL_ADDR=0x81000000
-CONFIG_NPC_UBOOT_BOOTARGS="console=ttyS0,115200 earlycon=sbi no5lvl cpuidle.off=1 loglevel=7"
+CONFIG_NPC_UBOOT_BOOTARGS="console=ttyS0,115200 earlycon=sbi no5lvl cpuidle.off=1 loglevel=7 ignore_loglevel init_on_alloc=0 init_on_free=0"

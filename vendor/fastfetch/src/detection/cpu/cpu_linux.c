@@ -34,6 +34,8 @@ static double parseTZDir(int dfd, FFstrbuf* buffer) {
         return FF_CPU_TEMP_UNSET;
     }
 
+    ffStrbufTrimRightSpace(buffer);
+
     if (!ffStrbufStartsWithS(buffer, "cpu") &&
         !ffStrbufStartsWithS(buffer, "soc") &&
 #if __x86_64__ || __i386__
@@ -89,7 +91,7 @@ static double detectCPUTemp(const FFCPUOptions* options) {
                 subfd = openat(dfd, options->tempSensor.chars, O_RDONLY | O_CLOEXEC);
             }
         } else if (ffStrbufStartsWithS(&options->tempSensor, "cputemp.") && ffCharIsDigit(options->tempSensor.chars[strlen("cputemp.")])) {
-            FF_AUTO_CLOSE_FD int dfd = open("/sys/class/platform/", O_PATH | O_CLOEXEC);
+            FF_AUTO_CLOSE_FD int dfd = open("/sys/devices/platform/", O_PATH | O_CLOEXEC);
             subfd = openat(dfd, options->tempSensor.chars, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
             if (subfd >= 0) {
                 fileName = "temp1_input";
@@ -465,7 +467,7 @@ static void detectAndroid(FFCPUResult* cpu) {
     } else if (ffStrbufIgnCaseEqualS(&cpu->vendor, "MediaTek")) { // sometimes "Mediatek"
         ffStrbufSetStatic(&cpu->vendor, "MediaTek");
     } else if (cpu->vendor.length > 0) {
-        cpu->vendor.chars[0] = (char) toupper(cpu->vendor.chars[0]);
+        cpu->vendor.chars[0] = (char) toupper((unsigned char) cpu->vendor.chars[0]);
     }
 
     if (ffStrbufEqualS(&cpu->vendor, "Qualcomm") && ffStrbufStartsWithS(&cpu->name, "SM")) {
@@ -1032,18 +1034,18 @@ static const char* detectPhysicalCores(FFCPUResult* cpu) {
         // Raspberry Pi
         ffStrbufSetStatic(&cpu->vendor, "Broadcom");
         for (const char* p = model; *p; ++p) {
-            ffStrbufAppendC(&cpu->name, (char) toupper(*p));
+            ffStrbufAppendC(&cpu->name, (char) toupper((unsigned char) *p));
         }
     } else if (ffStrEquals(vendor, "thead")) {
         // Lichee Pi?
         ffStrbufSetStatic(&cpu->vendor, "T-Head");
         for (const char* p = model; *p; ++p) {
-            ffStrbufAppendC(&cpu->name, (char) toupper(*p));
+            ffStrbufAppendC(&cpu->name, (char) toupper((unsigned char) *p));
         }
     } else {
         ffStrbufSetS(&cpu->name, model);
         ffStrbufSetS(&cpu->vendor, vendor);
-        cpu->vendor.chars[0] = (char) toupper(vendor[0]);
+        cpu->vendor.chars[0] = (char) toupper((unsigned char) vendor[0]);
     }
 }
 

@@ -4,16 +4,16 @@
 #   0x80000000  SBI 固件（2 MiB 预留）
 #   0x80200000  Linux Image（SBI_NEXT_ADDR，S 模式入口）
 #   0x82000000  initramfs（可关闭）
-#   0x83f00000  DTB（SBI_FDT_ADDR，64 KiB 保留到 0x84000000）
-#   0x84000000  RAM 结束（64 MiB）
+#   0x87f00000  DTB（SBI_FDT_ADDR，64 KiB 保留到 0x88000000）
+#   0x88000000  RAM 结束（128 MiB）
 #
 # Image 和 initramfs 由用户自行提供；本配置只负责生成 DTB 和打包，
 # 不会下载、编译或运行 Linux。首次使用前请把 Image / initramfs.cpio
 # 放到 ysyx-workbench 根目录，或修改下面两个路径。
 CONFIG_XLEN=64
-# 默认 direct-NPC RAM 仍为 64 MiB；Debian EFI 的 128 MiB 配置见
+# direct-NPC RAM 为 128 MiB；U-Boot EFI 的 Debian 路径见
 # rv64_linux_uboot_128m_defconfig。
-CONFIG_NPC_RAM_SIZE=0x04000000
+CONFIG_NPC_RAM_SIZE=0x08000000
 CONFIG_RISCV_M=y
 CONFIG_RISCV_A=y
 CONFIG_RISCV_C=y
@@ -158,7 +158,7 @@ CONFIG_SBI_BUILD_JOBS=0
 CONFIG_SBI_FDT_ENABLE=y
 CONFIG_SBI_PMU_ENABLE=y
 CONFIG_SBI_FDT_PATH="dts/npc.dts"
-CONFIG_SBI_FDT_ADDR=0x83f00000
+CONFIG_SBI_FDT_ADDR=0x87f00000
 
 # Linux 启动镜像：只打包用户提供的文件，不下载/编译 Linux。
 CONFIG_LINUX_BOOT_ENABLE=y

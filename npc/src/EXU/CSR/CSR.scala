@@ -501,12 +501,17 @@ class CSR(
   val IRQCause         =
     if (hasS) Mux(mIntTaken, MIRQCause, SIRQCause) else MIRQCause
   // 只清除本次实际服务的中断源；服务拍电平仍高则重新锁存。
+  // IRQCause 是带 bit31 的 mcause/scause 编码，比较服务源时必须只看
+  // 低 5 位 cause code；否则 timer/external pending 永远清不掉，会在
+  // mret 处反复取同一个中断形成活锁。
+  val IRQCauseCode      = IRQCause(4, 0)
   val externalServiced =
-    if (hasS && profile.HasSExternalIRQ) IRQCause === 9.U else IRQCause === 11.U
+    if (hasS && profile.HasSExternalIRQ) IRQCauseCode === 9.U
+    else IRQCauseCode === 11.U
   val timerServiced    =
-    if (!hasS) IRQCause === 7.U
-    else if (profile.timerPath == "direct_stip") IRQCause === 5.U
-    else IRQCause === 7.U
+    if (!hasS) IRQCauseCode === 7.U
+    else if (profile.timerPath == "direct_stip") IRQCauseCode === 5.U
+    else IRQCauseCode === 7.U
   when(IRQService) {
     externalIRQPending := io.Interrupt || (externalIRQPending && !externalServiced)
     timerIRQPending    := io.TimerInterrupt || (timerIRQPending && !timerServiced)

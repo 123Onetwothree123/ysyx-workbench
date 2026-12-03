@@ -130,9 +130,10 @@ class UART16550(
     when(wrOffset === 0.U) {
       when(lcr(7)) { divisorLow := io.wrData }
         .otherwise {
-          // THR：直接打印到仿真 stdout，保持原有 UART TX 行为；同时进入
-          // THRE=0、TEMT=0 的发送窗口，并清除尚未处理的 THRE pending。
-          printf("%c", io.wrData)
+          // THR：进入 THRE=0、TEMT=0 的发送窗口，并清除尚未处理的
+          // THRE pending。UART 字符统一由仿真 harness 从 uart_tx_valid
+          // 打印；这里不能再 printf，否则 GSIM 的 RTL gprintf(stderr)
+          // 会和 harness 的 putchar(stdout) 重复输出。
           thrHold := TxHoldCycles.U
           txShift := TxShiftCycles.U
           threPending := false.B

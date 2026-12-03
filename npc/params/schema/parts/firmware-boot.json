@@ -1494,7 +1494,7 @@
       "name": "NPC_UBOOT_EFI_APP_ADDR",
       "node_count": 1,
       "order": 869,
-      "prompt": "EFI 测试应用加载地址",
+      "prompt": "自动启动脚本加载地址",
       "prompt_condition": "NPC_UBOOT_ENABLE",
       "prompt_condition_expr": {
         "name": "NPC_UBOOT_ENABLE",
@@ -1563,7 +1563,7 @@
       "name": "NPC_UBOOT_EFI_APP_PATH",
       "node_count": 1,
       "order": 868,
-      "prompt": "EFI 测试应用路径",
+      "prompt": "旧版 EFI 测试应用路径（已不再使用）",
       "prompt_condition": "NPC_UBOOT_ENABLE",
       "prompt_condition_expr": {
         "name": "NPC_UBOOT_ENABLE",
@@ -1646,7 +1646,7 @@
       "derived_reason": null,
       "file": "npc/kconfig/Kconfig.linux",
       "file_order": 9,
-      "help": "启用后可使用 `make uboot-image` 把 OpenSBI FW_JUMP、U-Boot、\n可选的 EFI 应用/initramfs/EFI 内核拼成一个 direct-NPC 可直接\n加载的 raw binary。该路径与 NEMU 的 U-Boot 板级共用同一套\nS-mode 设备地址（UART 0x10000000、CLINT 0x02000000、\nPLIC 0x0c000000），因此复用 vendor/u-boot 的\nnemu_riscv64_smode_defconfig；DTB 由 NPC 的 450 MHz 配置生成。\n\n本菜单不会下载/编译 Linux，也不使用 `make linux-image` 的 raw\nImage 布局；kernel/initrd 由调用者提供并放在下面配置的固定地址。",
+      "help": "启用后可使用 `make uboot-image` 把 OpenSBI FW_JUMP、NPC 专用 U-Boot、\n自动启动脚本、可选 initramfs/EFI 内核拼成一个 direct-NPC 可直接\n加载的 raw binary。U-Boot 使用 vendor/u-boot 的 NPC RV64 板级 port\n（npc_riscv64_smode_defconfig），上电后自动 source 0x80600000 的\n启动脚本，不需要人工输入 npc_reserve/bootefi；DTB 由 NPC 的\n450 MHz 配置生成。\n\n本菜单不会下载/编译 Linux，也不使用 `make linux-image` 的 raw\nImage 布局；kernel/initrd 由调用者提供并放在下面配置的固定地址。",
       "implies": [],
       "is_menuconfig": false,
       "kconfig_type": "bool",

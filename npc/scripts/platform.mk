@@ -249,23 +249,21 @@ linux-boot-test: $(LINUX_BOOT_TEST_BIN) $(LINUX_PACK_TOOL) $(SBI_DTB_TOOL) $(NPC
 # ============================================================================
 # U-Boot EFI 启动镜像（NPC）
 #
-# 与 NEMU 共用 vendor/u-boot 的 nemu_riscv64_smode_defconfig：两者在
-# S-mode 看到的 UART/CLINT/PLIC 地址和 SBI 接口相同，区别只在 DTB
-# timebase（NPC 450MHz）与 RAM 大小。地址全部来自 Kconfig/Makefile，
-# 不在脚本中另写一套。默认 64 MiB 布局与 NEMU 相同；128 MiB 配置把
-# DTB 移到 0x87f00000，其余载荷地址保持不变。
+# 使用 vendor/u-boot 中专用的 NPC RV64 板级 port（npc_riscv64_smode_defconfig）：
+# 固定 UART/CLINT/PLIC 地址、128 MiB RAM、OpenSBI 传入 DTB，并由 U-Boot
+# 自动 source 0x80600000 的启动脚本，不需要人工输入 npc_reserve/bootefi。
+# 地址全部来自 Kconfig/Makefile，不在脚本中另写一套。
 # ============================================================================
 NPC_UBOOT_ENABLE ?= $(or $(CONFIG_NPC_UBOOT_ENABLE),n)
 NPC_UBOOT_OUT_DIR ?= $(abspath $(BUILD_DIR)/uboot)
 NPC_UBOOT_BUILD_SCRIPT ?= $(abspath scripts/build_uboot_npc.sh)
-NPC_UBOOT_DEFCONFIG ?= nemu_riscv64_smode_defconfig
-NPC_UBOOT_EFI_APP_PATH ?= $(call unquote_config,$(CONFIG_NPC_UBOOT_EFI_APP_PATH))
+NPC_UBOOT_DEFCONFIG ?= npc_riscv64_smode_defconfig
 NPC_UBOOT_INITRAMFS_PATH ?= $(call unquote_config,$(CONFIG_NPC_UBOOT_INITRAMFS_PATH))
 NPC_UBOOT_KERNEL_PATH ?= $(call unquote_config,$(CONFIG_NPC_UBOOT_KERNEL_PATH))
 NPC_UBOOT_EFI_APP_ADDR ?= $(or $(CONFIG_NPC_UBOOT_EFI_APP_ADDR),0x80600000)
 NPC_UBOOT_INITRAMFS_ADDR ?= $(or $(CONFIG_NPC_UBOOT_INITRAMFS_ADDR),0x80800000)
 NPC_UBOOT_KERNEL_ADDR ?= $(or $(CONFIG_NPC_UBOOT_KERNEL_ADDR),0x81000000)
-NPC_UBOOT_BOOTARGS ?= $(or $(call unquote_config,$(CONFIG_NPC_UBOOT_BOOTARGS)),console=ttyS0,115200 earlycon=sbi no5lvl cpuidle.off=1 loglevel=7)
+NPC_UBOOT_BOOTARGS ?= $(or $(call unquote_config,$(CONFIG_NPC_UBOOT_BOOTARGS)),console=ttyS0,115200 earlycon=sbi no5lvl cpuidle.off=1 loglevel=7 ignore_loglevel init_on_alloc=0 init_on_free=0)
 NPC_UBOOT_JOBS ?= $(or $(CONFIG_NPC_UBOOT_JOBS),0)
 NPC_UBOOT_PACK_SRC := $(abspath tools/pack_uboot_image.cpp)
 NPC_UBOOT_PACK_BIN := $(abspath tools/build/pack_uboot_image)
@@ -279,7 +277,6 @@ NPC_UBOOT_ENV = $(SBI_ENV) \
 	NPC_UBOOT_PACK_BIN="$(NPC_UBOOT_PACK_BIN)" \
 	NPC_UBOOT_OUT_DIR="$(NPC_UBOOT_OUT_DIR)" \
 	NPC_UBOOT_DEFCONFIG="$(NPC_UBOOT_DEFCONFIG)" \
-	NPC_UBOOT_EFI_APP_PATH="$(NPC_UBOOT_EFI_APP_PATH)" \
 	NPC_UBOOT_INITRAMFS_PATH="$(NPC_UBOOT_INITRAMFS_PATH)" \
 	NPC_UBOOT_KERNEL_PATH="$(NPC_UBOOT_KERNEL_PATH)" \
 	NPC_UBOOT_EFI_APP_ADDR="$(NPC_UBOOT_EFI_APP_ADDR)" \
@@ -291,7 +288,7 @@ NPC_UBOOT_ENV = $(SBI_ENV) \
 uboot-image: $(NPC_UBOOT_PACK_BIN) $(SBI_DTB_TOOL)
 	@set -eu; \
 	if [ "$(NPC_UBOOT_ENABLE)" != "y" ]; then \
-		echo "错误：NPC_UBOOT_ENABLE=$(NPC_UBOOT_ENABLE)，U-Boot EFI 镜像未启用。" >&2; \
+		echo "错误：NPC_UBOOT_ENABLE=$(NPC_UBOOT_ENABLE)，U-Boot 自动启动镜像未启用。" >&2; \
 		echo "      先运行 'make rv64_linux_uboot_128m_defconfig' 或 'make menuconfig'。" >&2; \
 		exit 2; \
 	fi; \

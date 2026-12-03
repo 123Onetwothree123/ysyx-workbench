@@ -47,6 +47,14 @@ config TARGET_NEMU_RISCV64
 	  from OpenSBI with a1.  U-Boot runs in S-mode and uses SBI
 	  for console/timer/reset.
 
+config TARGET_NPC_RISCV64
+	bool "Support the ysyx-workbench NPC RV64 platform"
+	help
+	  NPC's RISC-V Linux platform: 128 MiB RAM at 0x80000000,
+	  ns16550 UART at 0x10000000, CLINT/PLIC, and a DTB passed
+	  from OpenSBI with a1.  U-Boot runs in S-mode and uses SBI
+	  for console/timer/reset.
+
 config TARGET_SIFIVE_UNLEASHED
 	bool "Support SiFive Unleashed Board"
 
@@ -121,6 +129,7 @@ source "board/beagle/beaglev_fire/Kconfig"
 source "board/canaan/k230_canmv/Kconfig"
 source "board/emulation/qemu-riscv/Kconfig"
 source "board/nemu/riscv64/Kconfig"
+source "board/npc/riscv64/Kconfig"
 source "board/microchip/mpfs_generic/Kconfig"
 source "board/openpiton/riscv64/Kconfig"
 source "board/sifive/unleashed/Kconfig"

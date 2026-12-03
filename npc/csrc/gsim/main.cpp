@@ -12,6 +12,7 @@
 #include <unistd.h>
 
 #include <deque>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -22,7 +23,10 @@ import npc.ResetSequencer;
 
 namespace {
 
-constexpr std::uint64_t DefaultMaxCycles = 10000000;
+// 不指定 max-cycles 时一直运行到 halt/poweroff，避免 Linux 启动被
+// 固定的默认周期数截断。需要限时调试时仍可显式传第二个参数。
+constexpr std::uint64_t DefaultMaxCycles =
+    std::numeric_limits<std::uint64_t>::max();
 // 生成类的ram_init_data类型随SOCXLEN变化，直接从端口成员推导
 using RamWord = decltype(Sriscv32e_npc_SimTop::ram_init_data);
 constexpr std::size_t WordBytes = sizeof(RamWord);
@@ -122,7 +126,10 @@ void PumpStdin(std::deque<std::uint8_t> &pending) {
 
 int main(int argc, char **argv) {
   if (argc < 2) {
-    std::fprintf(stderr, "用法: %s <image.bin> [max-cycles]\n", argv[0]);
+    std::fprintf(stderr,
+                 "用法: %s <image.bin> [max-cycles]\n"
+                 "      max-cycles 省略时一直运行到 halt/poweroff\n",
+                 argv[0]);
     return 2;
   }
   std::uint64_t maxCycles = DefaultMaxCycles;
@@ -154,6 +161,11 @@ int main(int argc, char **argv) {
   Step(*dut, npc::sim::ResetCycles);
   dut->set_reset(0);
 
+  // 可选 PC 采样：NPC_PC_SAMPLE=<周期数> 时定期把当前架构 PC 打到
+  // stderr，便于在超长启动过程中判断 CPU 是否仍在推进或陷入中断活锁。
+  const char *pcSampleEnv = std::getenv("NPC_PC_SAMPLE");
+  const std::uint64_t pcSampleInterval =
+      pcSampleEnv ? std::strtoull(pcSampleEnv, nullptr, 0) : 0;
   std::deque<std::uint8_t> uartPending;
   std::uint64_t cycles = 0;
   bool halted = false;
@@ -175,6 +187,14 @@ int main(int argc, char **argv) {
     if (dut->get_uart_tx_valid() != 0) {
       std::putchar(dut->get_uart_tx_data());
       std::fflush(stdout);
+    }
+    if (pcSampleInterval != 0 && (cycles % pcSampleInterval) == 0) {
+      const std::uint64_t pc =
+          (static_cast<std::uint64_t>(dut->get_debug_arch_pc_hi()) << 32) |
+          dut->get_debug_arch_pc();
+      std::fprintf(stderr, "[pc-sample] cycle=%llu pc=0x%016llx\n",
+                   static_cast<unsigned long long>(cycles),
+                   static_cast<unsigned long long>(pc));
     }
     // trap_valid是custom halt提交后一拍的脉冲；a0此时已经是最终值
     if (dut->get_trap_valid() != 0) {

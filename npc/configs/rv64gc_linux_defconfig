@@ -3,21 +3,22 @@
 # ISA：RV64IMAFDC（RV64GC），lp64d 硬浮点，Berkeley HardFloat，FLEN=64。
 # 特权级/MMU：M/S/U，默认标准 Sv39（3 级、4 KiB 页、8 B PTE），PMP 16 项。
 # 启动链：OpenSBI FW_JUMP + DTB + 用户提供的 Linux Image/initramfs。
-# 本预设不走 U-Boot EFI / 128 MiB Debian 路径；需要 Sv48 时只改
+# 本预设不走 U-Boot EFI；U-Boot/Debian 路径见
+# rv64_linux_uboot_128m_defconfig。需要 Sv48 时只改
 # CONFIG_MMU_LEVELS=4，并确保内核页表级数与 DTB mmu-type 一致。
 #
 # 地址布局（全部由 Kconfig 生成，脚本不得硬编码）：
 #   0x80000000  SBI 固件（2 MiB 预留）
 #   0x80200000  Linux Image（SBI_NEXT_ADDR，RV64 2 MiB 对齐）
 #   0x82000000  initramfs（可关闭）
-#   0x83f00000  DTB（SBI_FDT_ADDR，64 KiB 保留到 0x84000000）
-#   0x84000000  RAM 结束（64 MiB）
+#   0x87f00000  DTB（SBI_FDT_ADDR，64 KiB 保留到 0x88000000）
+#   0x88000000  RAM 结束（128 MiB）
 #
 # 2607 B 阶段的 RTL 基线是“多周期 -> 流水线”；流水线没有 Kconfig 开关。
 # Image 和 initramfs 由用户自行提供；本配置只负责生成 DTB 和打包，
 # 不会下载、编译或运行 Linux。
 CONFIG_XLEN=64
-CONFIG_NPC_RAM_SIZE=0x04000000
+CONFIG_NPC_RAM_SIZE=0x08000000
 CONFIG_SOC_XLEN=64
 CONFIG_RISCV_M=y
 CONFIG_RISCV_A=y
@@ -163,7 +164,7 @@ CONFIG_SBI_BUILD_JOBS=0
 CONFIG_SBI_FDT_ENABLE=y
 CONFIG_SBI_PMU_ENABLE=y
 CONFIG_SBI_FDT_PATH="dts/npc.dts"
-CONFIG_SBI_FDT_ADDR=0x83f00000
+CONFIG_SBI_FDT_ADDR=0x87f00000
 
 # Linux 启动镜像：只打包用户提供的文件，不下载/编译 Linux。
 CONFIG_LINUX_BOOT_ENABLE=y
