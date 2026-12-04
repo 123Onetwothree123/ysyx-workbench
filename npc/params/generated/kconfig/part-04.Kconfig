@@ -18,7 +18,7 @@ menu "运行时与调试"
     config PERF_DIC_ARCH_COUNTER
       bool "数字集成电路计算机体系结构性能计数器"
       depends on !SIM_BACKEND_GSIM
-      default y
+      default n
       help
         实现相关的体系结构性能计数器。可通过仿真、FPGA、MMIO
         或流片后的片内调试接口采集，不属于 RISC-V 标准 PMU。
@@ -566,7 +566,7 @@ menu "运行时与调试"
     endmenu
     config PERF_RISCV_ARCH_PMU
       bool "第五代精简指令集标准架构性能监测单元"
-      default n
+      default y
       help
         RISC-V 标准架构性能监测单元（PMU）。打开后生成 Zihpm
         可编程计数器、mhpmevent 事件选择器，并按子选项生成

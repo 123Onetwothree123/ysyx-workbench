@@ -4,11 +4,11 @@ SHELL := /bin/bash
 # build/<CONFIG_HASH>/<BUILD_SIGNATURE>/，配置投影在 build/<CONFIG_HASH>/config/。
 # 旧路径 build/npc 等是指向当前配置/签名的兼容 symlink。
 BUILD_DIR = ./build
-# direct-NPC RAM 窗口。大小来自 Kconfig（默认 64 MiB），DTB、RTL、
+# direct-NPC RAM 窗口。大小来自 Kconfig（默认 128 MiB），DTB、RTL、
 # C++ 加载器、Linux 打包和 SBI 测试共享同一个值，不在各个脚本中
 # 另造 Linux 专用 RAM 常量。需要改值时使用 CONFIG_NPC_RAM_SIZE。
 override NPC_RAM_BASE := $(or $(CONFIG_NPC_RAM_BASE),0x80000000)
-override NPC_RAM_SIZE := $(or $(CONFIG_NPC_RAM_SIZE),0x04000000)
+override NPC_RAM_SIZE := $(or $(CONFIG_NPC_RAM_SIZE),0x08000000)
 PERF_BUILD_METADATA := $(abspath $(BUILD_DIR)/perf_build_metadata.txt)
 PERF_SYNTH := $(abspath $(BUILD_DIR)/synth.txt)
 YSYXSOC_DIR = ../ysyxSoC

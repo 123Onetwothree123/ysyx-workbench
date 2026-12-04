@@ -5313,8 +5313,8 @@
       "choice_default": false,
       "choice_group": null,
       "choice_option": false,
-      "default": "y",
-      "default_value": "y",
+      "default": "n",
+      "default_value": "n",
       "defaults": [
         {
           "condition": "!SIM_BACKEND_GSIM",
@@ -5331,7 +5331,7 @@
             "value": "y"
           },
           "kind": "constant",
-          "value": "y"
+          "value": "n"
         }
       ],
       "depends_expr": {
@@ -14985,8 +14985,8 @@
       "choice_default": false,
       "choice_group": null,
       "choice_option": false,
-      "default": "n",
-      "default_value": "n",
+      "default": "y",
+      "default_value": "y",
       "defaults": [
         {
           "condition": "y",
@@ -15000,7 +15000,7 @@
             "value": "y"
           },
           "kind": "constant",
-          "value": "n"
+          "value": "y"
         }
       ],
       "depends_expr": {
@@ -15055,7 +15055,7 @@
       "choice_group": null,
       "choice_option": false,
       "default": "y",
-      "default_value": "n",
+      "default_value": "y",
       "defaults": [
         {
           "condition": "PERF_RISCV_ARCH_PMU_ZIHPM && PERF_RISCV_ARCH_PMU",
@@ -15152,7 +15152,7 @@
       "choice_group": null,
       "choice_option": false,
       "default": "y",
-      "default_value": "n",
+      "default_value": "y",
       "defaults": [
         {
           "condition": "PERF_RISCV_ARCH_PMU",

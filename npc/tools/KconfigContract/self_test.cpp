@@ -51,7 +51,7 @@ struct SelfTest {
     values["RISCV_A"] = Value::make_bool(true);
     values["SBI_FDT_ENABLE"] = Value::make_bool(true);
     values["SBI_FDT_PATH"] = Value::make_string("dts/npc.dts");
-    values["SBI_FDT_ADDR"] = Value::make_int(0x83F00000);
+    values["SBI_FDT_ADDR"] = Value::make_int(0x87F00000);
     values["LINUX_BOOT_ENABLE"] = Value::make_bool(true);
     values["LINUX_IMAGE_PATH"] = Value::make_string("Image");
     values["LINUX_BOOTARGS"] =
@@ -288,7 +288,7 @@ struct SelfTest {
     expect_true("default_npc_ram_base",
                 defaults::NPCRAMBase() == 0x80000000LL);
     expect_true("default_npc_ram_size",
-                defaults::NPCRAMSize() == 0x04000000LL);
+                defaults::NPCRAMSize() == 0x08000000LL);
     expect_true("default_sbi_fw_base_follows_ram",
                 defaults::SBIFWBase(defaults::NPCRAMBase()) ==
                     defaults::NPCRAMBase());
@@ -297,7 +297,7 @@ struct SelfTest {
     expect_true("default_sbi_next_addr_rv64",
                 defaults::SBINextAddress(64) == 0x80200000LL);
     expect_true("default_sbi_fdt_addr",
-                defaults::SBIFDTAddress() == 0x80f00000LL);
+                defaults::SBIFDTAddress() == 0x87f00000LL);
     expect_true("default_linux_initramfs_addr",
                 defaults::LinuxInitramfsAddress() == 0x82000000LL);
     expect_true("default_pma_psram_act",
@@ -567,7 +567,7 @@ struct SelfTest {
     values = base_sbi();
     values["SBI_FDT_ENABLE"] = Value::make_bool(true);
     values["SBI_FDT_PATH"] = Value::make_string("dts/npc.dts");
-    values["SBI_FDT_ADDR"] = Value::make_int(0x80F00000);
+    values["SBI_FDT_ADDR"] = Value::make_int(0x87F00000);
     expect_ok("sbi_fdt_default_layout_passes", values);
     values = base_sbi();
     values["SBI_FDT_ENABLE"] = Value::make_bool(true);
@@ -579,7 +579,7 @@ struct SelfTest {
     expect_error("sbi_fdt_overlaps_firmware_rejected", values, "SBI 固件区");
     values = base_sbi();
     values["SBI_FDT_ENABLE"] = Value::make_bool(true);
-    values["SBI_FDT_ADDR"] = Value::make_int(0x84000000);
+    values["SBI_FDT_ADDR"] = Value::make_int(0x88000000);
     expect_error("sbi_fdt_outside_ram_rejected", values, "NPC RAM");
     values = base_sbi();
     values["SBI_FDT_ENABLE"] = Value::make_bool(true);
@@ -615,7 +615,7 @@ struct SelfTest {
     values["MMU_PTE_FORMAT"] = Value::make_string("custom");
     expect_error("linux_custom_mmu_rejected", values, "标准 Sv32/Sv39/Sv48");
     values = base_linux();
-    values["LINUX_INITRAMFS_ADDR"] = Value::make_int(0x83F00000);
+    values["LINUX_INITRAMFS_ADDR"] = Value::make_int(0x87F00000);
     expect_error("linux_initramfs_overlaps_dtb_rejected", values, "DTB 保留区");
     values = base_linux();
     values["LINUX_INITRAMFS_ADDR"] = Value::make_int(0x80200000);

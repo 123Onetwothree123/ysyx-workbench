@@ -1035,8 +1035,8 @@
       "choice_default": false,
       "choice_group": null,
       "choice_option": false,
-      "default": "n",
-      "default_value": "n",
+      "default": "y",
+      "default_value": "y",
       "defaults": [
         {
           "condition": "SBI_ENABLE",
@@ -1050,7 +1050,7 @@
             "value": "y"
           },
           "kind": "constant",
-          "value": "n"
+          "value": "y"
         }
       ],
       "depends_expr": {
@@ -1205,7 +1205,7 @@
       "derived_reason": null,
       "file": "npc/kconfig/Kconfig.linux",
       "file_order": 7,
-      "help": "initramfs 在物理内存中的起始地址，必须 4 KiB 对齐，位于 NPC RAM\n内，并且不能与 SBI 固件、Linux Image、DTB 保留区重叠。\n\n默认标准布局为 Image 0x80200000、initramfs 0x82000000、\nDTB 0x83f00000、RAM 结束 0x84000000；修改地址后 make dtb /\nmake linux-image 会自动使用新值并重新校验。",
+      "help": "initramfs 在物理内存中的起始地址，必须 4 KiB 对齐，位于 NPC RAM\n内，并且不能与 SBI 固件、Linux Image、DTB 保留区重叠。\n\n默认标准布局为 Image 0x80200000、initramfs 0x82000000、\nDTB 0x87f00000、RAM 结束 0x88000000；修改地址后 make dtb /\nmake linux-image 会自动使用新值并重新校验。",
       "implies": [],
       "is_menuconfig": false,
       "kconfig_type": "hex",
@@ -3168,8 +3168,8 @@
       "choice_default": false,
       "choice_group": null,
       "choice_option": false,
-      "default": "n",
-      "default_value": "n",
+      "default": "y",
+      "default_value": "y",
       "defaults": [
         {
           "condition": "y",
@@ -3183,7 +3183,7 @@
             "value": "y"
           },
           "kind": "constant",
-          "value": "n"
+          "value": "y"
         }
       ],
       "depends_expr": {
@@ -3200,7 +3200,7 @@
       "derived_reason": null,
       "file": "npc/kconfig/Kconfig.sbi",
       "file_order": 2,
-      "help": "启用后，NPC 可加载 M 模式 SBI 固件，再跳转到 S 模式\nnext-stage（例如 Linux）。默认关闭，xv6 仍按 M 模式直接启动。\n\n当前提供 OpenSBI 与 RustSBI 两个实现选项；未构建对应固件时，\n构建脚本会明确报错，不会静默使用其他实现。",
+      "help": "启用后，NPC 可加载 M 模式 SBI 固件，再跳转到 S 模式\nnext-stage（例如 Linux）。默认开启；直接跑 xv6 M 模式时可关闭。\n\n当前提供 OpenSBI 与 RustSBI 两个实现选项；未构建对应固件时，\n构建脚本会明确报错，不会静默使用其他实现。",
       "implies": [],
       "is_menuconfig": false,
       "kconfig_type": "bool",
@@ -3237,8 +3237,8 @@
       "choice_default": false,
       "choice_group": null,
       "choice_option": false,
-      "default": "0x80f00000",
-      "default_value": "",
+      "default": "0x87f00000",
+      "default_value": "0x87f00000",
       "defaults": [
         {
           "condition": "SBI_FDT_ENABLE",
@@ -3252,7 +3252,7 @@
             "value": "y"
           },
           "kind": "symbol",
-          "value": "0x80f00000"
+          "value": "0x87f00000"
         }
       ],
       "depends_expr": {
@@ -3269,7 +3269,7 @@
       "derived_reason": null,
       "file": "npc/kconfig/Kconfig.sbi",
       "file_order": 16,
-      "help": "DTB 在物理内存中的最终地址。OpenSBI 通过 FW_JUMP_FDT_ADDR/\nFW_PAYLOAD_FDT_ADDR 把内嵌 DTB 复制到这里；RustSBI 也会把\n内嵌 DTB 复制到这里，再以 a1 传给 S 模式。\n\n该地址必须 8 字节对齐，位于 NPC RAM 内，且不能与 SBI 固件区\n重叠。默认 0x80f00000 位于 next-stage 0x80200000 之后，给\nLinux Image 预留约 13 MiB；如果内核更大，请同时上移\nSBI_FDT_ADDR 或下移 SBI_NEXT_ADDR。",
+      "help": "DTB 在物理内存中的最终地址。OpenSBI 通过 FW_JUMP_FDT_ADDR/\nFW_PAYLOAD_FDT_ADDR 把内嵌 DTB 复制到这里；RustSBI 也会把\n内嵌 DTB 复制到这里，再以 a1 传给 S 模式。\n\n该地址必须 8 字节对齐，位于 NPC RAM 内，且不能与 SBI 固件区\n重叠。默认 0x87f00000 位于 128 MiB RAM 的尾部，给 Linux Image/initramfs\n预留空间；如果内核或 initramfs 更大，请同时上移 SBI_FDT_ADDR 或\n调整 SBI_NEXT_ADDR。",
       "implies": [],
       "is_menuconfig": false,
       "kconfig_type": "hex",
@@ -3306,8 +3306,8 @@
       "choice_default": false,
       "choice_group": null,
       "choice_option": false,
-      "default": "n",
-      "default_value": "n",
+      "default": "y",
+      "default_value": "y",
       "defaults": [
         {
           "condition": "SBI_ENABLE",
@@ -3321,7 +3321,7 @@
             "value": "y"
           },
           "kind": "constant",
-          "value": "n"
+          "value": "y"
         }
       ],
       "depends_expr": {
@@ -3948,7 +3948,7 @@
       "choice_group": null,
       "choice_option": false,
       "default": "y",
-      "default_value": "n",
+      "default_value": "y",
       "defaults": [
         {
           "condition": "SBI_ENABLE && SBI_IMPL_OPENSBI && SBI_FDT_ENABLE && PERF_RISCV_ARCH_PMU",

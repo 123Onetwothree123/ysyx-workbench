@@ -100,7 +100,7 @@ ifeq ($(CONFIG_CC_GPROF),y)
 GSIM_RUNTIME_FLAGS += -pg
 endif
 override GSIM_CACHE_PADDING := $(or $(call remove_quote,$(strip $(CONFIG_CACHE_PADDING))),0)
-override GSIM_RAM_BYTES := $(or $(call remove_quote,$(strip $(CONFIG_NPC_RAM_SIZE))),0x04000000)
+override GSIM_RAM_BYTES := $(or $(call remove_quote,$(strip $(CONFIG_NPC_RAM_SIZE))),0x08000000)
 GSIM_DEFINES := -DNPC_GSIM_CACHE_PADDING=$(GSIM_CACHE_PADDING) \
 	-DNPC_GSIM_RAM_BYTES=$(GSIM_RAM_BYTES)
 GSIM_BASE_CXXFLAGS := -std=$(GSIM_CXX_STD) $(GSIM_OPT_FLAG) \

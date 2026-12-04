@@ -47,7 +47,7 @@ SBI_PMU_ENABLE ?= $(or $(CONFIG_SBI_PMU_ENABLE),n)
 SBI_RUSTSBI_PMU ?= $(or $(CONFIG_SBI_RUSTSBI_PMU),n)
 SBI_RISCV_C ?= $(or $(CONFIG_RISCV_C),n)
 SBI_FDT_PATH ?= $(or $(call unquote_config,$(CONFIG_SBI_FDT_PATH)),dts/npc.dts)
-SBI_FDT_ADDR ?= $(or $(CONFIG_SBI_FDT_ADDR),0x80f00000)
+SBI_FDT_ADDR ?= $(or $(CONFIG_SBI_FDT_ADDR),0x87f00000)
 # mtime 每个 CPU 周期 +1，实际增量频率 = SYNTH_FREQ(MHz) * 1,000,000。
 # DTB timebase-frequency 与 OpenSBI NPC 平台的 mtime_freq 使用同一个值。
 SBI_TIMEBASE_FREQ ?= $(shell expr $(SYNTH_FREQ) \* 1000000)

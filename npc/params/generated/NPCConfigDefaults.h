@@ -17,10 +17,10 @@ inline constexpr long long NPCRAMBase()
 }
 
 // NPC_RAM_SIZE
-//   default 0x04000000 (tool fallback)
+//   default 0x08000000 (tool fallback)
 inline constexpr long long NPCRAMSize()
 {
-    return 0x4000000LL;
+    return 0x8000000LL;
 }
 
 // SBI_FW_BASE
@@ -49,10 +49,10 @@ inline constexpr long long SBINextAddress(long long XLEN)
 }
 
 // SBI_FDT_ADDR
-//   default 0x80f00000 (tool fallback)
+//   default 0x87f00000 (tool fallback)
 inline constexpr long long SBIFDTAddress()
 {
-    return 0x80f00000LL;
+    return 0x87f00000LL;
 }
 
 // LINUX_INITRAMFS_ADDR

@@ -12385,8 +12385,8 @@
       "choice_default": false,
       "choice_group": null,
       "choice_option": false,
-      "default": "n",
-      "default_value": "n",
+      "default": "y",
+      "default_value": "y",
       "defaults": [
         {
           "condition": "CACHE_ENABLE",
@@ -12400,7 +12400,7 @@
             "value": "y"
           },
           "kind": "constant",
-          "value": "n"
+          "value": "y"
         }
       ],
       "depends_expr": {
@@ -29902,8 +29902,8 @@
       "choice_default": false,
       "choice_group": null,
       "choice_option": false,
-      "default": "0x04000000",
-      "default_value": "0x04000000",
+      "default": "0x08000000",
+      "default_value": "0x08000000",
       "defaults": [
         {
           "condition": "y",
@@ -29917,7 +29917,7 @@
             "value": "y"
           },
           "kind": "symbol",
-          "value": "0x04000000"
+          "value": "0x08000000"
         }
       ],
       "depends_expr": {
@@ -29934,7 +29934,7 @@
       "derived_reason": null,
       "file": "npc/kconfig/Kconfig.hardware",
       "file_order": 176,
-      "help": "direct-NPC 从 NPC_RAM_BASE 起的 RAM 窗口大小，必须为 2 的幂且\n至少 4 KiB。该值同时决定 AXIRAM 深度、CPU PMA、C++ CONFIG_MSIZE、\nDTB /memory 与 reserved-memory 边界，以及 SBI/U-Boot/Linux\n打包脚本的 RAM 上限，不要在其它位置另写一份。\n\n默认 0x04000000（64 MiB），保持 xv6/Nanos-lite 现有布局不变。\nDebian EFI vmlinux（约 31 MB EFI PE）经 U-Boot efi_load_pe()\n需要再分配一份目标页，64 MiB 不足；rv64_linux_uboot_128m_defconfig\n使用 0x08000000（128 MiB）。修改后必须重新 make verilog 和\n重新构建仿真器，否则 RTL PMA/AXIRAM 与 C++ 加载器会不一致。",
+      "help": "direct-NPC 从 NPC_RAM_BASE 起的 RAM 窗口大小，必须为 2 的幂且\n至少 4 KiB。该值同时决定 AXIRAM 深度、CPU PMA、C++ CONFIG_MSIZE、\nDTB /memory 与 reserved-memory 边界，以及 SBI/U-Boot/Linux\n打包脚本的 RAM 上限，不要在其它位置另写一份。\n\n默认 0x08000000（128 MiB），与 rv64gc_linux_defconfig 保持一致。\n64 MiB（0x04000000）仍可用于 xv6/Nanos-lite 等小内存布局。\n修改后必须重新 make verilog 和重新构建仿真器，否则 RTL PMA/AXIRAM\n与 C++ 加载器会不一致。",
       "implies": [],
       "is_menuconfig": false,
       "kconfig_type": "hex",
