@@ -10,19 +10,17 @@ import freechips.rocketchip.diplomacy._
 import freechips.rocketchip.util._
 
 object CPUAXI4BundleParameters {
-  // AXI4 地址/数据宽度由 SOC_XLEN 决定
+  // ysyxSoC 固定为 RV32：CPU AXI4 地址和数据宽度都是 32 位。
   def apply(
-      addrBits: Int = 32,
-      dataBits: Int = 32,
       idBits: Int = ChipLinkParam.idBits
   ) = AXI4BundleParameters(
-    addrBits = addrBits,
-    dataBits = dataBits,
+    addrBits = 32,
+    dataBits = 32,
     idBits = idBits
   )
 }
 
-class RISCV(xlen: Int, idBits: Int) extends BlackBox {
+class RISCV(idBits: Int) extends BlackBox {
   val io = IO(new Bundle {
     val clock = Input(Clock())
     val reset = Input(Reset())
@@ -30,8 +28,8 @@ class RISCV(xlen: Int, idBits: Int) extends BlackBox {
     // UART 中断进入 CPU 内部 PLIC source 10；与外部中断直连端口分离，
     // 避免 full-SoC 把 PLIC 路径伪装成一根 M/S 外部中断线。
     val io_UARTIRQ = Input(Bool())
-    val io_master = AXI4Bundle(CPUAXI4BundleParameters(xlen, xlen, idBits))
-    val io_slave = Flipped(AXI4Bundle(CPUAXI4BundleParameters(xlen, xlen, idBits)))
+    val io_master = AXI4Bundle(CPUAXI4BundleParameters(idBits))
+    val io_slave = Flipped(AXI4Bundle(CPUAXI4BundleParameters(idBits)))
     // 加的接口，本来以为OSOC代码只要改一个学号就可以的，结果发现居然还得改，因为OSOC的文档讲了要把这个SOC作为顶层模块
     val io_trap_valid = Output(Bool())
     val io_trap_PC = Output(UInt(32.W))
@@ -43,10 +41,8 @@ class RISCV(xlen: Int, idBits: Int) extends BlackBox {
     // 浮点 DiffTest 观测口：与 direct-NPC 顶层完全同名、同宽、同拍。
     // fpr 读口在时钟沿后回读物理寄存器；写口与 GPR 写口同沿，
     // fcsr 是 WBU 退休边界快照，fp_valid 表示本构建是否启用 F。
-    // FLEN=32 时高 32 位固定为 0，低/高两半必须来自同一拍。
     val io_debug_FPRRaddr = Input(UInt(5.W))
     val io_debug_FPRRdata = Output(UInt(32.W))
-    val io_debug_FPRRdataHi = Output(UInt(32.W))
     val io_debug_FPRWen = Output(Bool())
     val io_debug_FPRWaddr = Output(UInt(5.W))
     val io_debug_fcsr = Output(UInt(32.W))
@@ -72,10 +68,8 @@ class RISCV(xlen: Int, idBits: Int) extends BlackBox {
     val io_debug_TrapPC = Output(UInt(32.W))
     val io_debug_TrapTarget = Output(UInt(32.W))
     val io_debug_TrapCause = Output(UInt(32.W))
-    // 本次 trap 写入 mtval/stval 的最终值。低/高半字与 trap_cause
-    // 同一拍锁存；RV32 高半区由 NPC 顶层驱动为 0。
+    // 本次 trap 写入 mtval/stval 的最终值，与 trap_cause 同一拍锁存。
     val io_debug_TrapTval = Output(UInt(32.W))
-    val io_debug_TrapTvalHi = Output(UInt(32.W))
     val io_debug_CSRMstatus = Output(UInt(32.W))
     val io_debug_CSRMtvec = Output(UInt(32.W))
     val io_debug_CSRMepc = Output(UInt(32.W))
@@ -84,31 +78,6 @@ class RISCV(xlen: Int, idBits: Int) extends BlackBox {
     val io_debug_TrapMtvec = Output(UInt(32.W))
     val io_debug_TrapMepc = Output(UInt(32.W))
     val io_debug_TrapMcause = Output(UInt(32.W))
-    // RV64 调试/trap 观测 ABI 的高 32 位视图。上面所有低 32 位端口
-    // 的名称、宽度与语义保持历史定义，既有 32 位 C++/仿真连接不变；
-    // 这里只做加法。RV32 构建中 NPC 把全部 `_hi` 驱动为 0。
-    // 高/低两半必须与同一拍的事件对齐，不能在 SoC 内自行拼接或寄存。
-    val io_debug_GPRRdataHi = Output(UInt(32.W))
-    val io_debug_PCHi = Output(UInt(32.W))
-    val io_debug_NextPCHi = Output(UInt(32.W))
-    val io_debug_ArchPCHi = Output(UInt(32.W))
-    val io_debug_MTracePCHi = Output(UInt(32.W))
-    val io_debug_MTraceAddressHi = Output(UInt(32.W))
-    val io_debug_MTraceWdataHi = Output(UInt(32.W))
-    val io_debug_MTraceRdataHi = Output(UInt(32.W))
-    val io_debug_AccessFaultPCHi = Output(UInt(32.W))
-    val io_debug_TrapPCHi = Output(UInt(32.W))
-    val io_debug_TrapTargetHi = Output(UInt(32.W))
-    val io_debug_CSRMstatusHi = Output(UInt(32.W))
-    val io_debug_CSRMtvecHi = Output(UInt(32.W))
-    val io_debug_CSRMepcHi = Output(UInt(32.W))
-    val io_debug_CSRMcauseHi = Output(UInt(32.W))
-    val io_debug_TrapMstatusHi = Output(UInt(32.W))
-    val io_debug_TrapMtvecHi = Output(UInt(32.W))
-    val io_debug_TrapMepcHi = Output(UInt(32.W))
-    val io_debug_TrapMcauseHi = Output(UInt(32.W))
-    // 仿真 custom halt 提交时的完整 PC；低 32 位仍由 io_trap_PC 提供。
-    val io_trap_PCHi = Output(UInt(32.W))
     // 性能计数器
     val io_perf_ifu_fetch  = Output(Bool())
     val io_perf_exu_done   = Output(Bool())
@@ -230,7 +199,7 @@ class RISCV(xlen: Int, idBits: Int) extends BlackBox {
   })
 }
 
-class CPU(idBits: Int, xlen: Int)(implicit p: Parameters) extends LazyModule {
+class CPU(idBits: Int)(implicit p: Parameters) extends LazyModule {
   val masterNode = AXI4MasterNode(
     p(ExtIn)
       .map(params =>
@@ -245,17 +214,16 @@ class CPU(idBits: Int, xlen: Int)(implicit p: Parameters) extends LazyModule {
   lazy val module = new Impl
   class Impl extends LazyModuleImp(this) {
     val (master, _) = masterNode.out(0)
-    // CPU 黑盒端口宽度固定等于 SOC_XLEN，CPU 内部与 SoC 的宽度差异
-    // 已由 NPC 的 AXI5WidthBridge 处理
+    // CPU 黑盒的 AXI4 边界固定为 32 位地址、32 位数据。
     require(
-      master.params.dataBits == xlen,
-      s"CPU AXI4 数据宽度 ${master.params.dataBits} 与 SOC_XLEN=$xlen 不一致"
+      master.params.dataBits == 32,
+      s"CPU AXI4 数据宽度 ${master.params.dataBits} 不是 32 位"
     )
     val interrupt = IO(Input(Bool()))
     val uart_irq = IO(Input(Bool()))
-    val slave = IO(Flipped(AXI4Bundle(CPUAXI4BundleParameters(xlen, xlen, idBits))))
+    val slave = IO(Flipped(AXI4Bundle(CPUAXI4BundleParameters(idBits))))
 
-    val cpu = Module(new RISCV(xlen, idBits))
+    val cpu = Module(new RISCV(idBits))
     cpu.io.clock := clock
     cpu.io.reset := reset
     cpu.io.io_interrupt := interrupt
@@ -281,17 +249,15 @@ class CPU(idBits: Int, xlen: Int)(implicit p: Parameters) extends LazyModule {
     debug_gpr_rdata := cpu.io.io_debug_GPRRdata
     debug_gpr_wen := cpu.io.io_debug_GPRWen
     debug_gpr_waddr := cpu.io.io_debug_GPRWaddr
-    // 浮点观测口只做同拍直连，不在 SoC 层寄存或拆分低/高半字。
+    // 浮点观测口只做同拍直连，不在 SoC 层寄存或拆分。
     val debug_fpr_raddr = IO(Input(UInt(5.W)))
     val debug_fpr_rdata = IO(Output(UInt(32.W)))
-    val debug_fpr_rdata_hi = IO(Output(UInt(32.W)))
     val debug_fpr_wen = IO(Output(Bool()))
     val debug_fpr_waddr = IO(Output(UInt(5.W)))
     val debug_fcsr = IO(Output(UInt(32.W)))
     val debug_fp_valid = IO(Output(Bool()))
     cpu.io.io_debug_FPRRaddr := debug_fpr_raddr
     debug_fpr_rdata := cpu.io.io_debug_FPRRdata
-    debug_fpr_rdata_hi := cpu.io.io_debug_FPRRdataHi
     debug_fpr_wen := cpu.io.io_debug_FPRWen
     debug_fpr_waddr := cpu.io.io_debug_FPRWaddr
     debug_fcsr := cpu.io.io_debug_fcsr
@@ -333,11 +299,9 @@ class CPU(idBits: Int, xlen: Int)(implicit p: Parameters) extends LazyModule {
     debug_trap_pc := cpu.io.io_debug_TrapPC
     debug_trap_target := cpu.io.io_debug_TrapTarget
     debug_trap_cause := cpu.io.io_debug_TrapCause
-    // tval 与 cause 同拍直连，低/高半字不做 SoC 侧拼接。
+    // tval 与 cause 同拍直连，不在 SoC 侧拼接。
     val debug_trap_tval = IO(Output(UInt(32.W)))
-    val debug_trap_tval_hi = IO(Output(UInt(32.W)))
     debug_trap_tval := cpu.io.io_debug_TrapTval
-    debug_trap_tval_hi := cpu.io.io_debug_TrapTvalHi
     val debug_csr_mstatus = IO(Output(UInt(32.W)))
     val debug_csr_mtvec = IO(Output(UInt(32.W)))
     val debug_csr_mepc = IO(Output(UInt(32.W)))
@@ -354,47 +318,6 @@ class CPU(idBits: Int, xlen: Int)(implicit p: Parameters) extends LazyModule {
     debug_trap_mtvec := cpu.io.io_debug_TrapMtvec
     debug_trap_mepc := cpu.io.io_debug_TrapMepc
     debug_trap_mcause := cpu.io.io_debug_TrapMcause
-    // 64 位观测 ABI：高 32 位原样上送，不在这一层做任何截断/拼接。
-    val debug_gpr_rdata_hi = IO(Output(UInt(32.W)))
-    val debug_pc_hi = IO(Output(UInt(32.W)))
-    val debug_next_pc_hi = IO(Output(UInt(32.W)))
-    val debug_arch_pc_hi = IO(Output(UInt(32.W)))
-    val debug_mtrace_pc_hi = IO(Output(UInt(32.W)))
-    val debug_mtrace_addr_hi = IO(Output(UInt(32.W)))
-    val debug_mtrace_wdata_hi = IO(Output(UInt(32.W)))
-    val debug_mtrace_rdata_hi = IO(Output(UInt(32.W)))
-    val debug_access_fault_pc_hi = IO(Output(UInt(32.W)))
-    val debug_trap_pc_hi = IO(Output(UInt(32.W)))
-    val debug_trap_target_hi = IO(Output(UInt(32.W)))
-    val debug_csr_mstatus_hi = IO(Output(UInt(32.W)))
-    val debug_csr_mtvec_hi = IO(Output(UInt(32.W)))
-    val debug_csr_mepc_hi = IO(Output(UInt(32.W)))
-    val debug_csr_mcause_hi = IO(Output(UInt(32.W)))
-    val debug_trap_mstatus_hi = IO(Output(UInt(32.W)))
-    val debug_trap_mtvec_hi = IO(Output(UInt(32.W)))
-    val debug_trap_mepc_hi = IO(Output(UInt(32.W)))
-    val debug_trap_mcause_hi = IO(Output(UInt(32.W)))
-    val trap_pc_hi = IO(Output(UInt(32.W)))
-    debug_gpr_rdata_hi := cpu.io.io_debug_GPRRdataHi
-    debug_pc_hi := cpu.io.io_debug_PCHi
-    debug_next_pc_hi := cpu.io.io_debug_NextPCHi
-    debug_arch_pc_hi := cpu.io.io_debug_ArchPCHi
-    debug_mtrace_pc_hi := cpu.io.io_debug_MTracePCHi
-    debug_mtrace_addr_hi := cpu.io.io_debug_MTraceAddressHi
-    debug_mtrace_wdata_hi := cpu.io.io_debug_MTraceWdataHi
-    debug_mtrace_rdata_hi := cpu.io.io_debug_MTraceRdataHi
-    debug_access_fault_pc_hi := cpu.io.io_debug_AccessFaultPCHi
-    debug_trap_pc_hi := cpu.io.io_debug_TrapPCHi
-    debug_trap_target_hi := cpu.io.io_debug_TrapTargetHi
-    debug_csr_mstatus_hi := cpu.io.io_debug_CSRMstatusHi
-    debug_csr_mtvec_hi := cpu.io.io_debug_CSRMtvecHi
-    debug_csr_mepc_hi := cpu.io.io_debug_CSRMepcHi
-    debug_csr_mcause_hi := cpu.io.io_debug_CSRMcauseHi
-    debug_trap_mstatus_hi := cpu.io.io_debug_TrapMstatusHi
-    debug_trap_mtvec_hi := cpu.io.io_debug_TrapMtvecHi
-    debug_trap_mepc_hi := cpu.io.io_debug_TrapMepcHi
-    debug_trap_mcause_hi := cpu.io.io_debug_TrapMcauseHi
-    trap_pc_hi := cpu.io.io_trap_PCHi
     // 性能计数器
     val perf_mem_waitslot = IO(Output(Bool()))
     perf_mem_waitslot := cpu.io.io_perf_mem_waitslot

@@ -8,7 +8,6 @@ export class NPCTrap final
 {
 public:
     NPCTrap() = delete;
-    // halt PC 使用完整 XWord；RV32 仍为 32 位，RV64 保留 64 位地址。
     static void Halt(npc::XWord PC, std::uint32_t Code) noexcept;
     // An externally forced stop is a failure, not an architectural GOOD trap.
     // Interactive SDB quit is handled separately by SDB::MainLoop.

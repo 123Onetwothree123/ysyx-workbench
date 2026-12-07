@@ -26,24 +26,6 @@
     },
     {
       "phase": "PRE",
-      "type": "bool",
-      "name": "mdu_req",
-      "port": "perf_mdu_req"
-    },
-    {
-      "phase": "PRE",
-      "type": "bool",
-      "name": "mdu_done",
-      "port": "perf_mdu_done"
-    },
-    {
-      "phase": "PRE",
-      "type": "unsigned",
-      "name": "mdu_op",
-      "port": "perf_mdu_op"
-    },
-    {
-      "phase": "PRE",
       "type": "unsigned",
       "name": "exu_event_kind",
       "special": "exu_event_kind"
@@ -53,18 +35,6 @@
       "type": "bool",
       "name": "ifu_stall_redirect",
       "port": "perf_ifu_stall_redirect"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "mdu_active",
-      "port": "perf_mdu_active"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "mdu_wait",
-      "port": "perf_mdu_wait"
     },
     {
       "phase": "POST",
@@ -279,48 +249,6 @@
     {
       "phase": "POST",
       "type": "bool",
-      "name": "itlb_hit",
-      "port": "perf_itlb_hit"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "itlb_miss",
-      "port": "perf_itlb_miss"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "dtlb_hit",
-      "port": "perf_dtlb_hit"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "dtlb_miss",
-      "port": "perf_dtlb_miss"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "tlb_refill",
-      "port": "perf_tlb_refill"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "fpu_req",
-      "port": "perf_fpu_req"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "fpu_done",
-      "port": "perf_fpu_done"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
       "name": "axi_ar",
       "port": "perf_axi_ar"
     },
@@ -363,12 +291,6 @@
     {
       "phase": "POST",
       "type": "bool",
-      "name": "amo_op",
-      "port": "perf_amo_op"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
       "name": "branch_taken",
       "port": "perf_branch_taken"
     },
@@ -381,26 +303,8 @@
     {
       "phase": "POST",
       "type": "bool",
-      "name": "tlb_flush",
-      "port": "perf_tlb_flush"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "fpu_active",
-      "port": "perf_fpu_active"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
       "name": "fence_op",
       "port": "perf_fence_op"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "rvc_inst",
-      "port": "perf_rvc_inst"
     },
     {
       "phase": "POST",
@@ -465,36 +369,6 @@
     {
       "phase": "POST",
       "type": "bool",
-      "name": "mul_active",
-      "port": "perf_mul_active"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "div_active",
-      "port": "perf_div_active"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "ptw_walk",
-      "port": "perf_ptw_walk"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "ptw_walk_cycle",
-      "port": "perf_ptw_walk_cycle"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "page_fault",
-      "port": "perf_page_fault"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
       "name": "ras_miss",
       "port": "perf_ras_miss"
     },
@@ -525,12 +399,6 @@
     {
       "phase": "POST",
       "type": "bool",
-      "name": "fpu_stall",
-      "port": "perf_fpu_stall"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
       "name": "illegal_inst",
       "port": "perf_illegal_inst"
     },
@@ -545,24 +413,6 @@
       "type": "bool",
       "name": "axi_error",
       "port": "perf_axi_error"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "fpu_divsqrt",
-      "port": "perf_fpu_divsqrt"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "fpu_fma",
-      "port": "perf_fpu_fma"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "fpu_exception",
-      "port": "perf_fpu_exception"
     },
     {
       "phase": "POST",
@@ -599,18 +449,6 @@
       "type": "unsigned",
       "name": "wbuf_count",
       "port": "perf_wbuf_count"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "tlb_superpage_hit",
-      "port": "perf_tlb_superpage_hit"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "tlb_asid_hit",
-      "port": "perf_tlb_asid_hit"
     },
     {
       "phase": "POST",
@@ -659,24 +497,6 @@
       "type": "bool",
       "name": "bubble_cycle",
       "port": "perf_bubble_cycle"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "div_done",
-      "port": "perf_div_done"
-    },
-    {
-      "phase": "POST",
-      "type": "unsigned",
-      "name": "div_iterations",
-      "port": "perf_div_iterations"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "div_early_out",
-      "port": "perf_div_early_out"
     }
   ]
 }

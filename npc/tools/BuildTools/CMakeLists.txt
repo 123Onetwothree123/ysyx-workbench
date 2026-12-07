@@ -13,9 +13,6 @@ endif()
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/NPCStdModule.cmake)
 
 set(NPC_BUILD_TOOLS
-    build_dtb
-    pack_linux_image
-    audit_rootfs_elf
     merge_config
 )
 
@@ -30,7 +27,6 @@ foreach(tool IN LISTS NPC_BUILD_TOOLS)
     )
     npc_add_std_module(${tool})
     target_include_directories(${tool} PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/../../params/generated
         ${CMAKE_CURRENT_SOURCE_DIR}/../common
     )
     target_compile_options(${tool} PRIVATE -Wall -Wextra)

@@ -5,7 +5,6 @@ import npc.elf.ELFNames;
 import std;
 namespace
 {
-constexpr unsigned char ExpectedELFClass{npc::elf::IsELF64 ? ELFCLASS64 : ELFCLASS32};
 std::unexpected<std::string> make_error(std::string message)
 {
     return std::unexpected(std::move(message));
@@ -18,26 +17,8 @@ bool can_cast_to_streamsize(std::size_t value)
 {
     return value <= static_cast<std::size_t>(std::numeric_limits<std::streamsize>::max());
 }
-template <typename HeaderType>
-struct ELFTypeTraits;
-template <>
-struct ELFTypeTraits<Elf32_Ehdr>
+std::expected<void, std::string> ValidateHeader(const Elf32_Ehdr &header)
 {
-    using SectionHeaderType = Elf32_Shdr;
-    using ProgramHeaderType = Elf32_Phdr;
-    static constexpr unsigned char ELFClass{ELFCLASS32};
-};
-template <>
-struct ELFTypeTraits<Elf64_Ehdr>
-{
-    using SectionHeaderType = Elf64_Shdr;
-    using ProgramHeaderType = Elf64_Phdr;
-    static constexpr unsigned char ELFClass{ELFCLASS64};
-};
-template <typename HeaderType>
-std::expected<void, std::string> ValidateTypedHeader(const HeaderType &header)
-{
-    using Traits = ELFTypeTraits<HeaderType>;
     if (header.e_ident[EI_MAG0] != ELFMAG0 ||
         header.e_ident[EI_MAG1] != ELFMAG1 ||
         header.e_ident[EI_MAG2] != ELFMAG2 ||
@@ -45,9 +26,9 @@ std::expected<void, std::string> ValidateTypedHeader(const HeaderType &header)
     {
         return make_error("不是ELF文件(not an ELF file)");
     }
-    if (header.e_ident[EI_CLASS] != Traits::ELFClass)
+    if (header.e_ident[EI_CLASS] != ELFCLASS32)
     {
-        return make_error("ELF类别不匹配(ELF class mismatch)：期望(expected)" + std::string(npc::elf::elf_class_name(Traits::ELFClass)));
+        return make_error("ELF类别不匹配(ELF class mismatch)：仅支持 ELF32");
     }
     if (header.e_ident[EI_DATA] != ELFDATA2LSB)
     {
@@ -61,47 +42,44 @@ std::expected<void, std::string> ValidateTypedHeader(const HeaderType &header)
     {
         return make_error(std::format("ELF目标架构不匹配(ELF machine mismatch)：仅支持RISC-V (expected EM_RISCV={}, actual e_machine={})", EM_RISCV, static_cast<unsigned>(header.e_machine)));
     }
-    if (header.e_ehsize != sizeof(HeaderType))
+    if (header.e_ehsize != sizeof(Elf32_Ehdr))
     {
         return make_error("ELF文件头大小不匹配(ELF header size mismatch)");
     }
-    if (header.e_shoff != 0 && header.e_shentsize != sizeof(typename Traits::SectionHeaderType))
+    if (header.e_shoff != 0 && header.e_shentsize != sizeof(Elf32_Shdr))
     {
         return make_error("节头表项大小不匹配(section header entry size mismatch)");
     }
-    if (header.e_phoff != 0 && header.e_phnum != 0 && header.e_phentsize != sizeof(typename Traits::ProgramHeaderType))
+    if (header.e_phoff != 0 && header.e_phnum != 0 && header.e_phentsize != sizeof(Elf32_Phdr))
     {
         return make_error("程序头表项大小不匹配(program header entry size mismatch)");
     }
     return {};
 }
-template <typename HeaderType>
-std::expected<npc::elf::ELFImageHeader, std::string> ReadTypedImageHeader(npc::elf::ELFFile &file)
+std::expected<npc::elf::ELFImageHeader, std::string> ReadImageHeaderImpl(npc::elf::ELFFile &file)
 {
-    auto header{file.read_object_at<HeaderType>(0, "ELF文件头(ELF header)")};
+    auto header{file.read_object_at<Elf32_Ehdr>(0, "ELF文件头(ELF header)")};
     if (!header)
     {
         return make_error(std::move(header.error()));
     }
-    auto check{ValidateTypedHeader(*header)};
+    auto check{ValidateHeader(*header)};
     if (!check)
     {
         return make_error(std::move(check.error()));
     }
     return npc::elf::ELFImageHeader{
-        .FileClass = header->e_ident[EI_CLASS],
         .Type = header->e_type,
-        .Entry = static_cast<std::uint64_t>(header->e_entry),
-        .ProgramHeaderOffset = static_cast<std::uint64_t>(header->e_phoff),
+        .Entry = header->e_entry,
+        .ProgramHeaderOffset = header->e_phoff,
         .ProgramHeaderEntrySize = header->e_phentsize,
         .ProgramHeaderCount = header->e_phnum,
     };
 }
-template <typename ProgramHeaderType>
-std::expected<std::vector<npc::elf::ELFImageSegment>, std::string> ReadTypedImageSegments(npc::elf::ELFFile &file,
-                                                                                          const npc::elf::ELFImageHeader &header)
+std::expected<std::vector<npc::elf::ELFImageSegment>, std::string> ReadImageSegmentsImpl(npc::elf::ELFFile &file,
+                                                                                         const npc::elf::ELFImageHeader &header)
 {
-    auto segments{file.read_array_at<ProgramHeaderType>(
+    auto segments{file.read_array_at<Elf32_Phdr>(
         header.ProgramHeaderOffset,
         static_cast<std::size_t>(header.ProgramHeaderCount),
         "程序头表(program header table)")};
@@ -115,11 +93,11 @@ std::expected<std::vector<npc::elf::ELFImageSegment>, std::string> ReadTypedImag
     {
         result.push_back(npc::elf::ELFImageSegment{
             .Type = segment.p_type,
-            .Offset = static_cast<std::uint64_t>(segment.p_offset),
-            .VirtualAddress = static_cast<std::uint64_t>(segment.p_vaddr),
-            .PhysicalAddress = static_cast<std::uint64_t>(segment.p_paddr),
-            .FileSize = static_cast<std::uint64_t>(segment.p_filesz),
-            .MemorySize = static_cast<std::uint64_t>(segment.p_memsz),
+            .Offset = segment.p_offset,
+            .VirtualAddress = segment.p_vaddr,
+            .PhysicalAddress = segment.p_paddr,
+            .FileSize = segment.p_filesz,
+            .MemorySize = segment.p_memsz,
         });
     }
     return result;
@@ -184,7 +162,7 @@ std::expected<void, std::string> validate_header(const Header &header)
 {
     return ValidateTypedHeader(header);
 }
-std::expected<ELFImageHeader, std::string> ReadImageHeader(ELFFile &file, ELFClassPolicy policy)
+std::expected<ELFImageHeader, std::string> ReadImageHeader(ELFFile &file)
 {
     std::array<unsigned char, EI_NIDENT> identification{};
     auto result{file.read_at(0, identification.data(), identification.size(), "ELF标识(ELF identification)")};
@@ -192,31 +170,15 @@ std::expected<ELFImageHeader, std::string> ReadImageHeader(ELFFile &file, ELFCla
     {
         return make_error(std::move(result.error()));
     }
-    if (policy == ELFClassPolicy::RequireNativeClass && identification[EI_CLASS] != ExpectedELFClass)
+    if (identification[EI_CLASS] != ELFCLASS32)
     {
-        return make_error("ELF类别不匹配(ELF class mismatch)：期望(expected)" + std::string(elf_class_name(ExpectedELFClass)));
+        return make_error("ELF类别不匹配(ELF class mismatch)：仅支持 ELF32");
     }
-    if (identification[EI_CLASS] == ELFCLASS32)
-    {
-        return ReadTypedImageHeader<Elf32_Ehdr>(file);
-    }
-    if (identification[EI_CLASS] == ELFCLASS64)
-    {
-        return ReadTypedImageHeader<Elf64_Ehdr>(file);
-    }
-    return make_error(std::format("不支持的ELF类别(unsupported ELF class)：{}", static_cast<unsigned>(identification[EI_CLASS])));
+    return ReadImageHeaderImpl(file);
 }
 std::expected<std::vector<ELFImageSegment>, std::string> ReadImageSegments(ELFFile &file, const ELFImageHeader &header)
 {
-    if (header.FileClass == ELFCLASS32)
-    {
-        return ReadTypedImageSegments<Elf32_Phdr>(file, header);
-    }
-    if (header.FileClass == ELFCLASS64)
-    {
-        return ReadTypedImageSegments<Elf64_Phdr>(file, header);
-    }
-    return make_error(std::format("不支持的ELF类别(unsupported ELF class)：{}", static_cast<unsigned>(header.FileClass)));
+    return ReadImageSegmentsImpl(file, header);
 }
 std::expected<std::vector<SectionHeader>, std::string> read_section_headers(ELFFile &file, const Header &header)
 {

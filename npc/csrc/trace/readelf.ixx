@@ -6,14 +6,9 @@ import npc.elf.ELFFile;
 export class Readelf final
 {
 public:
-    static constexpr bool is_elf64{npc::elf::IsELF64};
     using header_type = npc::elf::Header;
     using section_header_type = npc::elf::SectionHeader;
     using symbol_type = npc::elf::Symbol;
-    using program_header_type = npc::elf::ProgramHeader;
-    using half_type = npc::elf::Half;
-    using word_type = npc::elf::Word;
-    using xword_type = npc::elf::Xword;
 
     Readelf();
     // 字符串视图指向内部存储，禁止复制。

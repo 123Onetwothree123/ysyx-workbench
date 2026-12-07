@@ -7,8 +7,7 @@
       "enabled": "PerfDicArchCounterIfuFetch",
       "sample": "ifu_fetch",
       "group": "Overview",
-      "print_label": "IFU交付指令响应(含后续可能冲刷的指令)",
-      "csv_label": "IFU交付响应"
+      "print_label": "IFU交付指令响应(含后续可能冲刷的指令)"
     },
     {
       "id": "ExecutionComplete",
@@ -17,8 +16,7 @@
       "enabled": "PerfDicArchCounterExuDone",
       "sample": "exu_done",
       "group": "Overview",
-      "print_label": "EXU输出握手",
-      "csv_label": "EXU输出握手"
+      "print_label": "EXU输出握手"
     },
     {
       "id": "LoadData",
@@ -27,8 +25,7 @@
       "enabled": "PerfDicArchCounterLsuLoad",
       "sample": "lsu_load",
       "group": "Overview",
-      "print_label": "LSU完成读操作(含故障完成)",
-      "csv_label": "LSU读完成"
+      "print_label": "LSU完成读操作(含故障完成)"
     },
     {
       "id": "StoreData",
@@ -37,8 +34,7 @@
       "enabled": "PerfDicArchCounterLsuStore",
       "sample": "lsu_store",
       "group": "Overview",
-      "print_label": "LSU完成写操作(含故障完成)",
-      "csv_label": "LSU写完成"
+      "print_label": "LSU完成写操作(含故障完成)"
     },
     {
       "id": "ArithmeticOperation",
@@ -47,128 +43,7 @@
       "enabled": "PerfDicArchCounterAluOp",
       "event_bit": "PerfEventALU",
       "group": "Overview",
-      "print_label": "ALU指令",
-      "csv_label": "ALU指令"
-    },
-    {
-      "id": "MDURequest",
-      "name": "mdu_request",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterMduReq",
-      "sample": "mdu_req",
-      "group": "Overview",
-      "print_label": "MDU请求",
-      "csv_label": "MDU请求"
-    },
-    {
-      "id": "MDUComplete",
-      "name": "mdu_complete",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterMduDone",
-      "sample": "mdu_done",
-      "group": "Overview",
-      "print_label": "MDU完成",
-      "csv_label": "MDU完成"
-    },
-    {
-      "id": "MDUMul",
-      "name": "mdu_mul",
-      "kind": "counter",
-      "enabled_binding": "MduDoneAndOp",
-      "sample": "MduMul",
-      "group": "Overview",
-      "print_label": "  MUL",
-      "csv_label": "MUL"
-    },
-    {
-      "id": "MDUMulH",
-      "name": "mdu_mulh",
-      "kind": "counter",
-      "enabled_binding": "MduDoneAndOp",
-      "sample": "MduMulh",
-      "group": "Overview",
-      "print_label": "  MULH",
-      "csv_label": "MULH"
-    },
-    {
-      "id": "MDUMulHSU",
-      "name": "mdu_mulhsu",
-      "kind": "counter",
-      "enabled_binding": "MduDoneAndOp",
-      "sample": "MduMulhsu",
-      "group": "Overview",
-      "print_label": "  MULHSU",
-      "csv_label": "MULHSU"
-    },
-    {
-      "id": "MDUMulHU",
-      "name": "mdu_mulhu",
-      "kind": "counter",
-      "enabled_binding": "MduDoneAndOp",
-      "sample": "MduMulhu",
-      "group": "Overview",
-      "print_label": "  MULHU",
-      "csv_label": "MULHU"
-    },
-    {
-      "id": "MDUDiv",
-      "name": "mdu_div",
-      "kind": "counter",
-      "enabled_binding": "MduDoneAndOp",
-      "sample": "MduDiv",
-      "group": "Overview",
-      "print_label": "  DIV",
-      "csv_label": "DIV"
-    },
-    {
-      "id": "MDUDivU",
-      "name": "mdu_divu",
-      "kind": "counter",
-      "enabled_binding": "MduDoneAndOp",
-      "sample": "MduDivu",
-      "group": "Overview",
-      "print_label": "  DIVU",
-      "csv_label": "DIVU"
-    },
-    {
-      "id": "MDURem",
-      "name": "mdu_rem",
-      "kind": "counter",
-      "enabled_binding": "MduDoneAndOp",
-      "sample": "MduRem",
-      "group": "Overview",
-      "print_label": "  REM",
-      "csv_label": "REM"
-    },
-    {
-      "id": "MDURemU",
-      "name": "mdu_remu",
-      "kind": "counter",
-      "enabled_binding": "MduDoneAndOp",
-      "sample": "MduRemu",
-      "group": "Overview",
-      "print_label": "  REMU",
-      "csv_label": "REMU"
-    },
-    {
-      "id": "MDUActiveCycle",
-      "name": "mdu_active_cycle",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterMduActive",
-      "sample": "mdu_active",
-      "group": "Overview",
-      "print_label": "MDU发射或在途活动",
-      "csv_label": "MDU发射或在途活动周期"
-    },
-    {
-      "id": "MDUWaitCycle",
-      "name": "mdu_wait_cycle",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterMduWait",
-      "sample": "mdu_wait",
-      "group": "Overview",
-      "print_label": "MDU等待计算结果",
-      "csv_label": "MDU等待计算结果周期"
+      "print_label": "ALU指令"
     },
     {
       "id": "MemoryAccessOperation",
@@ -177,8 +52,7 @@
       "enabled": "PerfDicArchCounterMemOp",
       "event_bit": "PerfEventMEM",
       "group": "Overview",
-      "print_label": "访存指令",
-      "csv_label": "访存指令"
+      "print_label": "访存指令"
     },
     {
       "id": "ControlStatusRegisterOperation",
@@ -187,8 +61,7 @@
       "enabled": "PerfDicArchCounterCsrOp",
       "event_bit": "PerfEventCSR",
       "group": "Overview",
-      "print_label": "CSR指令",
-      "csv_label": "CSR指令"
+      "print_label": "CSR指令"
     },
     {
       "id": "BranchOperation",
@@ -197,8 +70,7 @@
       "enabled": "PerfDicArchCounterBranchOp",
       "event_bit": "PerfEventBRANCH",
       "group": "Overview",
-      "print_label": "分支/跳转指令",
-      "csv_label": "分支跳转总数"
+      "print_label": "分支/跳转指令"
     },
     {
       "id": "JALOperation",
@@ -207,8 +79,7 @@
       "enabled": "PerfDicArchCounterJalOp",
       "event_bit": "PerfEventJAL",
       "group": "Overview",
-      "print_label": "  其中 jal指令",
-      "csv_label": "JAL"
+      "print_label": "  其中 jal指令"
     },
     {
       "id": "JALROperation",
@@ -217,8 +88,7 @@
       "enabled": "PerfDicArchCounterJalrOp",
       "event_bit": "PerfEventJALR",
       "group": "Overview",
-      "print_label": "  其中 jalr指令",
-      "csv_label": "JALR"
+      "print_label": "  其中 jalr指令"
     },
     {
       "id": "InstructionFetchStallPipeline",
@@ -227,8 +97,7 @@
       "enabled": "PerfDicArchCounterIfuStallPipeline",
       "sample": "ifu_stall_pipeline",
       "group": "IFU",
-      "print_label": "响应有效但下游未接受",
-      "csv_label": "IFU响应反压"
+      "print_label": "响应有效但下游未接受"
     },
     {
       "id": "InstructionFetchStallAXI",
@@ -237,8 +106,7 @@
       "enabled": "PerfDicArchCounterIfuStallAxi",
       "sample": "ifu_stall_axi",
       "group": "IFU",
-      "print_label": "ICache refill AR/R状态合计",
-      "csv_label": "ICache_refill_AR_R状态合计"
+      "print_label": "ICache refill AR/R状态合计"
     },
     {
       "id": "InstructionFetchStallAR",
@@ -247,8 +115,7 @@
       "enabled": "PerfDicArchCounterIfuStallAr",
       "sample": "ifu_stall_ar",
       "group": "IFU",
-      "print_label": "  ICache refill处于AR请求状态(含握手拍)",
-      "csv_label": "ICache_refill_AR状态"
+      "print_label": "  ICache refill处于AR请求状态(含握手拍)"
     },
     {
       "id": "InstructionFetchStallR",
@@ -257,8 +124,7 @@
       "enabled": "PerfDicArchCounterIfuStallR",
       "sample": "ifu_stall_r",
       "group": "IFU",
-      "print_label": "  ICache refill处于R响应状态(含传输拍)",
-      "csv_label": "ICache_refill_R状态"
+      "print_label": "  ICache refill处于R响应状态(含传输拍)"
     },
     {
       "id": "InstructionFetchStallRedirect",
@@ -267,8 +133,7 @@
       "enabled": "PerfDicArchCounterIfuStallRedirect",
       "sample": "ifu_stall_redirect",
       "group": "IFU",
-      "print_label": "控制流重定向事件",
-      "csv_label": "控制流重定向事件"
+      "print_label": "控制流重定向事件"
     },
     {
       "id": "InstructionFetchStallIdle",
@@ -277,8 +142,7 @@
       "enabled": "PerfDicArchCounterIfuStallIdle",
       "sample": "ifu_stall_idle",
       "group": "IFU",
-      "print_label": "IFU空闲(无取指请求)",
-      "csv_label": "IFU空闲"
+      "print_label": "IFU空闲(无取指请求)"
     },
     {
       "id": "ExecutionActiveCycle",
@@ -287,8 +151,7 @@
       "enabled": "PerfDicArchCounterExecutionActive",
       "sample": "execution_active",
       "group": "None",
-      "print_label": "",
-      "csv_label": ""
+      "print_label": ""
     },
     {
       "id": "EXUStallLSU",
@@ -297,8 +160,7 @@
       "enabled": "PerfDicArchCounterExuStallLsu",
       "sample": "exu_stall_lsu",
       "group": "EXU",
-      "print_label": "EXU下游/顺序等待(已排除MDU计算等待)",
-      "csv_label": "EXU下游或顺序等待(已排除MDU计算)"
+      "print_label": "EXU下游/顺序等待"
     },
     {
       "id": "ArithmeticOperationActiveCycle",
@@ -307,8 +169,7 @@
       "enabled": "PerfDicArchCounterAluOp",
       "sample": "AluActive",
       "group": "None",
-      "print_label": "",
-      "csv_label": ""
+      "print_label": ""
     },
     {
       "id": "MemoryAccessOperationActiveCycle",
@@ -317,8 +178,7 @@
       "enabled": "PerfDicArchCounterMemOp",
       "sample": "MemActive",
       "group": "Ratio",
-      "print_label": "访存类指令在EXU输入端驻留摊销",
-      "csv_label": ""
+      "print_label": "访存类指令在EXU输入端驻留摊销"
     },
     {
       "id": "ControlStatusRegisterOperationActiveCycle",
@@ -327,8 +187,7 @@
       "enabled": "PerfDicArchCounterCsrOp",
       "sample": "CSRActive",
       "group": "None",
-      "print_label": "",
-      "csv_label": ""
+      "print_label": ""
     },
     {
       "id": "BranchOperationActiveCycle",
@@ -337,8 +196,7 @@
       "enabled": "PerfDicArchCounterBranchOp",
       "sample": "BranchActive",
       "group": "None",
-      "print_label": "",
-      "csv_label": ""
+      "print_label": ""
     },
     {
       "id": "LoadStoreUnitActiveCycle",
@@ -347,8 +205,7 @@
       "enabled": "PerfDicArchCounterLsuActive",
       "sample": "lsu_active",
       "group": "LSUFSM",
-      "print_label": "平均FSM占用",
-      "csv_label": ""
+      "print_label": "平均FSM占用"
     },
     {
       "id": "LoadStoreUnitLoadActiveCycle",
@@ -357,8 +214,7 @@
       "enabled": "PerfDicArchCounterLsuLoadActive",
       "sample": "lsu_load_active",
       "group": "LSUFSM",
-      "print_label": "  读FSM占用",
-      "csv_label": ""
+      "print_label": "  读FSM占用"
     },
     {
       "id": "LoadStoreUnitStoreActiveCycle",
@@ -367,8 +223,7 @@
       "enabled": "PerfDicArchCounterLsuStoreActive",
       "sample": "lsu_store_active",
       "group": "LSUFSM",
-      "print_label": "  写FSM占用",
-      "csv_label": ""
+      "print_label": "  写FSM占用"
     },
     {
       "id": "LSUStallReadAR",
@@ -377,8 +232,7 @@
       "enabled": "PerfDicArchCounterLsuStallReadAr",
       "sample": "lsu_stall_read_ar",
       "group": "LSUState",
-      "print_label": "  LSU读请求状态(含DCache hit内部握手)",
-      "csv_label": "LSU读请求状态"
+      "print_label": "  LSU读请求状态(含DCache hit内部握手)"
     },
     {
       "id": "LSUStallReadR",
@@ -387,8 +241,7 @@
       "enabled": "PerfDicArchCounterLsuStallReadR",
       "sample": "lsu_stall_read_r",
       "group": "LSUState",
-      "print_label": "  LSU读响应状态(含DCache内部等待)",
-      "csv_label": "LSU读响应状态"
+      "print_label": "  LSU读响应状态(含DCache内部等待)"
     },
     {
       "id": "LSUStallWriteRequest",
@@ -397,8 +250,7 @@
       "enabled": "PerfDicArchCounterLsuStallWriteReq",
       "sample": "lsu_stall_write_req",
       "group": "LSUState",
-      "print_label": "  写缓冲无空位",
-      "csv_label": "写缓冲无空位"
+      "print_label": "  写缓冲无空位"
     },
     {
       "id": "LSUStallWriteB",
@@ -407,8 +259,7 @@
       "enabled": "PerfDicArchCounterLsuStallWriteB",
       "sample": "lsu_stall_write_b",
       "group": "LSUState",
-      "print_label": "  写响应在途(可后台重叠)",
-      "csv_label": "写响应在途"
+      "print_label": "  写响应在途(可后台重叠)"
     },
     {
       "id": "ICacheHit",
@@ -417,8 +268,7 @@
       "enabled": "PerfDicArchCounterIcacheHit",
       "sample": "icache_hit",
       "group": "ICache",
-      "print_label": "  命中",
-      "csv_label": "ICache命中"
+      "print_label": "  命中"
     },
     {
       "id": "ICacheMiss",
@@ -427,8 +277,7 @@
       "enabled": "PerfDicArchCounterIcacheMiss",
       "sample": "icache_miss",
       "group": "ICache",
-      "print_label": "  缺失",
-      "csv_label": "ICache缺失"
+      "print_label": "  缺失"
     },
     {
       "id": "DCacheHit",
@@ -437,8 +286,7 @@
       "enabled": "PerfDicArchCounterDcacheHit",
       "sample": "dcache_hit",
       "group": "DCache",
-      "print_label": "  load命中",
-      "csv_label": "DCache_load命中"
+      "print_label": "  load命中"
     },
     {
       "id": "DCacheMiss",
@@ -447,8 +295,7 @@
       "enabled": "PerfDicArchCounterDcacheMiss",
       "sample": "dcache_miss",
       "group": "DCache",
-      "print_label": "  可缓存load缺失",
-      "csv_label": "DCache_可缓存load缺失"
+      "print_label": "  可缓存load缺失"
     },
     {
       "id": "DCacheRefillRequestCycle",
@@ -457,8 +304,7 @@
       "enabled": "PerfDicArchCounterDcacheRefillReq",
       "sample": "dcache_refill_req",
       "group": "DCache",
-      "print_label": "  refill AR状态",
-      "csv_label": "DCache_refill_AR周期"
+      "print_label": "  refill AR状态"
     },
     {
       "id": "DCacheRefillResponseCycle",
@@ -467,8 +313,7 @@
       "enabled": "PerfDicArchCounterDcacheRefillResp",
       "sample": "dcache_refill_resp",
       "group": "DCache",
-      "print_label": "  refill R状态",
-      "csv_label": "DCache_refill_R周期"
+      "print_label": "  refill R状态"
     },
     {
       "id": "IDUStallRaw",
@@ -477,8 +322,7 @@
       "enabled": "PerfDicArchCounterIduStallRaw",
       "sample": "idu_stall_raw",
       "group": "IDU",
-      "print_label": "RAW阻塞合计",
-      "csv_label": "IDU_RAW阻塞"
+      "print_label": "RAW阻塞合计"
     },
     {
       "id": "IDUStallRawLoadUse",
@@ -487,8 +331,7 @@
       "enabled": "PerfDicArchCounterIduStallRawLoaduse",
       "sample": "idu_stall_raw_loaduse",
       "group": "IDU",
-      "print_label": "  load-use(等LSU数据,转发无法消除)",
-      "csv_label": "IDU_RAW_loaduse"
+      "print_label": "  load-use(等LSU数据,转发无法消除)"
     },
     {
       "id": "IDUStallRawALU",
@@ -497,8 +340,7 @@
       "enabled": "PerfDicArchCounterIduStallRawAlu",
       "sample": "idu_stall_raw_alu",
       "group": "IDU",
-      "print_label": "  非load的未就绪依赖(主要含MDU/隐藏写者)",
-      "csv_label": "IDU_RAW_非load未就绪"
+      "print_label": "  非load的未就绪依赖(其它写者)"
     },
     {
       "id": "EXUIdleNoInput",
@@ -507,8 +349,7 @@
       "enabled": "PerfDicArchCounterExuIdleNoinput",
       "sample": "exu_idle_noinput",
       "group": "EXU",
-      "print_label": "EXU空转无输入(上游供给不足)",
-      "csv_label": "EXU空转等输入"
+      "print_label": "EXU空转无输入(上游供给不足)"
     },
     {
       "id": "TrapCount",
@@ -517,8 +358,7 @@
       "enabled": "PerfDicArchCounterTrapCount",
       "sample": "trap_valid",
       "group": "Trap",
-      "print_label": "异常/中断提交",
-      "csv_label": "异常提交"
+      "print_label": "异常/中断提交"
     },
     {
       "id": "MemWaitSlot",
@@ -527,8 +367,7 @@
       "enabled": "PerfDicArchCounterMemWaitslot",
       "sample": "mem_waitslot",
       "group": "EXU",
-      "print_label": "EX/MEM等待槽占用(5级拆分买到的访存重叠)",
-      "csv_label": "EX/MEM等待槽占用"
+      "print_label": "EX/MEM等待槽占用(5级拆分买到的访存重叠)"
     },
     {
       "id": "BTBHit",
@@ -537,8 +376,7 @@
       "enabled": "PerfDicArchCounterBtbHit",
       "sample": "btb_hit",
       "group": "BranchPrediction",
-      "print_label": "BTB命中",
-      "csv_label": "BTB命中"
+      "print_label": "BTB命中"
     },
     {
       "id": "BTBMiss",
@@ -547,8 +385,7 @@
       "enabled": "PerfDicArchCounterBtbMiss",
       "sample": "btb_miss",
       "group": "BranchPrediction",
-      "print_label": "BTB缺失",
-      "csv_label": "BTB缺失"
+      "print_label": "BTB缺失"
     },
     {
       "id": "JALBTBHit",
@@ -557,8 +394,7 @@
       "enabled": "PerfDicArchCounterJalBtbHit",
       "sample": "jal_btb_hit",
       "group": "BranchPrediction",
-      "print_label": "  JAL-BTB命中",
-      "csv_label": "JAL_BTB命中"
+      "print_label": "  JAL-BTB命中"
     },
     {
       "id": "RASHit",
@@ -567,8 +403,7 @@
       "enabled": "PerfDicArchCounterRasHit",
       "sample": "ras_hit",
       "group": "BranchPrediction",
-      "print_label": "  RAS命中",
-      "csv_label": "RAS命中"
+      "print_label": "  RAS命中"
     },
     {
       "id": "BranchMispredict",
@@ -577,78 +412,7 @@
       "enabled": "PerfDicArchCounterBranchMispredict",
       "sample": "branch_mispredict",
       "group": "BranchPrediction",
-      "print_label": "  分支/跳转误预测",
-      "csv_label": "分支误预测"
-    },
-    {
-      "id": "ITLBHit",
-      "name": "itlb_hit",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterItlbHit",
-      "sample": "itlb_hit",
-      "group": "MMUTLB",
-      "print_label": "ITLB命中",
-      "csv_label": "ITLB命中"
-    },
-    {
-      "id": "ITLBMiss",
-      "name": "itlb_miss",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterItlbMiss",
-      "sample": "itlb_miss",
-      "group": "MMUTLB",
-      "print_label": "ITLB缺失",
-      "csv_label": "ITLB缺失"
-    },
-    {
-      "id": "DTLBHit",
-      "name": "dtlb_hit",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterDtlbHit",
-      "sample": "dtlb_hit",
-      "group": "MMUTLB",
-      "print_label": "DTLB命中",
-      "csv_label": "DTLB命中"
-    },
-    {
-      "id": "DTLBMiss",
-      "name": "dtlb_miss",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterDtlbMiss",
-      "sample": "dtlb_miss",
-      "group": "MMUTLB",
-      "print_label": "DTLB缺失",
-      "csv_label": "DTLB缺失"
-    },
-    {
-      "id": "TLBRefill",
-      "name": "tlb_refill",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterTlbRefill",
-      "sample": "tlb_refill",
-      "group": "MMUTLB",
-      "print_label": "TLB回填",
-      "csv_label": "TLB回填"
-    },
-    {
-      "id": "FPURequest",
-      "name": "fpu_req",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterFpuReq",
-      "sample": "fpu_req",
-      "group": "FPU",
-      "print_label": "请求",
-      "csv_label": "FPU请求"
-    },
-    {
-      "id": "FPUDone",
-      "name": "fpu_done",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterFpuDone",
-      "sample": "fpu_done",
-      "group": "FPU",
-      "print_label": "完成",
-      "csv_label": "FPU完成"
+      "print_label": "  分支/跳转误预测"
     },
     {
       "id": "AXIReadAddress",
@@ -657,8 +421,7 @@
       "enabled": "PerfDicArchCounterAxiAr",
       "sample": "axi_ar",
       "group": "AXI",
-      "print_label": "AR",
-      "csv_label": "AXI_AR"
+      "print_label": "AR"
     },
     {
       "id": "AXIWriteAddress",
@@ -667,8 +430,7 @@
       "enabled": "PerfDicArchCounterAxiAw",
       "sample": "axi_aw",
       "group": "AXI",
-      "print_label": "AW",
-      "csv_label": "AXI_AW"
+      "print_label": "AW"
     },
     {
       "id": "AXIReadData",
@@ -677,8 +439,7 @@
       "enabled": "PerfDicArchCounterAxiR",
       "sample": "axi_r",
       "group": "AXI",
-      "print_label": "R",
-      "csv_label": "AXI_R"
+      "print_label": "R"
     },
     {
       "id": "AXIWriteData",
@@ -687,8 +448,7 @@
       "enabled": "PerfDicArchCounterAxiW",
       "sample": "axi_w",
       "group": "AXI",
-      "print_label": "W",
-      "csv_label": "AXI_W"
+      "print_label": "W"
     },
     {
       "id": "AXIWriteResponse",
@@ -697,8 +457,7 @@
       "enabled": "PerfDicArchCounterAxiB",
       "sample": "axi_b",
       "group": "AXI",
-      "print_label": "B",
-      "csv_label": "AXI_B"
+      "print_label": "B"
     },
     {
       "id": "LoadOperation",
@@ -707,8 +466,7 @@
       "enabled": "PerfDicArchCounterLoadOp",
       "sample": "load_op",
       "group": "InstructionMix",
-      "print_label": "load",
-      "csv_label": "load指令"
+      "print_label": "load"
     },
     {
       "id": "StoreOperation",
@@ -717,18 +475,7 @@
       "enabled": "PerfDicArchCounterStoreOp",
       "sample": "store_op",
       "group": "InstructionMix",
-      "print_label": "store",
-      "csv_label": "store指令"
-    },
-    {
-      "id": "AMOInstruction",
-      "name": "amo_op",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterAmoOp",
-      "sample": "amo_op",
-      "group": "InstructionMix",
-      "print_label": "AMO",
-      "csv_label": "AMO指令"
+      "print_label": "store"
     },
     {
       "id": "BranchTaken",
@@ -737,8 +484,7 @@
       "enabled": "PerfDicArchCounterBranchTaken",
       "sample": "branch_taken",
       "group": "BranchPrediction",
-      "print_label": "taken",
-      "csv_label": "分支taken"
+      "print_label": "taken"
     },
     {
       "id": "BranchNotTaken",
@@ -747,28 +493,7 @@
       "enabled": "PerfDicArchCounterBranchNotTaken",
       "sample": "branch_not_taken",
       "group": "BranchPrediction",
-      "print_label": "not-taken",
-      "csv_label": "分支not-taken"
-    },
-    {
-      "id": "TLBFlush",
-      "name": "tlb_flush",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterTlbFlush",
-      "sample": "tlb_flush",
-      "group": "MMUTLB",
-      "print_label": "TLB冲刷",
-      "csv_label": "TLB冲刷"
-    },
-    {
-      "id": "FPUActiveCycle",
-      "name": "fpu_active_cycle",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterFpuActive",
-      "sample": "fpu_active",
-      "group": "FPU",
-      "print_label": "忙碌",
-      "csv_label": "FPU忙碌周期"
+      "print_label": "not-taken"
     },
     {
       "id": "FenceOperation",
@@ -777,18 +502,7 @@
       "enabled": "PerfDicArchCounterFenceOp",
       "sample": "fence_op",
       "group": "InstructionMix",
-      "print_label": "fence",
-      "csv_label": "fence指令"
-    },
-    {
-      "id": "RVCInstruction",
-      "name": "rvc_inst",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterRvcInst",
-      "sample": "rvc_inst",
-      "group": "InstructionMix",
-      "print_label": "RVC",
-      "csv_label": "RVC指令"
+      "print_label": "fence"
     },
     {
       "id": "SystemOperation",
@@ -797,8 +511,7 @@
       "enabled": "PerfDicArchCounterSystemOp",
       "sample": "system_op",
       "group": "InstructionMix",
-      "print_label": "system",
-      "csv_label": "system指令"
+      "print_label": "system"
     },
     {
       "id": "ICacheRefill",
@@ -807,8 +520,7 @@
       "enabled": "PerfDicArchCounterIcacheRefill",
       "sample": "icache_refill",
       "group": "CacheDetail",
-      "print_label": "ICache",
-      "csv_label": "ICache回填"
+      "print_label": "ICache"
     },
     {
       "id": "DCacheRefill",
@@ -817,8 +529,7 @@
       "enabled": "PerfDicArchCounterDcacheRefill",
       "sample": "dcache_refill",
       "group": "CacheDetail",
-      "print_label": "DCache",
-      "csv_label": "DCache回填"
+      "print_label": "DCache"
     },
     {
       "id": "TimerIRQ",
@@ -827,8 +538,7 @@
       "enabled": "PerfDicArchCounterTimerIrq",
       "sample": "timer_irq",
       "group": "Interrupt",
-      "print_label": "timer",
-      "csv_label": "定时器中断"
+      "print_label": "timer"
     },
     {
       "id": "ExternalIRQ",
@@ -837,8 +547,7 @@
       "enabled": "PerfDicArchCounterExternalIrq",
       "sample": "external_irq",
       "group": "Interrupt",
-      "print_label": "external",
-      "csv_label": "外部中断"
+      "print_label": "external"
     },
     {
       "id": "InterruptTaken",
@@ -847,8 +556,7 @@
       "enabled": "PerfDicArchCounterInterruptTaken",
       "sample": "interrupt_taken",
       "group": "Interrupt",
-      "print_label": "  实际进入中断",
-      "csv_label": "进入中断"
+      "print_label": "  实际进入中断"
     },
     {
       "id": "WriteBufferFull",
@@ -857,8 +565,7 @@
       "enabled": "PerfDicArchCounterWbufFull",
       "sample": "wbuf_full",
       "group": "WriteBuffer",
-      "print_label": "无空位",
-      "csv_label": "写缓冲无空位"
+      "print_label": "无空位"
     },
     {
       "id": "WriteBufferDrain",
@@ -867,8 +574,7 @@
       "enabled": "PerfDicArchCounterWbufDrain",
       "sample": "wbuf_drain",
       "group": "WriteBuffer",
-      "print_label": "排空",
-      "csv_label": "写缓冲排空"
+      "print_label": "排空"
     },
     {
       "id": "CSRRead",
@@ -876,9 +582,8 @@
       "kind": "counter",
       "enabled": "PerfDicArchCounterCsrRead",
       "sample": "csr_read",
-      "group": "CSRMDU",
-      "print_label": "CSR",
-      "csv_label": "CSR读"
+      "group": "CSR",
+      "print_label": "CSR"
     },
     {
       "id": "CSRWrite",
@@ -886,59 +591,8 @@
       "kind": "counter",
       "enabled": "PerfDicArchCounterCsrWrite",
       "sample": "csr_write",
-      "group": "CSRMDU",
-      "print_label": "CSR写",
-      "csv_label": "CSR写"
-    },
-    {
-      "id": "MulActiveCycle",
-      "name": "mul_active_cycle",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterMulActive",
-      "sample": "mul_active",
-      "group": "CSRMDU",
-      "print_label": "MDU 活跃周期",
-      "csv_label": "乘法活跃周期"
-    },
-    {
-      "id": "DivActiveCycle",
-      "name": "div_active_cycle",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterDivActive",
-      "sample": "div_active",
-      "group": "CSRMDU",
-      "print_label": "除法活跃周期",
-      "csv_label": "除法活跃周期"
-    },
-    {
-      "id": "PTWWalk",
-      "name": "ptw_walk",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterPtwWalk",
-      "sample": "ptw_walk",
-      "group": "MMUTLB",
-      "print_label": "PTW walk",
-      "csv_label": "PTW walk"
-    },
-    {
-      "id": "PTWWalkCycle",
-      "name": "ptw_walk_cycle",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterPtwWalkCycle",
-      "sample": "ptw_walk_cycle",
-      "group": "MMUTLB",
-      "print_label": "PTW活跃周期",
-      "csv_label": "PTW活跃周期"
-    },
-    {
-      "id": "PageFault",
-      "name": "page_fault",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterPageFault",
-      "sample": "page_fault",
-      "group": "MMUTLB",
-      "print_label": "page fault",
-      "csv_label": "page fault"
+      "group": "CSR",
+      "print_label": "CSR写"
     },
     {
       "id": "RASMiss",
@@ -947,8 +601,7 @@
       "enabled": "PerfDicArchCounterRasMiss",
       "sample": "ras_miss",
       "group": "BranchPrediction",
-      "print_label": "  RAS缺失",
-      "csv_label": "RAS缺失"
+      "print_label": "  RAS缺失"
     },
     {
       "id": "RedirectBranch",
@@ -957,8 +610,7 @@
       "enabled": "PerfDicArchCounterRedirectBranch",
       "sample": "redirect_branch",
       "group": "BranchPrediction",
-      "print_label": "重定向branch",
-      "csv_label": "重定向branch"
+      "print_label": "重定向branch"
     },
     {
       "id": "RedirectFenceI",
@@ -967,8 +619,7 @@
       "enabled": "PerfDicArchCounterRedirectFenceI",
       "sample": "redirect_fence_i",
       "group": "BranchPrediction",
-      "print_label": "重定向fence.i",
-      "csv_label": "重定向fence.i"
+      "print_label": "重定向fence.i"
     },
     {
       "id": "RedirectTrap",
@@ -977,8 +628,7 @@
       "enabled": "PerfDicArchCounterRedirectTrap",
       "sample": "redirect_trap",
       "group": "BranchPrediction",
-      "print_label": "重定向trap",
-      "csv_label": "重定向trap"
+      "print_label": "重定向trap"
     },
     {
       "id": "RedirectMRET",
@@ -987,18 +637,7 @@
       "enabled": "PerfDicArchCounterRedirectMret",
       "sample": "redirect_mret",
       "group": "BranchPrediction",
-      "print_label": "重定向mret",
-      "csv_label": "重定向mret"
-    },
-    {
-      "id": "FPUStallCycle",
-      "name": "fpu_stall_cycle",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterFpuStall",
-      "sample": "fpu_stall",
-      "group": "FPU",
-      "print_label": "等待周期",
-      "csv_label": "FPU等待周期"
+      "print_label": "重定向mret"
     },
     {
       "id": "IllegalInstruction",
@@ -1007,8 +646,7 @@
       "enabled": "PerfDicArchCounterIllegalInst",
       "sample": "illegal_inst",
       "group": "InstructionMix",
-      "print_label": "  非法指令",
-      "csv_label": "非法指令"
+      "print_label": "  非法指令"
     },
     {
       "id": "AXIStallCycle",
@@ -1017,8 +655,7 @@
       "enabled": "PerfDicArchCounterAxiStall",
       "sample": "axi_stall",
       "group": "AXI",
-      "print_label": "stall",
-      "csv_label": "AXI_stall"
+      "print_label": "stall"
     },
     {
       "id": "AXIError",
@@ -1027,38 +664,7 @@
       "enabled": "PerfDicArchCounterAxiError",
       "sample": "axi_error",
       "group": "AXI",
-      "print_label": "error",
-      "csv_label": "AXI_error"
-    },
-    {
-      "id": "FPUDivSqrt",
-      "name": "fpu_divsqrt",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterFpuDivsqrt",
-      "sample": "fpu_divsqrt",
-      "group": "FPU",
-      "print_label": "DIV/SQRT",
-      "csv_label": "FPU_DIVSQRT"
-    },
-    {
-      "id": "FPUFMA",
-      "name": "fpu_fma",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterFpuFma",
-      "sample": "fpu_fma",
-      "group": "FPU",
-      "print_label": "FMA",
-      "csv_label": "FPU_FMA"
-    },
-    {
-      "id": "FPUException",
-      "name": "fpu_exception",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterFpuException",
-      "sample": "fpu_exception",
-      "group": "FPU",
-      "print_label": "fflags异常",
-      "csv_label": "FPU异常"
+      "print_label": "error"
     },
     {
       "id": "CSRIllegal",
@@ -1066,9 +672,8 @@
       "kind": "counter",
       "enabled": "PerfDicArchCounterCsrIllegal",
       "sample": "csr_illegal",
-      "group": "CSRMDU",
-      "print_label": "CSR 非法",
-      "csv_label": "CSR非法"
+      "group": "CSR",
+      "print_label": "CSR 非法"
     },
     {
       "id": "PLICClaim",
@@ -1077,8 +682,7 @@
       "enabled": "PerfDicArchCounterPlicClaim",
       "sample": "plic_claim",
       "group": "Interrupt",
-      "print_label": "PLIC claim",
-      "csv_label": "PLIC_claim"
+      "print_label": "PLIC claim"
     },
     {
       "id": "PLICComplete",
@@ -1087,8 +691,7 @@
       "enabled": "PerfDicArchCounterPlicComplete",
       "sample": "plic_complete",
       "group": "Interrupt",
-      "print_label": "PLIC_complete",
-      "csv_label": "PLIC_complete"
+      "print_label": "PLIC_complete"
     },
     {
       "id": "FlushCycle",
@@ -1097,8 +700,7 @@
       "enabled": "PerfDicArchCounterFlushCycle",
       "sample": "flush_cycle",
       "group": "InstructionMix",
-      "print_label": "  流水线冲刷周期",
-      "csv_label": "冲刷周期"
+      "print_label": "  流水线冲刷周期"
     },
     {
       "id": "UncachedAccess",
@@ -1107,8 +709,7 @@
       "enabled": "PerfDicArchCounterUncachedAccess",
       "sample": "uncached_access",
       "group": "CacheDetail",
-      "print_label": "  非缓存/MMIO完成访问",
-      "csv_label": "非缓存访问"
+      "print_label": "  非缓存/MMIO完成访问"
     },
     {
       "id": "WriteBufferOccupancyCycle",
@@ -1117,28 +718,7 @@
       "enabled": "PerfDicArchCounterWbufOccupancy",
       "sample": "wbuf_count",
       "group": "WriteBuffer",
-      "print_label": "  平均占用",
-      "csv_label": "写缓冲占用周期和"
-    },
-    {
-      "id": "TLBSuperPageHit",
-      "name": "tlb_superpage_hit",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterTlbSuperpageHit",
-      "sample": "tlb_superpage_hit",
-      "group": "MMUTLB",
-      "print_label": "超级页",
-      "csv_label": "TLB超级页命中"
-    },
-    {
-      "id": "TLBASIDHit",
-      "name": "tlb_asid_hit",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterTlbAsidHit",
-      "sample": "tlb_asid_hit",
-      "group": "MMUTLB",
-      "print_label": "ASID命中",
-      "csv_label": "TLB_ASID命中"
+      "print_label": "  平均占用"
     },
     {
       "id": "ICacheLineFill",
@@ -1147,8 +727,7 @@
       "enabled": "PerfDicArchCounterIcacheLineFill",
       "sample": "icache_line_fill",
       "group": "CacheDetail",
-      "print_label": "ICache行填充",
-      "csv_label": "ICache行填充"
+      "print_label": "ICache行填充"
     },
     {
       "id": "DCacheLineFill",
@@ -1157,8 +736,7 @@
       "enabled": "PerfDicArchCounterDcacheLineFill",
       "sample": "dcache_line_fill",
       "group": "CacheDetail",
-      "print_label": "DCache行填充",
-      "csv_label": "DCache行填充"
+      "print_label": "DCache行填充"
     },
     {
       "id": "DCacheWriteback",
@@ -1167,8 +745,7 @@
       "enabled": "PerfDicArchCounterDcacheWriteback",
       "sample": "dcache_writeback",
       "group": "CacheDetail",
-      "print_label": "  DCache写直达/store行更新",
-      "csv_label": "DCache写直达更新"
+      "print_label": "  DCache写直达/store行更新"
     },
     {
       "id": "InterruptPendingCycle",
@@ -1177,8 +754,7 @@
       "enabled": "PerfDicArchCounterInterruptPendingCycle",
       "sample": "irq_pending",
       "group": "Interrupt",
-      "print_label": "  pending周期",
-      "csv_label": "中断pending周期"
+      "print_label": "  pending周期"
     },
     {
       "id": "InterruptLatencyCycle",
@@ -1186,8 +762,7 @@
       "kind": "latency",
       "enabled": "PerfDicArchCounterInterruptLatency",
       "group": "Interrupt",
-      "print_label": "平均/最大 pending→trap 延迟",
-      "csv_label": "中断延迟周期和"
+      "print_label": "平均/最大 pending→trap 延迟"
     },
     {
       "id": "InterruptLatencyMax",
@@ -1195,8 +770,7 @@
       "kind": "latency",
       "enabled": "PerfDicArchCounterInterruptLatency",
       "group": "Interrupt",
-      "print_label": "最大 pending→trap 延迟",
-      "csv_label": "中断最大延迟"
+      "print_label": "最大 pending→trap 延迟"
     },
     {
       "id": "InterruptLatencyCount",
@@ -1204,8 +778,7 @@
       "kind": "latency",
       "enabled": "PerfDicArchCounterInterruptLatency",
       "group": "Interrupt",
-      "print_label": "pending→trap 延迟样本数",
-      "csv_label": "中断延迟样本数"
+      "print_label": "pending→trap 延迟样本数"
     },
     {
       "id": "WFIInstruction",
@@ -1214,8 +787,7 @@
       "enabled": "PerfDicArchCounterWfiInst",
       "sample": "wfi_inst",
       "group": "InstructionMix",
-      "print_label": "  WFI 指令(按NOP执行)",
-      "csv_label": "WFI指令"
+      "print_label": "  WFI 指令(按NOP执行)"
     },
     {
       "id": "IssueOccupancyCycle",
@@ -1224,8 +796,7 @@
       "enabled": "PerfDicArchCounterIssueOccupancy",
       "sample": "issue_occupancy",
       "group": "QueueBubble",
-      "print_label": "  EXU输入槽占用率",
-      "csv_label": "发射槽占用周期"
+      "print_label": "  EXU输入槽占用率"
     },
     {
       "id": "RetireOccupancyCycle",
@@ -1234,8 +805,7 @@
       "enabled": "PerfDicArchCounterRetireOccupancy",
       "sample": "retire_occupancy",
       "group": "QueueBubble",
-      "print_label": "  EXU输出/退休槽占用率",
-      "csv_label": "退休槽占用周期"
+      "print_label": "  EXU输出/退休槽占用率"
     },
     {
       "id": "BubbleCycle",
@@ -1244,185 +814,7 @@
       "enabled": "PerfDicArchCounterBubbleCycle",
       "sample": "bubble_cycle",
       "group": "QueueBubble",
-      "print_label": "  EXU输入气泡占比",
-      "csv_label": "EXU气泡周期"
-    },
-    {
-      "id": "DivIterations",
-      "name": "div_iterations",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterDivIterations",
-      "sample": "DivIterations",
-      "group": "CSRMDU",
-      "print_label": "除法实际迭代位数",
-      "csv_label": "除法实际迭代位数"
-    },
-    {
-      "id": "DivEarlyOut",
-      "name": "div_early_out",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterDivEarlyOut",
-      "sample": "DivEarlyOut",
-      "group": "CSRMDU",
-      "print_label": "除法提前结束",
-      "csv_label": "除法提前结束"
+      "print_label": "  EXU输入气泡占比"
     }
-  ],
-  "csv": [
-    "InstructionFetch",
-    "ExecutionComplete",
-    "LoadData",
-    "StoreData",
-    "ArithmeticOperation",
-    "MemoryAccessOperation",
-    "ControlStatusRegisterOperation",
-    "BranchOperation",
-    {
-      "derived": "ConditionalBranch",
-      "label": "条件分支"
-    },
-    "JALOperation",
-    "JALROperation",
-    {
-      "derived": "ClassifiedEXUOperation",
-      "label": "已分类EXU操作"
-    },
-    {
-      "derived": "MemoryOperationEXUResidency",
-      "label": "访存类EXU驻留摊销"
-    },
-    "InstructionFetchStallPipeline",
-    "InstructionFetchStallAXI",
-    "InstructionFetchStallAR",
-    "InstructionFetchStallR",
-    "InstructionFetchStallRedirect",
-    "InstructionFetchStallIdle",
-    "EXUStallLSU",
-    {
-      "derived": "LoadStoreUnitReadAmortized",
-      "label": "LSU读FSM占用摊销"
-    },
-    {
-      "derived": "LoadStoreUnitWriteAmortized",
-      "label": "LSU写FSM占用摊销"
-    },
-    "LSUStallReadAR",
-    "LSUStallReadR",
-    "LSUStallWriteRequest",
-    "LSUStallWriteB",
-    "ICacheHit",
-    "ICacheMiss",
-    {
-      "derived": "InstructionCacheMissServiceCycle",
-      "label": "ICache_refill平均服务周期"
-    },
-    {
-      "derived": "InstructionCacheAMAT",
-      "label": "ICache_AMAT估算"
-    },
-    "DCacheHit",
-    "DCacheMiss",
-    "DCacheRefillRequestCycle",
-    "DCacheRefillResponseCycle",
-    {
-      "derived": "DataCacheMissServiceCycle",
-      "label": "DCache_refill平均服务周期"
-    },
-    {
-      "derived": "DataCacheAMAT",
-      "label": "DCache_AMAT估算"
-    },
-    "IDUStallRaw",
-    "IDUStallRawLoadUse",
-    "IDUStallRawALU",
-    "EXUIdleNoInput",
-    "TrapCount",
-    "MemWaitSlot",
-    "MDURequest",
-    "MDUComplete",
-    "MDUMul",
-    "MDUMulH",
-    "MDUMulHSU",
-    "MDUMulHU",
-    "MDUDiv",
-    "MDUDivU",
-    "MDURem",
-    "MDURemU",
-    "MDUActiveCycle",
-    "MDUWaitCycle",
-    "BTBHit",
-    "BTBMiss",
-    "JALBTBHit",
-    "RASHit",
-    "BranchMispredict",
-    "ITLBHit",
-    "ITLBMiss",
-    "DTLBHit",
-    "DTLBMiss",
-    "TLBRefill",
-    "FPURequest",
-    "FPUDone",
-    "AXIReadAddress",
-    "AXIWriteAddress",
-    "AXIReadData",
-    "AXIWriteData",
-    "AXIWriteResponse",
-    "LoadOperation",
-    "StoreOperation",
-    "AMOInstruction",
-    "BranchTaken",
-    "BranchNotTaken",
-    "TLBFlush",
-    "FPUActiveCycle",
-    "FenceOperation",
-    "RVCInstruction",
-    "SystemOperation",
-    "ICacheRefill",
-    "DCacheRefill",
-    "TimerIRQ",
-    "ExternalIRQ",
-    "InterruptTaken",
-    "WriteBufferFull",
-    "WriteBufferDrain",
-    "CSRRead",
-    "CSRWrite",
-    "MulActiveCycle",
-    "DivActiveCycle",
-    "PTWWalk",
-    "PTWWalkCycle",
-    "PageFault",
-    "RASMiss",
-    "RedirectBranch",
-    "RedirectFenceI",
-    "RedirectTrap",
-    "RedirectMRET",
-    "FPUStallCycle",
-    "IllegalInstruction",
-    "AXIStallCycle",
-    "AXIError",
-    "FPUDivSqrt",
-    "FPUFMA",
-    "FPUException",
-    "CSRIllegal",
-    "PLICClaim",
-    "PLICComplete",
-    "FlushCycle",
-    "UncachedAccess",
-    "WriteBufferOccupancyCycle",
-    "TLBSuperPageHit",
-    "TLBASIDHit",
-    "ICacheLineFill",
-    "DCacheLineFill",
-    "DCacheWriteback",
-    "InterruptPendingCycle",
-    "InterruptLatencyCycle",
-    "InterruptLatencyMax",
-    "InterruptLatencyCount",
-    "WFIInstruction",
-    "IssueOccupancyCycle",
-    "RetireOccupancyCycle",
-    "BubbleCycle",
-    "DivIterations",
-    "DivEarlyOut"
   ]
 }

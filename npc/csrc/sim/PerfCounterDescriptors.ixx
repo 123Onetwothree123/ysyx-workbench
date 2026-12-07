@@ -1,7 +1,7 @@
 export module npc.PerfCounterDescriptors;
 import std;
 export import npc.DicArchCounterStats;
-// 兼容层：历史上消费者从本模块取得 CounterId、descriptor/CSV 表、打印分组
+// 兼容层：历史上消费者从本模块取得 CounterId、descriptor、打印分组
 // 和 PerfSignals。数据与生成表已迁移到 npc.PerfTables / npc.PerfTypes，
 // 这里只保留旧入口和依赖统计结果的文本格式化 API。
 export import npc.PerfTables;
@@ -9,12 +9,10 @@ export import npc.PerfTypes;
 
 namespace npc
 {
-// 指令类别占比使用与概览行不同的标签（例如 MDU 概览行叫“MDU完成”，
-// 占比行叫“MDU指令占比”），仍由同一字段的 descriptor 派生。
+// 指令类别占比使用与概览行不同的标签，仍由同一字段的 descriptor 派生。
 export constexpr bool CounterHasShareLine(CounterId Id) noexcept
 {
     return Id == CounterId::ArithmeticOperation ||
-           Id == CounterId::MDUComplete ||
            Id == CounterId::MemoryAccessOperation ||
            Id == CounterId::ControlStatusRegisterOperation ||
            Id == CounterId::BranchOperation;
@@ -23,8 +21,6 @@ export constexpr std::string_view CounterShareLabel(CounterId Id) noexcept
 {
     if (Id == CounterId::ArithmeticOperation)
         return "ALU指令占比";
-    if (Id == CounterId::MDUComplete)
-        return "MDU指令占比";
     if (Id == CounterId::MemoryAccessOperation)
         return "访存指令占比";
     if (Id == CounterId::ControlStatusRegisterOperation)

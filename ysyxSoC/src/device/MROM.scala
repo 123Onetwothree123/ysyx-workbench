@@ -31,27 +31,24 @@ class MROMHelper extends BlackBox with HasBlackBoxInline {
 }
 
 class AXI4MROM(
-    address: Seq[AddressSet],
-    beatBytes: Int = Config.peripheralXlen("mrom") / 8
+    address: Seq[AddressSet]
 )(implicit p: Parameters) extends LazyModule {
-  require(beatBytes == 4 || beatBytes == 8,
-    s"AXI4MROM 只支持 4/8 字节 beat，收到 $beatBytes")
+  // ysyxSoC 固定 RV32：MROM 的 AXI 数据宽度为 32 位。
   val node = AXI4SlaveNode(Seq(AXI4SlavePortParameters(
     Seq(AXI4SlaveParameters(
         address       = address,
         executable    = true,
         supportsWrite = TransferSizes.none,
-        supportsRead  = TransferSizes(1, beatBytes * 16),
+        supportsRead  = TransferSizes(1, 4 * 16),
         interleavedId = Some(0))
     ),
-    beatBytes  = beatBytes)))
+    beatBytes  = 4)))
 
   lazy val module = new Impl
   class Impl extends LazyModuleImp(this) {
     val (in, _) = node.in(0)
 
     val Low = Module(new MROMHelper)
-    val High = if (beatBytes == 8) Some(Module(new MROMHelper)) else None
 
     val stateIdle :: stateLoad :: stateActive :: Nil = Enum(3)
     val state = RegInit(stateIdle)
@@ -61,7 +58,7 @@ class AXI4MROM(
     val sizeReg = RegInit(2.U(3.W))
 
     def wordBase(value: UInt): UInt =
-      if (beatBytes == 8) (value >> 3) << 3 else (value >> 2) << 2
+      (value >> 2) << 2
 
     val sizeBytes = 1.U(32.W) << sizeReg
     val alignedNext = (addressReg | (sizeBytes - 1.U)) + 1.U
@@ -73,12 +70,6 @@ class AXI4MROM(
     Low.io.raddr := Mux(in.ar.fire, wordBase(in.ar.bits.addr), NextBase)
     Low.io.ren := in.ar.fire ||
       ((state === stateActive) && in.r.ready && (beatCount =/= burstLength))
-    High.foreach { m =>
-      m.io.clock := clock
-      m.io.raddr := Mux(in.ar.fire, wordBase(in.ar.bits.addr) + 4.U,
-        NextBase + 4.U)
-      m.io.ren := Low.io.ren
-    }
 
     in.ar.ready := state === stateIdle
     when(in.ar.fire) {
@@ -92,9 +83,7 @@ class AXI4MROM(
       state := stateActive
     }
 
-    in.r.bits.data := High
-      .map(m => Cat(m.io.rdata, Low.io.rdata))
-      .getOrElse(Low.io.rdata)
+    in.r.bits.data := Low.io.rdata
     in.r.bits.id := RegEnable(in.ar.bits.id, in.ar.fire)
     in.r.bits.resp := 0.U
     in.r.bits.last := (state === stateActive) && (beatCount === burstLength)
@@ -113,7 +102,7 @@ class AXI4MROM(
     in.aw.ready := false.B
     in.w.ready := false.B
     in.b.valid := false.B
-    assert(!in.ar.valid || in.ar.bits.size <= log2Ceil(beatBytes).U,
-      "AXI4MROM: read size exceeds beat width")
+    assert(!in.ar.valid || in.ar.bits.size <= 2.U,
+      "AXI4MROM: read size exceeds 4-byte beat width")
   }
 }

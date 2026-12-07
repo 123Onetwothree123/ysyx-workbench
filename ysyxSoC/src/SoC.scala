@@ -35,46 +35,17 @@ object AXI4SlaveNodeGenerator {
 }
 
 class ysyxSoCASIC(implicit p: Parameters) extends LazyModule {
-  val FabricBytes = Config.socXlen / 8
-  val ApbBytes = Config.apbXlen / 8
-  require(ApbBytes == 4 || ApbBytes == 8,
-    s"APB 宽度必须是 32 或 64，当前 $ApbBytes 字节")
-  val MromBytes = Config.peripheralXlen("mrom") / 8
-  val SramBytes = Config.peripheralXlen("sram") / 8
-  val SdramBytes = Config.peripheralXlen("sdram") / 8
-
+  // ysyxSoC 固定 RV32：内部 fabric、APB 和各外设数据宽度都是 32 位。
   val xbar = AXI4Xbar()
   val xbar2 = AXI4Xbar()
   val apbxbar = LazyModule(new APBFanout).node
-  val cpu = LazyModule(new CPU(idBits = ChipLinkParam.idBits, xlen = Config.socXlen))
+  val cpu = LazyModule(new CPU(idBits = ChipLinkParam.idBits))
   val chipMaster =
     if (Config.hasChipLink) Some(LazyModule(new ChipLinkMaster)) else None
   val chiplinkNode =
     if (Config.hasChipLink)
       Some(AXI4SlaveNodeGenerator(p(ExtBus), ChipLinkParam.allSpace))
     else None
-
-  private def connectAXI4(
-      Device: AXI4Node,
-      Upstream: AXI4Node,
-      DeviceBytes: Int
-  ): Unit = {
-    if (DeviceBytes == FabricBytes) {
-      Device := Upstream
-    } else if (FabricBytes == 8 && DeviceBytes == 4) {
-      val Bridge = LazyModule(
-        new AXI4Downsizer(Config.cpuAXI4AddrBits, FabricBytes * 8,
-          ExtendAddressSpace = false))
-      Device := Bridge.node := Upstream
-    } else if (FabricBytes == 4 && DeviceBytes == 8) {
-      val Bridge = LazyModule(
-        new AXI4Upsizer(Config.cpuAXI4AddrBits, FabricBytes * 8))
-      Device := Bridge.node := Upstream
-    } else {
-      require(false,
-        s"不支持的 AXI 宽度组合 fabric=$FabricBytes device=$DeviceBytes")
-    }
-  }
 
   // UART/GPIO/KEYBOARD/VGA/SRAM地址由SoCAddressMap统一导出，
   // Kconfig契约检查保证其与PMA_*配置一致
@@ -115,14 +86,13 @@ class ysyxSoCASIC(implicit p: Parameters) extends LazyModule {
     AddressSet.misaligned(Config.sdramBase, Config.sdramSize)
   val lpsram = LazyModule(new APBPSRAM(psramAddressSet))
   val lmrom = LazyModule(
-    new AXI4MROM(AddressSet.misaligned(Config.mromBase, Config.mromSize),
-      MromBytes)
+    new AXI4MROM(AddressSet.misaligned(Config.mromBase, Config.mromSize))
   )
   val sramNode = AXI4RAM(
     AddressSet.misaligned(SoCAddressMap.sramBase, SoCAddressMap.sramSize).head,
     false,
     true,
-    SramBytes,
+    4,
     None,
     Nil,
     false
@@ -130,11 +100,11 @@ class ysyxSoCASIC(implicit p: Parameters) extends LazyModule {
 
   val lsdram_apb =
     if (!Config.sdramUseAXI)
-      Some(LazyModule(new APBSDRAM(sdramAddressSet, ApbBytes * 8)))
+      Some(LazyModule(new APBSDRAM(sdramAddressSet)))
     else None
   val lsdram_axi =
     if (Config.sdramUseAXI)
-      Some(LazyModule(new AXI4SDRAM(sdramAddressSet, SdramBytes)))
+      Some(LazyModule(new AXI4SDRAM(sdramAddressSet)))
     else None
 
   List(
@@ -146,29 +116,22 @@ class ysyxSoCASIC(implicit p: Parameters) extends LazyModule {
     lvga.node
   ).map(_ := apbxbar)
 
-  // AXI4ToAPB 的 AXI 侧跟随 SoC fabric，APB 侧宽度由设备决定
+  // AXI4ToAPB 的 AXI 侧和 APB 侧都固定为 32 位。
   val ApbAXI4 = AXI4Buffer()
-  apbxbar := APBDelayer() := AXI4ToAPB(axiBytes = FabricBytes) := ApbAXI4
+  apbxbar := APBDelayer() := AXI4ToAPB() := ApbAXI4
   ApbAXI4 := xbar2
-  connectAXI4(lmrom.node, xbar2, MromBytes)
-  connectAXI4(sramNode, xbar2, SramBytes)
+  lmrom.node := xbar2
+  sramNode := xbar2
 
   xbar2 := AXI4UserYanker(Some(1)) := AXI4Fragmenter() := xbar
   if (Config.sdramUseAXI) {
-    val SdramAXI4 = lsdram_axi.get.node := ysyx.AXI4Delayer()
-    connectAXI4(SdramAXI4, xbar, SdramBytes)
+    lsdram_axi.get.node := ysyx.AXI4Delayer() := xbar
   } else {
     lsdram_apb.get.node := apbxbar
   }
   if (Config.hasChipLink) chiplinkNode.get := xbar
 
-  if (FabricBytes == 8) {
-    val CpuAddressExtender = LazyModule(
-      new AXI4AddressExtender(Config.socXlen))
-    xbar := CpuAddressExtender.node := cpu.masterNode
-  } else {
-    xbar := cpu.masterNode
-  }
+  xbar := cpu.masterNode
 
   override lazy val module = new Impl
   class Impl extends LazyModuleImp(this) with DontTouch {
@@ -201,14 +164,12 @@ class ysyxSoCASIC(implicit p: Parameters) extends LazyModule {
     // 浮点调试口与 direct-NPC 顶层语义一致，ASIC 层原样上送。
     val debug_fpr_raddr = IO(Input(UInt(5.W)))
     val debug_fpr_rdata = IO(Output(UInt(32.W)))
-    val debug_fpr_rdata_hi = IO(Output(UInt(32.W)))
     val debug_fpr_wen = IO(Output(Bool()))
     val debug_fpr_waddr = IO(Output(UInt(5.W)))
     val debug_fcsr = IO(Output(UInt(32.W)))
     val debug_fp_valid = IO(Output(Bool()))
     cpu.module.debug_fpr_raddr := debug_fpr_raddr
     debug_fpr_rdata := cpu.module.debug_fpr_rdata
-    debug_fpr_rdata_hi := cpu.module.debug_fpr_rdata_hi
     debug_fpr_wen := cpu.module.debug_fpr_wen
     debug_fpr_waddr := cpu.module.debug_fpr_waddr
     debug_fcsr := cpu.module.debug_fcsr
@@ -250,11 +211,9 @@ class ysyxSoCASIC(implicit p: Parameters) extends LazyModule {
     debug_trap_pc := cpu.module.debug_trap_pc
     debug_trap_target := cpu.module.debug_trap_target
     debug_trap_cause := cpu.module.debug_trap_cause
-    // trap tval 低/高半字与 cause 同拍上送，不在 ASIC 层寄存。
+    // trap tval 与 cause 同拍上送，不在 ASIC 层寄存。
     val debug_trap_tval = IO(Output(UInt(32.W)))
-    val debug_trap_tval_hi = IO(Output(UInt(32.W)))
     debug_trap_tval := cpu.module.debug_trap_tval
-    debug_trap_tval_hi := cpu.module.debug_trap_tval_hi
     val debug_csr_mstatus = IO(Output(UInt(32.W)))
     val debug_csr_mtvec = IO(Output(UInt(32.W)))
     val debug_csr_mepc = IO(Output(UInt(32.W)))
@@ -271,48 +230,6 @@ class ysyxSoCASIC(implicit p: Parameters) extends LazyModule {
     debug_trap_mtvec := cpu.module.debug_trap_mtvec
     debug_trap_mepc := cpu.module.debug_trap_mepc
     debug_trap_mcause := cpu.module.debug_trap_mcause
-    // 64 位调试/trap 观测 ABI：低 32 位端口保持原样，高 32 位并行
-    // 上送。RV32 构建由 CPU 黑盒驱动为 0，不改变既有观测语义。
-    val debug_gpr_rdata_hi = IO(Output(UInt(32.W)))
-    val debug_pc_hi = IO(Output(UInt(32.W)))
-    val debug_next_pc_hi = IO(Output(UInt(32.W)))
-    val debug_arch_pc_hi = IO(Output(UInt(32.W)))
-    val debug_mtrace_pc_hi = IO(Output(UInt(32.W)))
-    val debug_mtrace_addr_hi = IO(Output(UInt(32.W)))
-    val debug_mtrace_wdata_hi = IO(Output(UInt(32.W)))
-    val debug_mtrace_rdata_hi = IO(Output(UInt(32.W)))
-    val debug_access_fault_pc_hi = IO(Output(UInt(32.W)))
-    val debug_trap_pc_hi = IO(Output(UInt(32.W)))
-    val debug_trap_target_hi = IO(Output(UInt(32.W)))
-    val debug_csr_mstatus_hi = IO(Output(UInt(32.W)))
-    val debug_csr_mtvec_hi = IO(Output(UInt(32.W)))
-    val debug_csr_mepc_hi = IO(Output(UInt(32.W)))
-    val debug_csr_mcause_hi = IO(Output(UInt(32.W)))
-    val debug_trap_mstatus_hi = IO(Output(UInt(32.W)))
-    val debug_trap_mtvec_hi = IO(Output(UInt(32.W)))
-    val debug_trap_mepc_hi = IO(Output(UInt(32.W)))
-    val debug_trap_mcause_hi = IO(Output(UInt(32.W)))
-    val trap_pc_hi = IO(Output(UInt(32.W)))
-    debug_gpr_rdata_hi := cpu.module.debug_gpr_rdata_hi
-    debug_pc_hi := cpu.module.debug_pc_hi
-    debug_next_pc_hi := cpu.module.debug_next_pc_hi
-    debug_arch_pc_hi := cpu.module.debug_arch_pc_hi
-    debug_mtrace_pc_hi := cpu.module.debug_mtrace_pc_hi
-    debug_mtrace_addr_hi := cpu.module.debug_mtrace_addr_hi
-    debug_mtrace_wdata_hi := cpu.module.debug_mtrace_wdata_hi
-    debug_mtrace_rdata_hi := cpu.module.debug_mtrace_rdata_hi
-    debug_access_fault_pc_hi := cpu.module.debug_access_fault_pc_hi
-    debug_trap_pc_hi := cpu.module.debug_trap_pc_hi
-    debug_trap_target_hi := cpu.module.debug_trap_target_hi
-    debug_csr_mstatus_hi := cpu.module.debug_csr_mstatus_hi
-    debug_csr_mtvec_hi := cpu.module.debug_csr_mtvec_hi
-    debug_csr_mepc_hi := cpu.module.debug_csr_mepc_hi
-    debug_csr_mcause_hi := cpu.module.debug_csr_mcause_hi
-    debug_trap_mstatus_hi := cpu.module.debug_trap_mstatus_hi
-    debug_trap_mtvec_hi := cpu.module.debug_trap_mtvec_hi
-    debug_trap_mepc_hi := cpu.module.debug_trap_mepc_hi
-    debug_trap_mcause_hi := cpu.module.debug_trap_mcause_hi
-    trap_pc_hi := cpu.module.trap_pc_hi
     val perf_mem_waitslot = IO(Output(Bool()))
     perf_mem_waitslot := cpu.module.perf_mem_waitslot
     val perf_ifu_fetch = IO(Output(Bool()))
@@ -688,14 +605,12 @@ class ysyxSoCFull(implicit p: Parameters) extends LazyModule {
     // full-SoC 顶层导出与 direct-NPC 相同的浮点 DiffTest 观测口。
     val debug_fpr_raddr = IO(Input(UInt(5.W)))
     val debug_fpr_rdata = IO(Output(UInt(32.W)))
-    val debug_fpr_rdata_hi = IO(Output(UInt(32.W)))
     val debug_fpr_wen = IO(Output(Bool()))
     val debug_fpr_waddr = IO(Output(UInt(5.W)))
     val debug_fcsr = IO(Output(UInt(32.W)))
     val debug_fp_valid = IO(Output(Bool()))
     masic.debug_fpr_raddr := debug_fpr_raddr
     debug_fpr_rdata := masic.debug_fpr_rdata
-    debug_fpr_rdata_hi := masic.debug_fpr_rdata_hi
     debug_fpr_wen := masic.debug_fpr_wen
     debug_fpr_waddr := masic.debug_fpr_waddr
     debug_fcsr := masic.debug_fcsr
@@ -738,11 +653,9 @@ class ysyxSoCFull(implicit p: Parameters) extends LazyModule {
     debug_trap_pc := masic.debug_trap_pc
     debug_trap_target := masic.debug_trap_target
     debug_trap_cause := masic.debug_trap_cause
-    // trap tval 低/高半字与 cause 同拍上送，供 DiffTest 注入 REF。
+    // trap tval 与 cause 同拍上送，供 DiffTest 注入 REF。
     val debug_trap_tval = IO(Output(UInt(32.W)))
-    val debug_trap_tval_hi = IO(Output(UInt(32.W)))
     debug_trap_tval := masic.debug_trap_tval
-    debug_trap_tval_hi := masic.debug_trap_tval_hi
     val debug_csr_mstatus = IO(Output(UInt(32.W)))
     val debug_csr_mtvec = IO(Output(UInt(32.W)))
     val debug_csr_mepc = IO(Output(UInt(32.W)))
@@ -759,47 +672,6 @@ class ysyxSoCFull(implicit p: Parameters) extends LazyModule {
     debug_trap_mtvec := masic.debug_trap_mtvec
     debug_trap_mepc := masic.debug_trap_mepc
     debug_trap_mcause := masic.debug_trap_mcause
-    // 64 位调试/trap 观测 ABI：与 ASIC/CPU 层同名的 `_hi` 端口。
-    val debug_gpr_rdata_hi = IO(Output(UInt(32.W)))
-    val debug_pc_hi = IO(Output(UInt(32.W)))
-    val debug_next_pc_hi = IO(Output(UInt(32.W)))
-    val debug_arch_pc_hi = IO(Output(UInt(32.W)))
-    val debug_mtrace_pc_hi = IO(Output(UInt(32.W)))
-    val debug_mtrace_addr_hi = IO(Output(UInt(32.W)))
-    val debug_mtrace_wdata_hi = IO(Output(UInt(32.W)))
-    val debug_mtrace_rdata_hi = IO(Output(UInt(32.W)))
-    val debug_access_fault_pc_hi = IO(Output(UInt(32.W)))
-    val debug_trap_pc_hi = IO(Output(UInt(32.W)))
-    val debug_trap_target_hi = IO(Output(UInt(32.W)))
-    val debug_csr_mstatus_hi = IO(Output(UInt(32.W)))
-    val debug_csr_mtvec_hi = IO(Output(UInt(32.W)))
-    val debug_csr_mepc_hi = IO(Output(UInt(32.W)))
-    val debug_csr_mcause_hi = IO(Output(UInt(32.W)))
-    val debug_trap_mstatus_hi = IO(Output(UInt(32.W)))
-    val debug_trap_mtvec_hi = IO(Output(UInt(32.W)))
-    val debug_trap_mepc_hi = IO(Output(UInt(32.W)))
-    val debug_trap_mcause_hi = IO(Output(UInt(32.W)))
-    val trap_pc_hi = IO(Output(UInt(32.W)))
-    debug_gpr_rdata_hi := masic.debug_gpr_rdata_hi
-    debug_pc_hi := masic.debug_pc_hi
-    debug_next_pc_hi := masic.debug_next_pc_hi
-    debug_arch_pc_hi := masic.debug_arch_pc_hi
-    debug_mtrace_pc_hi := masic.debug_mtrace_pc_hi
-    debug_mtrace_addr_hi := masic.debug_mtrace_addr_hi
-    debug_mtrace_wdata_hi := masic.debug_mtrace_wdata_hi
-    debug_mtrace_rdata_hi := masic.debug_mtrace_rdata_hi
-    debug_access_fault_pc_hi := masic.debug_access_fault_pc_hi
-    debug_trap_pc_hi := masic.debug_trap_pc_hi
-    debug_trap_target_hi := masic.debug_trap_target_hi
-    debug_csr_mstatus_hi := masic.debug_csr_mstatus_hi
-    debug_csr_mtvec_hi := masic.debug_csr_mtvec_hi
-    debug_csr_mepc_hi := masic.debug_csr_mepc_hi
-    debug_csr_mcause_hi := masic.debug_csr_mcause_hi
-    debug_trap_mstatus_hi := masic.debug_trap_mstatus_hi
-    debug_trap_mtvec_hi := masic.debug_trap_mtvec_hi
-    debug_trap_mepc_hi := masic.debug_trap_mepc_hi
-    debug_trap_mcause_hi := masic.debug_trap_mcause_hi
-    trap_pc_hi := masic.trap_pc_hi
     val perf_mem_waitslot = IO(Output(Bool()))
     perf_mem_waitslot := masic.perf_mem_waitslot
     val perf_ifu_fetch = IO(Output(Bool()))

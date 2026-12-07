@@ -5,8 +5,6 @@ enum class OptionAction
 {
     ELFFile,
     DiffFile,
-    ResultDir,
-    RestoreFile,
     Batch,
     Help,
 };
@@ -26,10 +24,6 @@ constexpr OptionDefinition OptionTable[]{
      "--elf 需要跟一个ELF文件路径"},
     {"d", "diff", "FILE", "指定 DiffTest REF .so", true, OptionAction::DiffFile,
      "--diff 需要跟一个REF .so文件路径"},
-    {"r", "result-dir", "DIR", "性能结果目录", true, OptionAction::ResultDir,
-     "--result-dir 需要跟一个目录路径"},
-    {"", "restore", "FILE", "恢复 Verilator 检查点", true, OptionAction::RestoreFile,
-     "--restore 需要跟一个 Verilator 状态文件路径"},
     {"b", "batch", "", "批处理模式", false, OptionAction::Batch, ""},
     {"h", "help", "", "显示帮助", false, OptionAction::Help, ""},
 };
@@ -116,14 +110,6 @@ std::expected<CLIOptions, std::string> CLIOptions::Parse(int argc, char const *a
         {
         case OptionAction::ELFFile: options.ELFFile = path; break;
         case OptionAction::DiffFile: options.DiffFile = path; break;
-        case OptionAction::ResultDir:
-            if (path.empty())
-            {
-                return std::string{"--result-dir 不能是空路径"};
-            }
-            options.ResultDir = path;
-            break;
-        case OptionAction::RestoreFile: options.RestoreFile = path; break;
         default: break;
         }
         return std::nullopt;
@@ -224,14 +210,6 @@ const std::optional<std::filesystem::path> &CLIOptions::GetELFFile() const noexc
 const std::optional<std::filesystem::path> &CLIOptions::GetDiffFile() const noexcept
 {
     return DiffFile;
-}
-const std::optional<std::filesystem::path> &CLIOptions::GetResultDir() const noexcept
-{
-    return ResultDir;
-}
-const std::optional<std::filesystem::path> &CLIOptions::GetRestoreFile() const noexcept
-{
-    return RestoreFile;
 }
 bool CLIOptions::GetBatchMode() const noexcept
 {

@@ -7,7 +7,6 @@ import npc.difftest.report;
 import :detail;
 import npc.NPCTrap;
 import npc.trace.disasm;
-import npc.ysyxSoC;
 import npc.DUT;
 import npc.SimulationContext;
 using namespace npc::difftest::detail;
@@ -157,16 +156,7 @@ void DifftestTrapStep(DUT &dut)
 
     const auto trapPC{dut.ReadTrapPC()};
     const auto rawCause{static_cast<std::uint32_t>(dut->debug_trap_cause)};
-    // 中断位需从 NPC 的 bit31 转到 NEMU RV64 的 bit63。
-    std::uint64_t cause{rawCause};
-    if constexpr (npc::XLen == 64)
-    {
-        if ((rawCause & 0x80000000U) != 0)
-        {
-            cause = (static_cast<std::uint64_t>(rawCause) & 0x7fffffffULL) |
-                    (1ULL << 63);
-        }
-    }
+    const std::uint64_t cause{rawCause};
     const auto before{ReadReferenceState()};
     if (before.GetPC() != trapPC)
     {

@@ -29,7 +29,6 @@ NPC_CONFIG_GEN_CMAKE := $(NPC_CONFIG_GEN_DIR)/CMakeLists.txt
 NPC_CONFIG_GEN_BUILD_DIR := $(abspath $(NPC_CSRC_DIR)/../tools/build/NPCConfigGEN)
 NPC_CONFIG_GEN_BIN := $(abspath $(NPC_CSRC_DIR)/../tools/build/NPCConfigGenerator)
 include $(NPC_CONFIG_GEN_DIR)/build.mk
-NPC_SAVABLE ?= n
 NPC_CONFIG_OVERRIDE_ARGS := $(foreach item,$(filter CONFIG_%,$(MAKEOVERRIDES)),--set '$(item)')
 
 NPC_BUILD_WRAPPER := $(abspath $(firstword $(MAKEFILE_LIST)))
@@ -76,7 +75,6 @@ $(NPC_CONFIG_MODULE) $(NPC_IMAGE_LAYOUT_MODULE) &: $(NPC_CONFIG_JSON) $(NPC_CONF
 	@mkdir -p "$(dir $(NPC_CONFIG_MODULE))" "$(dir $(NPC_IMAGE_LAYOUT_MODULE))"
 	$(NPC_CONFIG_GEN_BIN) \
 		--config-json $(NPC_CONFIG_JSON) \
-		--savable $(NPC_SAVABLE) \
 		$(NPC_CONFIG_OVERRIDE_ARGS) \
 		--output $(NPC_CONFIG_MODULE) \
 		--image-layout-output $(NPC_IMAGE_LAYOUT_MODULE)
@@ -84,12 +82,11 @@ endif
 
 NPC_IMPORT_HEADERS := $(shell grep -rhoP '(?<=import <)[^>]+' $(NPC_CSRC_DIR) --include='*.ixx' --include='*.cpp' 2>/dev/null | sort -u)
 
-# BoardImageLayout 依赖 ImageLayout；PlatformImageLayout 再依赖前两者。
+# BoardImageLayout 依赖 ImageLayout。
 NPC_IXX_SRCS := \
   $(NPC_CONFIG_MODULE) \
   $(NPC_CSRC_DIR)/image/ImageLayout.ixx \
   $(NPC_IMAGE_LAYOUT_MODULE) \
-  $(NPC_CSRC_DIR)/image/PlatformImageLayout.ixx \
   $(NPC_CSRC_DIR)/Platform.ixx \
   $(NPC_CSRC_DIR)/TargetTop.ixx \
   $(NPC_CSRC_DIR)/io/Output.ixx \
@@ -130,8 +127,6 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/elf/ELFPrinter.ixx \
   $(NPC_CSRC_DIR)/trace/readelf.ixx \
   $(NPC_CSRC_DIR)/tools/expressions/ASTNode.ixx \
-  $(NPC_CSRC_DIR)/sim/UartController.ixx \
-  $(NPC_CSRC_DIR)/sim/CheckpointController.ixx \
   $(NPC_CSRC_DIR)/sim/DebugStateMirror.ixx \
   $(NPC_CSRC_DIR)/sim/PerfCounterAccumulator.ixx \
   $(NPC_CSRC_DIR)/trace/itrace.ixx \
@@ -148,7 +143,6 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/sdb/command/WatchpointPool.ixx \
   $(NPC_CSRC_DIR)/sim/SimulationContext.ixx \
   $(NPC_CSRC_DIR)/ImageLoader.ixx \
-  $(NPC_CSRC_DIR)/sim/ImageWords.ixx \
   $(NPC_CSRC_DIR)/sim/ResetSequencer.ixx \
   $(NPC_CSRC_DIR)/sim/CSRSnapshot.ixx \
   $(NPC_CSRC_DIR)/DUT.ixx \
@@ -177,8 +171,6 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/sdb/command/wCommand.ixx \
   $(NPC_CSRC_DIR)/sdb/command/xCommand.ixx \
   $(NPC_CSRC_DIR)/sdb/sdb.ixx \
-  $(NPC_CSRC_DIR)/tools/common/CSVEscape.ixx \
-  $(NPC_CSRC_DIR)/NPCSimResult/NPCSimResult.ixx \
   $(NPC_CSRC_DIR)/npc.ixx
 
 NPC_MODULE_OBJS := $(STD_MODULE_OBJ) $(foreach src,$(NPC_IXX_SRCS),$(if $(filter $(NPC_CSRC_DIR)/%,$(src)),$(subst /,__,$(patsubst $(NPC_CSRC_DIR)/%.ixx,%.ixx.o,$(src))),$(subst /,__,$(notdir $(src))).o))

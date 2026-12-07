@@ -7,7 +7,6 @@ export class AddressRange
 {
 private:
     std::string_view Name;
-    // 地址范围按 CPU XLEN 保存：RV32 为 32 位，RV64 为 64 位。
     npc::XWord Base;
     npc::XWord Size;
 

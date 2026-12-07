@@ -128,12 +128,11 @@ std::expected<std::unique_ptr<ASTNode>, std::string> parser::ParseUnary()
         return std::make_unique<DereferenceNode>(std::move(*address), 4);
     }
     if (Token.IsReadMemory8() || Token.IsReadMemory16() ||
-        Token.IsReadMemory32() || Token.IsReadMemory64())
+        Token.IsReadMemory32())
     {
         auto size{Token.IsReadMemory8()
                       ? 1
-                      : (Token.IsReadMemory16() ? 2
-                                                : (Token.IsReadMemory32() ? 4 : 8))};
+                      : (Token.IsReadMemory16() ? 2 : 4)};
         Advance();
         if (!Current().IsLeftParen())
         {

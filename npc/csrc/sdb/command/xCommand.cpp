@@ -17,7 +17,6 @@ SDBCommandUsageList xCommand::usage() const noexcept
         {"Nb EXPR", "从表达式地址开始看N个1字节数据"},
         {"Nh EXPR", "从表达式地址开始看N个2字节数据"},
         {"Nw EXPR", "从表达式地址开始看N个4字节数据"},
-        {"Ng EXPR", "从表达式地址开始看N个8字节数据（RV64 推荐）"},
     };
     return entries;
 }
@@ -27,7 +26,7 @@ SDBCommandResult xCommand::execute(SDBCommandContext &context, std::string_view 
     args = SDBTrimLeft(args);
     if (args.empty())
     {
-        out.Info("用法：x N[b|h|w|g] EXPR");
+        out.Info("用法：x N[b|h|w] EXPR");
         return SDBCommandResult::Continue;
     }
     auto Count{std::size_t{0}};
@@ -35,7 +34,7 @@ SDBCommandResult xCommand::execute(SDBCommandContext &context, std::string_view 
     if (CountResult.ec != std::errc() || Count == 0)
     {
         out.Error("错误：缺少有效的扫描数量 N");
-        out.Info("用法：x N[b|h|w|g] EXPR");
+        out.Info("用法：x N[b|h|w] EXPR");
         return SDBCommandResult::Continue;
     }
     args.remove_prefix(static_cast<std::size_t>(CountResult.ptr - args.data()));
@@ -63,12 +62,6 @@ SDBCommandResult xCommand::execute(SDBCommandContext &context, std::string_view 
             args.remove_prefix(1);
             break;
         }
-        case 'g':
-        {
-            UnitSize = 8;
-            args.remove_prefix(1);
-            break;
-        }
         default:
         {
             break;
@@ -79,7 +72,7 @@ SDBCommandResult xCommand::execute(SDBCommandContext &context, std::string_view 
     if (args.empty())
     {
         out.Error("错误：缺少地址表达式");
-        out.Info("用法：x N[b|h|w|g] EXPR");
+        out.Info("用法：x N[b|h|w] EXPR");
         return SDBCommandResult::Continue;
     }
     const auto AddressResult{SDBEvaluateExpressionValue(args, context.GetDUT())};
@@ -129,12 +122,6 @@ SDBCommandResult xCommand::execute(SDBCommandContext &context, std::string_view 
         case 4:
         {
             out.Info("0x{:0{}x}: 0x{:08x}", CurrentAddress,
-                         npc::XHexDigits, Value);
-            break;
-        }
-        case 8:
-        {
-            out.Info("0x{:0{}x}: 0x{:016x}", CurrentAddress,
                          npc::XHexDigits, Value);
             break;
         }

@@ -62,10 +62,6 @@ std::string_view elf_class_name(unsigned char elf_class) noexcept
     {
         return "ELF32(32位)";
     }
-    case ELFCLASS64:
-    {
-        return "ELF64(64位)";
-    }
     default:
     {
         return "unknown(未知)";

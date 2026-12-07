@@ -1,3 +1,2 @@
-# npc/.gitignore intentionally ignores JSON/Markdown by default.  The
-# parameter schema, profiles and reports are reviewed source artifacts.
+# 性能计数器数据源是有意纳入版本管理的 JSON。
 !*.json

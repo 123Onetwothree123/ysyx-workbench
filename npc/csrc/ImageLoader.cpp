@@ -9,22 +9,14 @@ import npc.elf.ELFFile;
 import npc.image.ImageLayout;
 import npc.image.BoardImageLayout;
 
-// CACHE_PADDING 仅 direct-NPC 生效，ResetPC 同步加 padding。
-#ifdef VRISCV32E_NPC
-constexpr std::size_t kCachePadding{npc::CachePadding};
-// 镜像容量须与 direct-NPC 的 AXI RAM 窗口一致。
-constexpr std::uintmax_t kImageCapacity{npc::MSize};
-#else
 constexpr std::size_t kCachePadding{0};
 constexpr std::uintmax_t kImageCapacity{npc::SocFlashSize}; // ysyxSoC Flash window
 constexpr std::size_t kSocStubBytes{0x1000};
 constexpr std::size_t kSocStubSizeOffset{0xff0};
-#endif
 namespace
 {
 // RV32 不允许把 64 位地址截断。
-constexpr npc::XWord kImageBase{npc::MBase};
-#ifndef VRISCV32E_NPC
+constexpr npc::XWord kImageBase{npc::SocMBase};
 std::expected<std::vector<std::uint8_t>, std::string> ReadFileBytes(
     const std::filesystem::path &Path,
     std::uintmax_t Bytes)
@@ -46,32 +38,6 @@ std::expected<std::vector<std::uint8_t>, std::string> ReadFileBytes(
     }
     return bytes;
 }
-#endif
-#ifdef VRISCV32E_NPC
-// direct-NPC 只允许一个 RAM region，基址和容量都从这里取。
-std::expected<ImageRegion, std::string> FindRAMRegion(
-    const ImageLayout &Layout)
-{
-    const ImageRegion *RAMRegion{nullptr};
-    for (const auto &region : Layout.regions)
-    {
-        if (region.kind != ImageRegionKind::RAM)
-        {
-            continue;
-        }
-        if (RAMRegion != nullptr)
-        {
-            return std::unexpected{std::format("镜像布局 {} 包含多个 RAM region", Layout.name)};
-        }
-        RAMRegion = &region;
-    }
-    if (RAMRegion == nullptr)
-    {
-        return std::unexpected{std::format("镜像布局 {} 缺少 RAM region", Layout.name)};
-    }
-    return *RAMRegion;
-}
-#endif
 bool EntryInExecutableRegion(
     std::uint64_t EntryAddress,
     const std::vector<ImageRegion> &ExecutableRegions)
@@ -102,8 +68,7 @@ std::expected<std::size_t, std::string> LoadELFImage(
     ImageEntryPolicy EntryPolicy,
     const std::vector<ImageRegion> &ExecutableRegions)
 {
-    auto HeaderResult{npc::elf::ReadImageHeader(
-        File, npc::elf::ELFClassPolicy::FollowFileClass)};
+    auto HeaderResult{npc::elf::ReadImageHeader(File)};
     if (!HeaderResult)
     {
         return std::unexpected{HeaderResult.error()};
@@ -113,8 +78,7 @@ std::expected<std::size_t, std::string> LoadELFImage(
     {
         return std::unexpected{"ELF 镜像必须是 ET_EXEC（固定地址可执行文件）"};
     }
-    const auto ProgramHeaderSize{
-        header.FileClass == ELFCLASS64 ? sizeof(Elf64_Phdr) : sizeof(Elf32_Phdr)};
+    constexpr auto ProgramHeaderSize{sizeof(Elf32_Phdr)};
     if (header.ProgramHeaderEntrySize != ProgramHeaderSize ||
         header.ProgramHeaderCount == 0)
     {
@@ -140,13 +104,7 @@ std::expected<std::size_t, std::string> LoadELFImage(
         {
             return true;
         }
-        // RV32 收到高位 ELF64 段必须报错，不能截断。
-        if (!npc::FitsXWord(Segment.PhysicalAddress) ||
-            !npc::FitsXWord(Segment.MemorySize))
-        {
-            return false;
-        }
-        const auto paddr{static_cast<npc::XWord>(Segment.PhysicalAddress)};
+        const auto paddr{Segment.PhysicalAddress};
         const auto memsz{static_cast<npc::XWord>(Segment.MemorySize)};
         if (paddr < ImageBase ||
             paddr > std::numeric_limits<npc::XWord>::max() - memsz)
@@ -183,8 +141,8 @@ std::expected<std::size_t, std::string> LoadELFImage(
             continue;
         }
         if (!ysyx_26030103::FitsWithinCapacity(
-                Segment.Offset,
-                Segment.FileSize,
+                static_cast<std::uint64_t>(Segment.Offset),
+                static_cast<std::uint64_t>(Segment.FileSize),
                 static_cast<std::uint64_t>(FileSize)))
         {
             return std::unexpected{std::format("ELF 段 {} 的文件范围超出镜像大小", Index)};
@@ -207,8 +165,7 @@ std::expected<std::size_t, std::string> LoadELFImage(
     {
     case ImageEntryPolicy::RequireResetAddress:
         // 入口须等于 RTL 的 ResetPC。
-        if (!npc::FitsXWord(header.Entry) ||
-            static_cast<npc::XWord>(header.Entry) != ResetAddress)
+        if (header.Entry != ResetAddress)
         {
             return std::unexpected{std::format("ELF 入口 0x{:x} 与仿真复位 PC 0x{:x} 不一致", static_cast<std::uint64_t>(header.Entry), static_cast<std::uintmax_t>(ResetAddress))};
         }
@@ -230,7 +187,6 @@ std::expected<std::size_t, std::string> LoadELFImage(
     Context.Mrom() = Context.Flash();
     return Context.Flash().size();
 }
-#ifndef VRISCV32E_NPC
 // SOC 布局按 region 名称查找目标；名称重复视为布局错误。
 std::expected<ImageRegion, std::string> FindImageRegion(
     const ImageLayout &Layout,
@@ -576,7 +532,6 @@ std::expected<std::size_t, std::string> LoadSOCImage(
     }
     return LoadSOCRawImage(Path, FileSize, Layout, Context);
 }
-#endif
 }
 
 std::expected<std::size_t, std::string> ImageLoader::LoadFromCLI(
@@ -609,48 +564,12 @@ std::expected<std::size_t, std::string> ImageLoader::LoadFromCLI(
         {
             return std::unexpected(std::format("无法获取镜像文件大小{}: {}", path.string(), error.message()));
         }
-#ifndef VRISCV32E_NPC
-        // 完整 SoC：SOC 板级布局按 ImageLayout 分发；Direct 板保持下面的旧常量路径。
+        // 完整 SoC：SOC 板级布局按 ImageLayout 分发。
         if (const auto BoardLayout{MakeBoardImageLayout()};
             BoardLayout.mode == ImagePlatformMode::SOC)
         {
             return LoadSOCImage(path, FileSize, BoardLayout, Context);
         }
-#endif
-#ifdef VRISCV32E_NPC
-        // direct-NPC 从板级布局取镜像窗口；非 direct 保持旧常量。
-        const auto BoardLayout{MakeBoardImageLayout()};
-        auto RAMRegionResult{FindRAMRegion(BoardLayout)};
-        if (!RAMRegionResult)
-        {
-            return std::unexpected{RAMRegionResult.error()};
-        }
-        const auto &RAMRegion{*RAMRegionResult};
-        if (!npc::FitsXWord(RAMRegion.base) ||
-            !npc::FitsXWord(RAMRegion.size))
-        {
-            return std::unexpected{"direct-NPC RAM region 超出 XLEN 地址范围"};
-        }
-        if (!npc::FitsXWord(BoardLayout.ResetAddress))
-        {
-            return std::unexpected{"direct-NPC 复位地址超出 XLEN 地址范围"};
-        }
-        const npc::XWord ImageBase{static_cast<npc::XWord>(RAMRegion.base)};
-        const std::uintmax_t ImageCapacity{
-            static_cast<std::uintmax_t>(RAMRegion.size)};
-        const std::size_t CachePadding{BoardLayout.CachePadding};
-        const npc::XWord ResetAddress{
-            static_cast<npc::XWord>(BoardLayout.ResetAddress)};
-        const auto EntryPolicy{BoardLayout.EntryPolicy};
-        std::vector<ImageRegion> ExecutableRegions;
-        for (const auto &region : BoardLayout.regions)
-        {
-            if (region.executable)
-            {
-                ExecutableRegions.push_back(region);
-            }
-        }
-#else
         constexpr npc::XWord ImageBase{kImageBase};
         constexpr std::uintmax_t ImageCapacity{kImageCapacity};
         constexpr std::size_t CachePadding{kCachePadding};
@@ -658,7 +577,6 @@ std::expected<std::size_t, std::string> ImageLoader::LoadFromCLI(
             static_cast<npc::XWord>(npc::ResetPC)};
         constexpr auto EntryPolicy{ImageEntryPolicy::RequireResetAddress};
         const std::vector<ImageRegion> ExecutableRegions{};
-#endif
         const auto padding{static_cast<std::uintmax_t>(CachePadding)};
         // ELF 只按实际 PT_LOAD 范围校验；裸镜像/C5 在下面按目标窗口校验。
         // 按 ELF 魔数选择加载路径，保留裸 .bin。
@@ -687,7 +605,6 @@ std::expected<std::size_t, std::string> ImageLoader::LoadFromCLI(
                 }
             }
         }
-#ifndef VRISCV32E_NPC
         // C5 SoC 启动镜像：4 KiB MROM stub + Flash payload。
         // C5 镜像在偏移 0xff0 写入 payload 字节数；这里
         // 只在 size 与文件长度严格对应时拆分，避免把普通裸镜像误判。
@@ -731,7 +648,6 @@ std::expected<std::size_t, std::string> ImageLoader::LoadFromCLI(
                 return Context.Flash().size();
             }
         }
-#endif
         if (!ysyx_26030103::ImageFitsWindow(FileSize, padding, ImageCapacity))
         {
             return std::unexpected{std::format("镜像过大：{} 字节 + {} 字节填充，但当前仿真内存只有 {} 字节", FileSize, CachePadding, ImageCapacity)};

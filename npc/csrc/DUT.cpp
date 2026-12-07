@@ -1,7 +1,6 @@
 module;
 #include <verilated_vcd_c.h>
 #include <verilated_fst_c.h>
-#include <verilated_save.h>
 #if __has_include(<nvboard.h>)
 #include <nvboard.h>
 #else
@@ -9,7 +8,6 @@ void nvboard_update(void);
 #endif
 module npc.DUT;
 import npc.DebugStateMirror;
-import npc.ImageWords;
 import npc.ResetSequencer;
 import npc.CSRSnapshot;
 import Platform;
@@ -56,21 +54,6 @@ struct DUT::Tracer
 };
 namespace
 {
-// RV64 调试端口拆为低/高 32 位字，RV32 不读高位。
-template <typename Top>
-npc::XWord DebugWord(const Top &, std::uint32_t Low, std::uint32_t High)
-{
-    if constexpr (npc::XLen == 64)
-    {
-        return static_cast<npc::XWord>(Low) |
-               (static_cast<npc::XWord>(High) << 32U);
-    }
-    else
-    {
-        static_cast<void>(High);
-        return static_cast<npc::XWord>(Low);
-    }
-}
 // CSR 快照字段 -> RTL 调试端口。字段的名字/顺序由 npc::CSR::CoreFields
 // 唯一决定，这里只补端口映射；每行自带目标成员指针，下标对齐在编译期
 // 与 CoreFields 逐项核对，重排端口行会直接编译失败。
@@ -84,31 +67,31 @@ struct CoreDebugPorts
 constexpr CoreDebugPorts CoreDebugPortTable[]{
     {&npc::CSR::CoreState::mstatus,
      +[](const TargetTop &top) {
-         return DebugWord(top, top.debug_csr_mstatus, top.debug_csr_mstatus_hi);
+         return static_cast<npc::XWord>(top.debug_csr_mstatus);
      },
      +[](const TargetTop &top) {
-         return DebugWord(top, top.debug_trap_mstatus, top.debug_trap_mstatus_hi);
+         return static_cast<npc::XWord>(top.debug_trap_mstatus);
      }},
     {&npc::CSR::CoreState::mtvec,
      +[](const TargetTop &top) {
-         return DebugWord(top, top.debug_csr_mtvec, top.debug_csr_mtvec_hi);
+         return static_cast<npc::XWord>(top.debug_csr_mtvec);
      },
      +[](const TargetTop &top) {
-         return DebugWord(top, top.debug_trap_mtvec, top.debug_trap_mtvec_hi);
+         return static_cast<npc::XWord>(top.debug_trap_mtvec);
      }},
     {&npc::CSR::CoreState::mepc,
      +[](const TargetTop &top) {
-         return DebugWord(top, top.debug_csr_mepc, top.debug_csr_mepc_hi);
+         return static_cast<npc::XWord>(top.debug_csr_mepc);
      },
      +[](const TargetTop &top) {
-         return DebugWord(top, top.debug_trap_mepc, top.debug_trap_mepc_hi);
+         return static_cast<npc::XWord>(top.debug_trap_mepc);
      }},
     {&npc::CSR::CoreState::mcause,
      +[](const TargetTop &top) {
-         return DebugWord(top, top.debug_csr_mcause, top.debug_csr_mcause_hi);
+         return static_cast<npc::XWord>(top.debug_csr_mcause);
      },
      +[](const TargetTop &top) {
-         return DebugWord(top, top.debug_trap_mcause, top.debug_trap_mcause_hi);
+         return static_cast<npc::XWord>(top.debug_trap_mcause);
      }},
 };
 
@@ -148,7 +131,6 @@ template <typename Top>
 inline constexpr bool HasFPDebugPorts = requires(const Top &top) {
     top.debug_fpr_raddr;
     top.debug_fpr_rdata;
-    top.debug_fpr_rdata_hi;
     top.debug_fpr_wen;
     top.debug_fpr_waddr;
     top.debug_fcsr;
@@ -158,40 +140,37 @@ inline constexpr bool HasFPDebugPorts = requires(const Top &top) {
 template <typename Top>
 inline constexpr bool HasTrapTvalDebugPorts = requires(const Top &top) {
     top.debug_trap_tval;
-    top.debug_trap_tval_hi;
 };
 
-// 浮点槽位固定 64 位：RV32F 高半区为 0。
 template <typename Top>
 std::uint64_t DebugFPR(const Top &top)
 {
-    return static_cast<std::uint64_t>(top.debug_fpr_rdata) |
-           (static_cast<std::uint64_t>(top.debug_fpr_rdata_hi) << 32U);
+    return static_cast<std::uint64_t>(top.debug_fpr_rdata);
 }
 template <typename Top>
-npc::XWord DebugPC(const Top &top) { return DebugWord(top, top.debug_pc, top.debug_pc_hi); }
+npc::XWord DebugPC(const Top &top) { return static_cast<npc::XWord>(top.debug_pc); }
 template <typename Top>
-npc::XWord DebugNextPC(const Top &top) { return DebugWord(top, top.debug_next_pc, top.debug_next_pc_hi); }
+npc::XWord DebugNextPC(const Top &top) { return static_cast<npc::XWord>(top.debug_next_pc); }
 template <typename Top>
-npc::XWord DebugArchPC(const Top &top) { return DebugWord(top, top.debug_arch_pc, top.debug_arch_pc_hi); }
+npc::XWord DebugArchPC(const Top &top) { return static_cast<npc::XWord>(top.debug_arch_pc); }
 template <typename Top>
-npc::XWord DebugGPR(const Top &top) { return DebugWord(top, top.debug_gpr_rdata, top.debug_gpr_rdata_hi); }
+npc::XWord DebugGPR(const Top &top) { return static_cast<npc::XWord>(top.debug_gpr_rdata); }
 template <typename Top>
-npc::XWord DebugMtracePC(const Top &top) { return DebugWord(top, top.debug_mtrace_pc, top.debug_mtrace_pc_hi); }
+npc::XWord DebugMtracePC(const Top &top) { return static_cast<npc::XWord>(top.debug_mtrace_pc); }
 template <typename Top>
-npc::XWord DebugMtraceAddr(const Top &top) { return DebugWord(top, top.debug_mtrace_addr, top.debug_mtrace_addr_hi); }
+npc::XWord DebugMtraceAddr(const Top &top) { return static_cast<npc::XWord>(top.debug_mtrace_addr); }
 template <typename Top>
-npc::XWord DebugMtraceWdata(const Top &top) { return DebugWord(top, top.debug_mtrace_wdata, top.debug_mtrace_wdata_hi); }
+npc::XWord DebugMtraceWdata(const Top &top) { return static_cast<npc::XWord>(top.debug_mtrace_wdata); }
 template <typename Top>
-npc::XWord DebugMtraceRdata(const Top &top) { return DebugWord(top, top.debug_mtrace_rdata, top.debug_mtrace_rdata_hi); }
+npc::XWord DebugMtraceRdata(const Top &top) { return static_cast<npc::XWord>(top.debug_mtrace_rdata); }
 template <typename Top>
-npc::XWord DebugFaultPC(const Top &top) { return DebugWord(top, top.debug_access_fault_pc, top.debug_access_fault_pc_hi); }
+npc::XWord DebugFaultPC(const Top &top) { return static_cast<npc::XWord>(top.debug_access_fault_pc); }
 template <typename Top>
-npc::XWord DebugTrapPC(const Top &top) { return DebugWord(top, top.debug_trap_pc, top.debug_trap_pc_hi); }
+npc::XWord DebugTrapPC(const Top &top) { return static_cast<npc::XWord>(top.debug_trap_pc); }
 template <typename Top>
-npc::XWord DebugTrapTarget(const Top &top) { return DebugWord(top, top.debug_trap_target, top.debug_trap_target_hi); }
+npc::XWord DebugTrapTarget(const Top &top) { return static_cast<npc::XWord>(top.debug_trap_target); }
 template <typename Top>
-npc::XWord DebugTrapPCHalt(const Top &top) { return DebugWord(top, top.trap_pc, top.trap_pc_hi); }
+npc::XWord DebugTrapPCHalt(const Top &top) { return static_cast<npc::XWord>(top.trap_pc); }
 }
 static_assert(npc::NvBoardUpdateInterval > 0,
               "NVBoard刷新周期必须是正整数");
@@ -207,15 +186,6 @@ DUT::DUT(SimulationContext &Context) : context{Context}
     dut->debug_gpr_raddr = 0;
     if constexpr (HasFPDebugPorts<TargetTop>)
         dut->debug_fpr_raddr = 0;
-#ifdef VRISCV32E_NPC
-    dut->ram_init_valid = 0;
-    dut->ram_init_index = 0;
-    dut->ram_init_data = 0;
-    dut->uart_rx_valid = 0;
-    dut->uart_rx_data = 0;
-    // Verilator 没有 GSIM 那样的 host UART 打印器，由 RTL printf 输出。
-    dut->uart_print_enable = 1;
-#endif
     if constexpr (npc::HasITrace || npc::HasIRingBuf)
     {
         init_disasm();
@@ -241,149 +211,10 @@ DUT::DUT(SimulationContext &Context) : context{Context}
     }
     tracer->fst->open(std::string{npc::TraceFile}.c_str());
 #endif
-    checkpoint.LoadEnvironment();
-    checkpoint.SetCallbacks(
-        [this](const std::filesystem::path &path) {
-            return SaveCheckpoint(path);
-        },
-        [this](int code) {
-            if (shutdown_hook) { shutdown_hook(); } else { final(); }
-            std::_Exit(code);
-        });
 }
 DUT::~DUT()
 {
     final();
-}
-void DUT::InitializeMemory(std::span<const std::uint8_t> image)
-{
-#ifdef VRISCV32E_NPC
-    // 与 RTL AXIRAM/PMA 共用 Kconfig 的 MSize。
-    constexpr std::size_t RamBytes{npc::MSize};
-    // direct-NPC的host写口宽度跟随SoC字宽；最后一个不完整word补零后
-    // 仍要写入，避免镜像尾部残留在旧内容上。
-    constexpr std::size_t WordBytes{sizeof(npc::SocXWord)};
-    // 镜像后的 64 KiB 余量清零，避免残留上次运行内容；余量本身
-    // 不要求落在 RAM 内。
-    constexpr std::size_t ZeroMarginBytes{64U * 1024U};
-    const npc::image::Layout layout{
-        .RAMBase = npc::MBase,
-        .RAMSize = RamBytes,
-        .ImageBase = npc::MBase,
-        .CachePaddingBytes = 0,
-        .ZeroMarginBytes = ZeroMarginBytes,
-        .WordWidth = WordBytes,
-    };
-    // 先校验再动 RTL：镜像超 RAM 时不允许 DUT 被部分初始化。
-    if (const auto error{npc::image::ValidateImage(image.size(), layout)};
-        !error.empty())
-    {
-        throw std::length_error{std::format("direct-NPC {}", error)};
-    }
-
-    dut->reset = 1;
-    dut->ram_init_valid = 1;
-    [[maybe_unused]] const auto error{npc::image::PackImageWords<npc::SocXWord>(
-        image.data(), image.size(), layout,
-        [this](std::uint64_t wordIndex, npc::SocXWord word) {
-            dut->ram_init_index = static_cast<std::uint32_t>(wordIndex);
-            dut->ram_init_data = word;
-            Tick();
-        })};
-    dut->clock = 0;
-    dut->ram_init_valid = 0;
-    dut->eval();
-#else
-    static_cast<void>(image);
-#endif
-}
-enum class CheckpointTransferDirection
-{
-    Save,
-    Restore,
-};
-
-// 保存/恢复只差流方向、错误前缀和降级文案；requires 检测仍按方向
-// 分别保留，避免旧 Verilator 缺少对应算子时误判。
-template <typename Top, typename Stream, CheckpointTransferDirection Direction>
-std::expected<void, std::string>
-TransferCheckpoint(Top &top,
-                   const std::filesystem::path &path,
-                   std::string_view action,
-                   std::string_view UnsupportedMessage)
-{
-    constexpr bool supported{[] {
-        if constexpr (Direction == CheckpointTransferDirection::Save)
-        {
-            return requires(Stream &stream, Top &model) { stream << model; };
-        }
-        else
-        {
-            return requires(Stream &stream, Top &model) { stream >> model; };
-        }
-    }()};
-    if constexpr (!supported)
-    {
-        return std::unexpected{std::string{UnsupportedMessage}};
-    }
-    else
-    {
-        try
-        {
-            Stream stream;
-            stream.open(path.string());
-            if (!stream.isOpen())
-            {
-                return std::unexpected{std::format(
-                    "{}检查点 {} 失败：无法打开文件", action, path.string())};
-            }
-            if constexpr (Direction == CheckpointTransferDirection::Save)
-            {
-                stream << top;
-            }
-            else
-            {
-                stream >> top;
-            }
-            if (!stream.isOpen())
-            {
-                return std::unexpected{std::format(
-                    "{}检查点 {} 失败：传输后文件流已关闭",
-                    action, path.string())};
-            }
-            stream.close();
-        }
-        catch (const std::exception &error)
-        {
-            return std::unexpected{
-                std::format("{}检查点 {} 失败：{}", action, path.string(), error.what())};
-        }
-        return {};
-    }
-}
-template <typename Top>
-std::expected<void, std::string>
-SaveCheckpointImpl(Top &top, const std::filesystem::path &path)
-{
-    return TransferCheckpoint<Top, VerilatedSave, CheckpointTransferDirection::Save>(
-        top, path, "保存", "当前 RTL 未使用 Verilator --savable 构建，无法保存检查点");
-}
-template <typename Top>
-std::expected<void, std::string>
-RestoreCheckpointImpl(Top &top, const std::filesystem::path &path)
-{
-    return TransferCheckpoint<Top, VerilatedRestore, CheckpointTransferDirection::Restore>(
-        top, path, "恢复", "当前 RTL 未使用 Verilator --savable 构建，无法恢复检查点");
-}
-std::expected<void, std::string>
-DUT::SaveCheckpoint(const std::filesystem::path &path)
-{
-    return SaveCheckpointImpl(*dut, path);
-}
-std::expected<void, std::string>
-DUT::RestoreCheckpoint(const std::filesystem::path &path)
-{
-    return RestoreCheckpointImpl(*dut, path);
 }
 SimulationContext &DUT::Context() noexcept
 {
@@ -428,10 +259,6 @@ std::uint64_t DUT::ReadPhysicalFPR(std::uint32_t index)
         return 0;
     }
 }
-void DUT::SetShutdownHook(std::function<void()> hook)
-{
-    shutdown_hook = std::move(hook);
-}
 void DUT::final()
 {
     if (finalized)
@@ -441,10 +268,6 @@ void DUT::final()
         tracer->Close();
     dut->final();
 }
-void DUT::EnableUARTStdin(bool enable)
-{
-    uart.EnableStdin(enable);
-}
 void DUT::reset()
 {
     dut->clock = 0;
@@ -452,13 +275,7 @@ void DUT::reset()
     dut->debug_gpr_raddr = 0;
     if constexpr (HasFPDebugPorts<TargetTop>)
         dut->debug_fpr_raddr = 0;
-#ifdef VRISCV32E_NPC
-    dut->uart_rx_valid = 0;
-    dut->uart_rx_data = 0;
-    uart.Reset();
-#endif
     // 同步复位需时钟沿；cpu_reset_chain 10 级，保持须明显超过 10 拍。
-    // 与 GSIM harness 共用同一拍数，避免两个入口再次漂移。
     for (std::size_t i{0}; i < npc::sim::ResetCycles; ++i)
     {
         Tick();
@@ -482,11 +299,6 @@ void DUT::reset()
 }
 void DUT::step()
 {
-#ifdef VRISCV32E_NPC
-    const auto uart_input{uart.PumpInput(static_cast<bool>(dut->uart_rx_ready))};
-    dut->uart_rx_valid = uart_input.valid ? 1 : 0;
-    dut->uart_rx_data = uart_input.data;
-#endif
     dut->clock = 0;
     dut->eval();
     // 写回在下一沿发生；无 --diff 时不增加 eval。
@@ -522,21 +334,6 @@ void DUT::step()
                      "[heartbeat] cycle={} pc=0x{:016x} arch_pc=0x{:016x}",
                      cycle, DebugPC(*dut), DebugArchPC(*dut));
     }
-    if constexpr (npc::HasVerilatorSavable)
-    {
-        checkpoint.OnCycle(cycle);
-#ifdef VRISCV32E_NPC
-        // UART TX host 副本用于 marker 定位。
-        if (static_cast<bool>(dut->uart_tx_valid) &&
-            uart.FeedTx(static_cast<std::uint8_t>(
-                            static_cast<unsigned>(dut->uart_tx_data)),
-                        checkpoint.Marker()))
-        {
-            checkpoint.OnMarker();
-        }
-#endif
-    }
-    checkpoint.OnFork(cycle);
     if (debug_gpr_write)
     {
         if (debug_gpr_write_address > 0 &&
@@ -614,7 +411,7 @@ if constexpr (npc::HasDicArchCounter)
     {
     if (dut->debug_commit)
     {
-        // next_pc 与 pc 同属一条退休记录；RV64 保留完整 64 位。
+        // next_pc 与 pc 同属一条退休记录。
         context.Trace().OnInstruction(
             DebugPC(*dut),
             static_cast<std::uint32_t>(dut->debug_instructions),
@@ -629,16 +426,9 @@ if constexpr (npc::HasDicArchCounter)
         const auto address{DebugMtraceAddr(*dut)};
         const auto data{DebugMtraceWdata(*dut)};
         const auto width{static_cast<unsigned>(dut->debug_mtrace_width)};
-        // width=3 表示 8 字节 LD/SD，RV64 下必须支持。
+        // width 表示访问字节数。
         const auto bytes{width <= 3 ? (1U << width) : 0U};
-#ifdef VRISCV32E_NPC
-        const bool trackable{
-            address >= static_cast<std::uint64_t>(npc::MBase) &&
-            address - static_cast<std::uint64_t>(npc::MBase) <
-                static_cast<std::uint64_t>(npc::MSize)};
-#else
         const bool trackable{SoCMemoryMap::IsShadowRam(address, bytes)};
-#endif
         if (trackable && bytes != 0 &&
             address <= std::numeric_limits<std::uint64_t>::max() - (bytes - 1U))
         {
@@ -860,8 +650,7 @@ npc::XWord DUT::ReadTrapTval() const
 {
     if constexpr (HasTrapTvalDebugPorts<TargetTop>)
     {
-        return DebugWord(
-            *dut, dut->debug_trap_tval, dut->debug_trap_tval_hi);
+        return static_cast<npc::XWord>(dut->debug_trap_tval);
     }
     else
     {
@@ -897,7 +686,7 @@ void DUT::RefreshCachedArchitecturalState()
 }
 std::expected<std::uint64_t, std::string> DUT::ReadMemory(std::uint64_t addr, std::size_t size)
 {
-    if (size != 1 && size != 2 && size != 4 && size != 8)
+    if (size != 1 && size != 2 && size != 4)
     {
         return std::unexpected{std::format("不支持的内存读取长度：{}", size)};
     }
@@ -906,15 +695,10 @@ std::expected<std::uint64_t, std::string> DUT::ReadMemory(std::uint64_t addr, st
         return std::unexpected{std::format("内存读取地址溢出：0x{:x}", addr)};
     }
 
-#ifdef VRISCV32E_NPC
-    constexpr std::uint64_t IMAGE_BASE{npc::MBase};
-    constexpr std::uint64_t IMAGE_WINDOW_SIZE{npc::MSize};
-#else
     constexpr std::uint64_t MromBase{npc::SocMBase};
     constexpr std::uint64_t MromWindowSize{npc::SocMSize};
     constexpr std::uint64_t FlashBase{npc::SocFlashBase};
     constexpr std::uint64_t FlashWindowSize{npc::SocFlashSize};
-#endif
     std::uint64_t value{0};
     for (std::size_t index{0}; index < size; ++index)
     {
@@ -928,18 +712,6 @@ std::expected<std::uint64_t, std::string> DUT::ReadMemory(std::uint64_t addr, st
                 byte = written->second;
             }
         }
-#ifdef VRISCV32E_NPC
-        if (!byte && current >= IMAGE_BASE)
-        {
-            const auto offset{static_cast<std::size_t>(current - IMAGE_BASE)};
-            // 调试视图覆盖完整 MSize 窗口，但不猜测 MMIO/外部 RAM。
-            if (offset < static_cast<std::size_t>(IMAGE_WINDOW_SIZE))
-            {
-                const auto &flash{context.Flash()};
-                byte = offset < flash.size() ? flash[offset] : std::uint8_t{0};
-            }
-        }
-#else
         // SoC 调试视图分别覆盖 MROM 与 Flash 窗口；不猜测 PSRAM/SDRAM。
         if (!byte && current >= MromBase)
         {
@@ -959,7 +731,6 @@ std::expected<std::uint64_t, std::string> DUT::ReadMemory(std::uint64_t addr, st
                 byte = offset < flash.size() ? flash[offset] : std::uint8_t{0};
             }
         }
-#endif
         if (!byte)
         {
             return std::unexpected{std::format("地址 0x{:x} 没有可验证的实时 RAM 数据；" "调试器只能读取初始镜像或已退休 store 的 shadow", current)};

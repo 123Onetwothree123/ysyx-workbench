@@ -428,14 +428,14 @@ inline std::string locateNpcHome(const char *argv0)
     if (!error) {
         const fs::path candidate =
             executable.parent_path().parent_path().parent_path();
-        if (fs::is_regular_file(candidate / "scripts" / "build_dtb.sh"))
+        if (fs::is_regular_file(candidate / "scripts" / "help.mk"))
             return fs::canonical(candidate, error).string();
     }
 
     fs::path current = fs::current_path(error);
     if (!error) {
         for (int depth = 0; depth < 8; ++depth) {
-            if (fs::is_regular_file(current / "scripts" / "build_dtb.sh"))
+            if (fs::is_regular_file(current / "scripts" / "help.mk"))
                 return fs::canonical(current, error).string();
             if (!current.has_parent_path() || current.parent_path() == current)
                 break;

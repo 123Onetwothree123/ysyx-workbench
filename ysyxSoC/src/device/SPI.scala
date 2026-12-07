@@ -32,7 +32,6 @@ class flash extends BlackBox {
 
 class APBSPI(
     address: Seq[AddressSet],
-    val xlen: Int = Config.peripheralXlen("spi"),
     val spiBase: Long = Config.spiBase,
     val spiSize: Long = Config.spiSize,
     val flashBase: Long = Config.flashBase,
@@ -40,10 +39,6 @@ class APBSPI(
     val fastFlash: Boolean = Config.fastFlashXip
 )(implicit p: Parameters)
     extends LazyModule {
-  private val busBytes = APBConfig.apbBytes
-  private val coreBytes = 4 // opencores SPI 固定 32 位 Wishbone 接口
-  APBConfig.checkXlen(xlen, "spi")
-
   val node = APBSlaveNode(
     Seq(
       APBSlavePortParameters(
@@ -55,7 +50,7 @@ class APBSPI(
             supportsWrite = true
           )
         ),
-        beatBytes = busBytes
+        beatBytes = 4
       )
     )
   )
@@ -71,20 +66,8 @@ class APBSPI(
     // mspi.io.in <> in
     spi_bundle <> mspi.io.spi
 
-    // SPI 内部始终按 32 位 APB 工作, 64 位总线从这里适配
-    val apb = Wire(Flipped(new APBBundle(
-      APBBundleParameters(addrBits = in.paddr.getWidth, dataBits = coreBytes * 8))))
-    if (busBytes == coreBytes) {
-      apb <> in
-    } else {
-      val bridge = Module(new APBWidthConverter(
-        in.paddr.getWidth, busBytes * 8, coreBytes * 8,
-        readFullWidth = true))
-      bridge.io.clock := clock
-      bridge.io.reset := reset
-      bridge.io.in <> in
-      apb <> bridge.io.out
-    }
+    // ysyxSoC 固定 RV32，APB 总线与 SPI 内部都是 32 位。
+    val apb = in
     // 区间比较显式按 APB 地址位宽扩展。原实现用 `paddr & ~MASK`
     // 判断，但 Chisel 的 `~` 保持字面量自身位宽（例如 0xfff 取反
     // 得到 12 位的 0），导致 32 位 paddr 与短掩码相与后恒为 0，

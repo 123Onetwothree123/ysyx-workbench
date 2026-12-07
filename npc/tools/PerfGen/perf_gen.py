@@ -19,13 +19,13 @@ QUALIFIED = re.compile(r"^[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*$")
 PHASES = ("PRE", "POST")
 TYPES = ("bool", "unsigned")
 
-# kind -> (CounterSampleKind, CounterReporting)
+# kind -> CounterSampleKind
 KINDS = {
-    "counter": ("Signal", "TextAndCSV"),
-    "event": ("EventClassified", "TextAndCSV"),
-    "latency": ("InterruptLatency", "TextAndCSV"),
-    "text": ("Signal", "TextOnly"),
-    "internal": ("Signal", "InternalOnly"),
+    "counter": "Signal",
+    "event": "EventClassified",
+    "latency": "InterruptLatency",
+    "text": "Signal",
+    "internal": "Signal",
 }
 
 PRINT_GROUPS = {
@@ -38,31 +38,17 @@ PRINT_GROUPS = {
     "IDU",
     "Trap",
     "BranchPrediction",
-    "MMUTLB",
-    "FPU",
     "AXI",
     "InstructionMix",
     "CacheDetail",
     "Interrupt",
     "WriteBuffer",
-    "CSRMDU",
+    "CSR",
     "QueueBubble",
     "LSUFSM",
     "LSUState",
     "ICache",
     "DCache",
-}
-
-CSV_DERIVED_KINDS = {
-    "ConditionalBranch",
-    "ClassifiedEXUOperation",
-    "MemoryOperationEXUResidency",
-    "LoadStoreUnitReadAmortized",
-    "LoadStoreUnitWriteAmortized",
-    "InstructionCacheMissServiceCycle",
-    "InstructionCacheAMAT",
-    "DataCacheMissServiceCycle",
-    "DataCacheAMAT",
 }
 
 EVENT_BITS = {
@@ -74,9 +60,6 @@ EVENT_BITS = {
     "PerfEventJALR",
     "PerfEventAll",
 }
-
-CSV_FORMATS = {"integer": "Integer", "fixed2": "Fixed2"}
-
 
 class ValidationError(Exception):
     pass
@@ -159,13 +142,10 @@ def validate_signals(document: dict, path: Path) -> list[dict]:
     return result
 
 
-def validate_counters(document: dict, path: Path) -> tuple[list[dict], list[dict]]:
+def validate_counters(document: dict, path: Path) -> list[dict]:
     counters = document.get("counters")
     if not isinstance(counters, list):
         fail(str(path), "缺少 counters 数组")
-    csv = document.get("csv")
-    if not isinstance(csv, list):
-        fail(str(path), "缺少 csv 数组")
 
     ids: set[str] = set()
     names: set[str] = set()
@@ -184,7 +164,7 @@ def validate_counters(document: dict, path: Path) -> tuple[list[dict], list[dict
         kind = require_string(item, "kind", where)
         if kind not in KINDS:
             fail(where, f"未知 kind {kind!r}，允许 {sorted(KINDS)}")
-        sample_kind, reporting = KINDS[kind]
+        sample_kind = KINDS[kind]
 
         has_enabled = "enabled" in item
         has_binding = "enabled_binding" in item
@@ -214,69 +194,20 @@ def validate_counters(document: dict, path: Path) -> tuple[list[dict], list[dict
         if group not in PRINT_GROUPS:
             fail(where, f"group 不是 PrintGroup 枚举名: {group!r}")
         print_label = require_string(item, "print_label", where)
-        csv_label = require_string(item, "csv_label", where)
-        csv_format = item.get("csv_format", "integer")
-        if not isinstance(csv_format, str) or csv_format not in CSV_FORMATS:
-            fail(where, f"csv_format 必须是 integer/fixed2，实际为 {csv_format!r}")
-        if reporting == "TextAndCSV" and not csv_label:
-            fail(where, f"TextAndCSV 计数器 {counter_id!r} 的 csv_label 不能为空")
         result.append(
             {
                 "id": counter_id,
                 "name": name,
                 "kind": kind,
                 "sample_kind": sample_kind,
-                "reporting": reporting,
                 "enabled": enabled,
                 "sample": sample,
                 "event_bit": event_bit,
                 "group": group,
                 "print_label": print_label,
-                "csv_label": csv_label,
-                "csv_format": CSV_FORMATS[csv_format],
             }
         )
-
-    by_id = {item["id"]: item for item in result}
-    csv_seen: set[str] = set()
-    derived_seen: set[str] = set()
-    csv_result: list[dict] = []
-    for index, raw in enumerate(csv):
-        where = f"{path}:csv[{index}]"
-        if isinstance(raw, str):
-            if not IDENT.fullmatch(raw):
-                fail(where, f"CSV 计数器 Id 不是合法标识符: {raw!r}")
-            if raw not in by_id:
-                fail(where, f"CSV 引用了不存在的计数器: {raw!r}")
-            if raw in csv_seen:
-                fail(where, f"CSV 计数器列重复: {raw!r}")
-            if by_id[raw]["reporting"] != "TextAndCSV":
-                fail(where, f"计数器 {raw!r} 不是 TextAndCSV，不能出现在 CSV 中")
-            csv_seen.add(raw)
-            csv_result.append({"kind": "Counter", "id": raw, "label": None})
-            continue
-        item = require_object(raw, where)
-        derived = require_identifier(item, "derived", where)
-        if derived not in CSV_DERIVED_KINDS:
-            fail(where, f"派生列种类不在 CSVColumnKind 中: {derived!r}")
-        if derived in derived_seen:
-            fail(where, f"派生列种类重复: {derived!r}")
-        derived_seen.add(derived)
-        label = require_string(item, "label", where)
-        if not label:
-            fail(where, f"派生列 {derived!r} 的 label 不能为空")
-        csv_result.append({"kind": derived, "id": None, "label": label})
-
-    for item in result:
-        expected = item["reporting"] == "TextAndCSV"
-        present = item["id"] in csv_seen
-        if expected != present:
-            fail(
-                str(path),
-                f"CSV 覆盖错误：计数器 {item['id']!r} "
-                f"应为{'且只能出现一次' if expected else '不出现'}",
-            )
-    return result, csv_result
+    return result
 
 
 def cpp_string(value: str) -> str:
@@ -299,9 +230,7 @@ def generate_signals(signals: list[dict]) -> str:
     return "".join(lines)
 
 
-def generate_tables(
-    signals: list[dict], counters: list[dict], csv: list[dict]
-) -> str:
+def generate_tables(signals: list[dict], counters: list[dict]) -> str:
     out: list[str] = [header()]
     out.append("export module npc.PerfTables;\n\n")
     out.append("import std;\n")
@@ -330,12 +259,9 @@ def generate_tables(
         "    CounterId Id;\n"
         "    std::size_t (*Sample)(const PerfSignals &);\n"
         "    unsigned EventBit;\n"
-        "    CounterReporting Reporting;\n"
         "    std::string_view Name;\n"
         "    PrintGroup Group;\n"
         "    std::string_view PrintLabel;\n"
-        "    std::string_view CSVLabel;\n"
-        "    CounterCSVFormat CSVFormat;\n"
         "};\n\n"
     )
 
@@ -349,12 +275,9 @@ def generate_tables(
             "     .Id = CounterId::" + counter["id"] + ",\n"
             "     .Sample = " + sample + ",\n"
             "     .EventBit = " + event_bit + ",\n"
-            "     .Reporting = CounterReporting::" + counter["reporting"] + ",\n"
             "     .Name = " + cpp_string(counter["name"]) + ",\n"
             "     .Group = PrintGroup::" + counter["group"] + ",\n"
-            "     .PrintLabel = " + cpp_string(counter["print_label"]) + ",\n"
-            "     .CSVLabel = " + cpp_string(counter["csv_label"]) + ",\n"
-            "     .CSVFormat = CounterCSVFormat::" + counter["csv_format"] + "},\n"
+            "     .PrintLabel = " + cpp_string(counter["print_label"]) + "},\n"
         )
     out.append("};\n\n")
 
@@ -379,83 +302,6 @@ def generate_tables(
         "{\n"
         "    return CounterDescriptors[static_cast<std::size_t>(Id)];\n"
         "}\n\n"
-    )
-
-    out.append(
-        "// CSV 列顺序表的元素。只有 Counter 种类使用 Id；派生列的 Label 在此声明。\n"
-        "export struct CSVColumnDescriptor\n"
-        "{\n"
-        "    CSVColumnKind Kind;\n"
-        "    CounterId Id;\n"
-        "    std::string_view Label;\n"
-        "};\n\n"
-    )
-    out.append("export inline constexpr CSVColumnDescriptor CSVColumnDescriptors[]{\n")
-    for column in csv:
-        if column["kind"] == "Counter":
-            out.append(
-                "    {.Kind = CSVColumnKind::Counter, .Id = CounterId::"
-                + column["id"]
-                + ", .Label = {}},\n"
-            )
-        else:
-            out.append(
-                "    {.Kind = CSVColumnKind::"
-                + column["kind"]
-                + ", .Id = CounterId::Count, .Label = "
-                + cpp_string(column["label"])
-                + "},\n"
-            )
-    out.append("};\n\n")
-    out.append(
-        "export inline constexpr std::size_t CSVColumnCount{\n"
-        "    std::size(CSVColumnDescriptors)};\n\n"
-        "consteval bool CSVColumnsMatchDescriptorReporting() noexcept\n"
-        "{\n"
-        "    for (std::size_t index{0}; index < CounterDescriptorCount; ++index)\n"
-        "    {\n"
-        "        const auto &descriptor{CounterDescriptors[index]};\n"
-        "        std::size_t occurrences{0};\n"
-        "        for (const auto &column : CSVColumnDescriptors)\n"
-        "        {\n"
-        "            if (column.Kind == CSVColumnKind::Counter &&\n"
-        "                column.Id == descriptor.Id)\n"
-        "            {\n"
-        "                ++occurrences;\n"
-        "            }\n"
-        "        }\n"
-        "        const bool expected{\n"
-        "            descriptor.Reporting == CounterReporting::TextAndCSV};\n"
-        "        if (expected ? occurrences != 1 : occurrences != 0)\n"
-        "            return false;\n"
-        "    }\n"
-        "    for (std::size_t index{0}; index < CSVColumnCount; ++index)\n"
-        "    {\n"
-        "        const auto &column{CSVColumnDescriptors[index]};\n"
-        "        if (column.Kind == CSVColumnKind::Counter)\n"
-        "        {\n"
-        "            if (!column.Label.empty() ||\n"
-        "                CounterDescriptorFor(column.Id).Reporting !=\n"
-        "                    CounterReporting::TextAndCSV ||\n"
-        "                CounterDescriptorFor(column.Id).CSVLabel.empty())\n"
-        "            {\n"
-        "                return false;\n"
-        "            }\n"
-        "            continue;\n"
-        "        }\n"
-        "        if (column.Id != CounterId::Count || column.Label.empty())\n"
-        "            return false;\n"
-        "        for (std::size_t other{0}; other < index; ++other)\n"
-        "        {\n"
-        "            if (CSVColumnDescriptors[other].Kind == column.Kind)\n"
-        "                return false;\n"
-        "        }\n"
-        "    }\n"
-        "    return true;\n"
-        "}\n\n"
-        "static_assert(CSVColumnsMatchDescriptorReporting(),\n"
-        '              "CSV column table must cover every TextAndCSV descriptor "\n'
-        '              "exactly once and only TextAndCSV descriptors");\n\n'
     )
 
     for phase in PHASES:
@@ -509,21 +355,18 @@ def main(argv: list[str] | None = None) -> int:
         signals_document = load_json(args.signals)
         counters_document = load_json(args.counters)
         signals = validate_signals(signals_document, args.signals)
-        counters, csv = validate_counters(counters_document, args.counters)
+        counters = validate_counters(counters_document, args.counters)
     except ValidationError as error:
         print(f"perf_gen: {error}", file=sys.stderr)
         return 1
 
-    print(
-        f"perf_gen: signals={len(signals)} counters={len(counters)} "
-        f"csv_columns={len(csv)}"
-    )
+    print(f"perf_gen: signals={len(signals)} counters={len(counters)}")
     if not args.check:
         if args.out_dir is None:
             parser.error("--out-dir is required unless --check is used")
         for name, content in (
             ("PerfSignals.ixx", generate_signals(signals)),
-            ("PerfTables.ixx", generate_tables(signals, counters, csv)),
+            ("PerfTables.ixx", generate_tables(signals, counters)),
         ):
             path = args.out_dir / name
             changed = write_if_changed(path, content)

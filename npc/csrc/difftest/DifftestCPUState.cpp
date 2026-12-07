@@ -39,7 +39,6 @@ DifftestCPUState DifftestCPUState::ReadDUTState(DUT &dut)
     for (std::size_t Index{0}; Index < State.gpr.size(); ++Index)
     {
         auto result{dut.ReadCachedGPR(static_cast<std::uint32_t>(Index))};
-        // DUT 缓存已经是完整 XWord，这里禁止再向 32 位截断。
         State.gpr[Index] = result.value();
     }
     State.pc = dut.ReadCachedPC();
@@ -125,12 +124,9 @@ void DifftestFPState::NormalizeFromABI()
 void DifftestFPState::PrepareForREF()
 {
     NormalizeFromABI();
-    if constexpr (npc::XLen == 32)
-    {
-        // RV32F 的 REF 用 64 位槽位做单精度 NaN boxing。ABI 文档建议高 32 位
-        // 为 0，但 NEMU 的运行时表示要求高 32 位全 1；在 TO_REF 边界补齐，
-        // 既保留低 32 位架构值，又不会让 REF 把 0 误判成 canonical NaN。
-        for (auto &Value : freg)
-            Value |= 0xffff'ffff'0000'0000ULL;
-    }
+    // RV32F 的 REF 用 64 位槽位做单精度 NaN boxing。ABI 文档建议高 32 位
+    // 为 0，但 NEMU 的运行时表示要求高 32 位全 1；在 TO_REF 边界补齐，
+    // 既保留低 32 位架构值，又不会让 REF 把 0 误判成 canonical NaN。
+    for (auto &Value : freg)
+        Value |= 0xffff'ffff'0000'0000ULL;
 }

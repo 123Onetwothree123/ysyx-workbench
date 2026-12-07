@@ -77,14 +77,6 @@ int main(int argc, char const *argv[])
                 "请启用 CONFIG_SIMULATION_ABI");
         }
     }
-    if constexpr (!npc::HasPerfSave)
-    {
-        if (options->GetResultDir())
-        {
-            return failBeforeDUT(
-                "--result-dir 需要在构建时启用 CONFIG_PERF_SAVE");
-        }
-    }
     if constexpr (!npc::HasSDB)
     {
         if (options->GetBatchMode())
@@ -145,32 +137,6 @@ int main(int argc, char const *argv[])
         }
     };
     ScopeExit cleanup{finalize};
-    // 检查点走 _Exit，不经过栈析构。
-    dut.SetShutdownHook([&cleanup] { cleanup.Run(); });
-    bool restored{false};
-    if (const auto &restoreFile{options->GetRestoreFile()}; restoreFile)
-    {
-        if constexpr (npc::HasVerilatorSavable)
-        {
-            if (auto result{dut.RestoreCheckpoint(*restoreFile)}; !result)
-            {
-                out.Error("{}", result.error());
-                return 1;
-            }
-            out.Info("已恢复 Verilator 状态：{}", restoreFile->string());
-            restored = true;
-        }
-        else
-        {
-            out.Error("--restore 需要在构建时启用 Verilator --savable "
-                      "（make VERILATOR_SAVABLE=y）");
-            return 1;
-        }
-    }
-    if (!restored)
-    {
-        dut.InitializeMemory(simulation.Flash());
-    }
     if constexpr (npc::HasNvBoard)
     {
         nvboard_bind_all_pins(&*dut);
@@ -178,10 +144,7 @@ int main(int argc, char const *argv[])
         nvboardReady = true;
     }
     // 先复位 DUT，再同步 REF；非 x0 无 ISA 复位值。
-    if (!restored)
-    {
-        dut.reset();
-    }
+    dut.reset();
     // CONFIG_DIFFTEST=n 时也显式拒绝 --diff。
     if (options->GetDiffFile())
     {
@@ -204,7 +167,6 @@ int main(int argc, char const *argv[])
     }
     else
     {
-        dut.EnableUARTStdin(true);
         while (!NPCTrap::HasHalted())
         {
             if (dut.StepWithHaltPriority())
@@ -239,35 +201,6 @@ int main(int argc, char const *argv[])
     {
         NPCTrap::PrintDicArchCounterStatistics(
             dut.GetDicArchCounterStats(), dut.GetCycle(), dut.GetInstructions());
-    }
-    if constexpr (npc::HasPerfSave)
-    {
-        std::optional<std::filesystem::path> default_result_dir;
-        try
-        {
-            std::filesystem::path result_dir;
-            if (options->GetResultDir())
-            {
-                result_dir = *options->GetResultDir();
-            }
-            else
-            {
-                result_dir = NPCSimResult::CreateDefaultResultDirectory();
-                default_result_dir = result_dir;
-            }
-            NPCSimResult::Save(
-                result_dir, dut.GetDicArchCounterStats(), dut.GetCycle(), dut.GetInstructions());
-        }
-        catch (const std::exception &error)
-        {
-            out.Error("性能结果保存失败：{}", error.what());
-            if (default_result_dir)
-            {
-                std::error_code ignored;
-                std::filesystem::remove(*default_result_dir, ignored);
-            }
-            result = 1;
-        }
     }
     // 收尾只执行一次，且须在所有 DUT 读取之后。
     return result;

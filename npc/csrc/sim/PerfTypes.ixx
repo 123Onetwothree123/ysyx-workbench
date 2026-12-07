@@ -14,38 +14,6 @@ export enum class CounterSampleKind : std::uint8_t
     InterruptLatency,
 };
 
-export enum class CounterCSVFormat : std::uint8_t
-{
-    Integer,
-    Fixed2,
-};
-
-// CSV 派生列的种类。Counter 表示该列直接对应一个 CounterId，标签和格式
-// 取自 CounterDescriptor；其余种类由 NPCSimResult 从统计量计算。
-export enum class CSVColumnKind : std::uint8_t
-{
-    Counter,
-    ConditionalBranch,
-    ClassifiedEXUOperation,
-    MemoryOperationEXUResidency,
-    LoadStoreUnitReadAmortized,
-    LoadStoreUnitWriteAmortized,
-    InstructionCacheMissServiceCycle,
-    InstructionCacheAMAT,
-    DataCacheMissServiceCycle,
-    DataCacheAMAT,
-};
-
-// 计数器是否进入文本/CSV。InternalOnly 表示已采样但不进入输出列；
-// 新增计数器必须显式选择 TextAndCSV/TextOnly，否则文本与 CSV 的列
-// 会与数据表不一致。
-export enum class CounterReporting : std::uint8_t
-{
-    TextAndCSV,
-    TextOnly,
-    InternalOnly,
-};
-
 // 文本输出的分组；None 表示该计数器只参与派生行，不单独成行。
 export enum class PrintGroup : std::uint8_t
 {
@@ -58,14 +26,12 @@ export enum class PrintGroup : std::uint8_t
     IDU,
     Trap,
     BranchPrediction,
-    MMUTLB,
-    FPU,
     AXI,
     InstructionMix,
     CacheDetail,
     Interrupt,
     WriteBuffer,
-    CSRMDU,
+    CSR,
     QueueBubble,
     LSUFSM,
     LSUState,
@@ -89,10 +55,6 @@ export constexpr std::string_view PrintGroupTitle(PrintGroup group) noexcept
         return "IDU数据冒险阻塞分析:";
     case PrintGroup::BranchPrediction:
         return "分支预测:";
-    case PrintGroup::MMUTLB:
-        return "MMU/TLB:";
-    case PrintGroup::FPU:
-        return "FPU:";
     case PrintGroup::AXI:
         return "AXI:";
     case PrintGroup::InstructionMix:
@@ -116,7 +78,7 @@ export constexpr std::string_view PrintGroupTitle(PrintGroup group) noexcept
     case PrintGroup::None:
     case PrintGroup::Overview:
     case PrintGroup::Trap:
-    case PrintGroup::CSRMDU:
+    case PrintGroup::CSR:
         return {};
     }
     return {};

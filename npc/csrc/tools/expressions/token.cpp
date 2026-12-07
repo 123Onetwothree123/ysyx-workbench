@@ -70,10 +70,6 @@ token token::MakeReadMemory32(std::size_t position)
 {
     return token(Kind::ReadMemory32, "read32", 0, position);
 }
-token token::MakeReadMemory64(std::size_t position)
-{
-    return token(Kind::ReadMemory64, "read64", 0, position);
-}
 bool token::IsEndOfInput() const noexcept
 {
     return kind == Kind::EndOfInput;
@@ -138,14 +134,9 @@ bool token::IsReadMemory32() const noexcept
 {
     return kind == Kind::ReadMemory32;
 }
-bool token::IsReadMemory64() const noexcept
-{
-    return kind == Kind::ReadMemory64;
-}
 bool token::IsReadMemory() const noexcept
 {
-    return IsReadMemory8() || IsReadMemory16() || IsReadMemory32() ||
-           IsReadMemory64();
+    return IsReadMemory8() || IsReadMemory16() || IsReadMemory32();
 }
 const token::OperatorInfo *token::FindOperator(Kind kind) noexcept
 {

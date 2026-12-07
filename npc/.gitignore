@@ -6,14 +6,6 @@
 !/vendor
 !Makefile
 !*.mk
-!Kconfig
-# Kconfig 拆分文件：整目录白名单，文件可任意命名
-!kconfig/
-!kconfig/**/*
-!configs/
-!configs/**/*
-!/fpga/
-!/fpga/**/*
 !*.py
 !*.scala
 !*.[cSh]
@@ -39,9 +31,7 @@
 !*.sh
 
 build/
-include/config/
-include/generated/NPCConfigFlat.json
-# C++ 配置模块生成目录（由 .config 派生，不纳入版本管理）
+# C++ 配置模块生成目录，不纳入版本管理
 /csrc/generated/
 
 # mill
@@ -54,7 +44,6 @@ out/
 test_run_dir/
 
 # 仿真、综合和工具运行结果都是生成物，不纳入版本管理
-/NPCSimResult/
 /yosys-sta-result/
 /csrc/tools/TestResult/
 /csrc/tools/**/TestResult/
@@ -66,19 +55,7 @@ gcm.cache/
 
 
 
-# RustSBI 固件源码、测试与文档（vendor 源码在根 .gitignore 单独放行）
-!/rustsbi-fw/
-!/rustsbi-fw/**/*
-/rustsbi-fw/target/
-# NPC 设备树源文件（生成的 DTB 在 build/ 下，不跟踪）
-!/dts/
-!/dts/**/*
-
 # 检查点/实验构建目录不纳入版本管理
 /build-*/**
 /checkpoints/
 !test.json
-
-# 配置生成物：由 make npc-config 生成，不纳入版本管理
-/include/generated/
-/src/generated/

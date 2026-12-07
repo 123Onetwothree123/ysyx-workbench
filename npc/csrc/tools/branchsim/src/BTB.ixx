@@ -9,7 +9,7 @@ public:
     struct entry
     {
         bool valid;
-        Addr tag;    // 分支 PC（完整比较），宽度随 XLEN
+        Addr tag;    // 分支 PC（完整比较）
         Addr target;
         BranchKind kind;
     };

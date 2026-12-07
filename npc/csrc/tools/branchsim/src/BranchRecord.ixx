@@ -2,10 +2,9 @@ module;
 #include <cstdint>
 export module BranchRecord;
 import std;
-import XLEN;
 
 // JALR immediate 保持 32 位。
-export using Addr = Address;
+export using Addr = std::uint32_t;
 
 // 记录类型；link register 按 RISC-V hint 包括 x1/x5。
 export enum class BranchKind : std::uint8_t

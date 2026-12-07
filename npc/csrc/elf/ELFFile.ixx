@@ -17,38 +17,29 @@ namespace npc::elf::detail
 }
 export namespace npc::elf
 {
-inline constexpr bool IsELF64{npc::XLen == 64};
-using Header = std::conditional_t<IsELF64, Elf64_Ehdr, Elf32_Ehdr>;
-using SectionHeader = std::conditional_t<IsELF64, Elf64_Shdr, Elf32_Shdr>;
-using Symbol = std::conditional_t<IsELF64, Elf64_Sym, Elf32_Sym>;
-using ProgramHeader = std::conditional_t<IsELF64, Elf64_Phdr, Elf32_Phdr>;
-using Half = std::conditional_t<IsELF64, Elf64_Half, Elf32_Half>;
-using Word = std::conditional_t<IsELF64, Elf64_Word, Elf32_Word>;
-using Xword = std::conditional_t<IsELF64, Elf64_Xword, Elf32_Word>;
-// ImageLoader 按文件自身 ELF class 读取，不要求与 build XLEN 一致。
-enum class ELFClassPolicy
-{
-    RequireNativeClass,
-    FollowFileClass,
-};
+using Header = Elf32_Ehdr;
+using SectionHeader = Elf32_Shdr;
+using Symbol = Elf32_Sym;
+using ProgramHeader = Elf32_Phdr;
+using Half = Elf32_Half;
+using Word = Elf32_Word;
+using Xword = Elf32_Word;
 struct ELFImageHeader
 {
-    std::uint8_t FileClass{};
     std::uint16_t Type{};
-    std::uint64_t Entry{};
-    std::uint64_t ProgramHeaderOffset{};
+    std::uint32_t Entry{};
+    std::uint32_t ProgramHeaderOffset{};
     std::uint16_t ProgramHeaderEntrySize{};
     std::uint16_t ProgramHeaderCount{};
 };
-// 字段保留 ELF 原始值，不按 build XLEN 截断。
 struct ELFImageSegment
 {
     std::uint32_t Type{};
-    std::uint64_t Offset{};
-    std::uint64_t VirtualAddress{};
-    std::uint64_t PhysicalAddress{};
-    std::uint64_t FileSize{};
-    std::uint64_t MemorySize{};
+    std::uint32_t Offset{};
+    std::uint32_t VirtualAddress{};
+    std::uint32_t PhysicalAddress{};
+    std::uint32_t FileSize{};
+    std::uint32_t MemorySize{};
 };
 class ELFFile final
 {
@@ -110,8 +101,7 @@ private:
     std::ifstream file_{};
     std::optional<std::uint64_t> size_{};
 };
-[[nodiscard]] std::expected<ELFImageHeader, std::string> ReadImageHeader(ELFFile &file,
-                                                                        ELFClassPolicy policy = ELFClassPolicy::RequireNativeClass);
+[[nodiscard]] std::expected<ELFImageHeader, std::string> ReadImageHeader(ELFFile &file);
 [[nodiscard]] std::expected<std::vector<ELFImageSegment>, std::string> ReadImageSegments(ELFFile &file,
                                                                                         const ELFImageHeader &header);
 // 校验 RISC-V 小端 ELF 头。

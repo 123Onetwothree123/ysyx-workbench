@@ -51,7 +51,6 @@ struct ReportMemoryDump
 struct DifftestReport
 {
     std::string Event;
-    unsigned XLen{32};
     std::uint64_t Cycle{};
     std::uint64_t DUTRetirePC{};
     bool HasDUTNextPC{};
@@ -90,9 +89,9 @@ struct DifftestReport
     std::uint64_t RefStval{};
     std::vector<ReportMemoryDump> Memory;
 };
-[[nodiscard]] inline std::string HexValue(std::uint64_t Value, unsigned XLen)
+[[nodiscard]] inline std::string HexValue(std::uint64_t Value)
 {
-    return std::format("0x{:0{}x}", Value, XLen == 64 ? 16 : 8);
+    return std::format("0x{:08x}", Value);
 }
 // 后缀顺序固定为-csr、-fp，GPR差异只用基串表示
 [[nodiscard]] inline std::string EventNameWithSuffix(std::string_view Base,
@@ -166,7 +165,6 @@ struct DifftestReport
 }
 [[nodiscard]] inline std::string FormatDifftestReport(const DifftestReport &Report)
 {
-    const unsigned XLen{Report.XLen == 64 ? 64U : 32U};
     std::string Out;
     Out.reserve(2048);
     const auto Add{[](std::string &Text, std::string_view Line)
@@ -178,14 +176,14 @@ struct DifftestReport
     Add(Out, std::format("DiffTest 校验失败: event={}, cycle={}",
                          Report.Event, Report.Cycle));
     Add(Out, std::format("  DUT retire PC = {}",
-                         HexValue(Report.DUTRetirePC, XLen)));
+                         HexValue(Report.DUTRetirePC)));
     if (Report.HasDUTNextPC)
     {
         Add(Out, std::format("  DUT next PC   = {}",
-                             HexValue(Report.DUTNextPC, XLen)));
+                             HexValue(Report.DUTNextPC)));
     }
     Add(Out, std::format("  REF PC        = {}",
-                         HexValue(Report.RefPC, XLen)));
+                         HexValue(Report.RefPC)));
     if (Report.HasDUTInstruction)
     {
         std::string Line{std::format("  DUT 指令      = 0x{:08x}",
@@ -196,7 +194,7 @@ struct DifftestReport
             Line += std::format("  [{}]", Report.DUTInstructionNote);
         Add(Out, Line);
         Add(Out, std::format("  DUT 指令 PC   = {}",
-                             HexValue(Report.DUTInstructionPC, XLen)));
+                             HexValue(Report.DUTInstructionPC)));
     }
     if (Report.HasTrapInstruction)
     {
@@ -207,7 +205,7 @@ struct DifftestReport
         Line += "  [trap PC 处取指内存]";
         Add(Out, Line);
         Add(Out, std::format("  trap 指令 PC  = {}",
-                             HexValue(Report.TrapInstructionPC, XLen)));
+                             HexValue(Report.TrapInstructionPC)));
     }
     if (Report.HasRefInstruction)
     {
@@ -220,7 +218,7 @@ struct DifftestReport
             Line += std::format("  [{}]", Report.RefInstructionNote);
         Add(Out, Line);
         Add(Out, std::format("  REF 指令 PC   = {}",
-                             HexValue(Report.RefInstructionPC, XLen)));
+                             HexValue(Report.RefInstructionPC)));
     }
     else
     {
@@ -240,8 +238,8 @@ struct DifftestReport
         if (Report.RefState->PC != Report.DUTState->PC)
         {
             Add(Out, std::format("  差异 PC：REF={}  DUT={}",
-                                 HexValue(Report.RefState->PC, XLen),
-                                 HexValue(Report.DUTState->PC, XLen)));
+                                 HexValue(Report.RefState->PC),
+                                 HexValue(Report.DUTState->PC)));
         }
         std::vector<std::size_t> Differences;
         for (std::size_t Index{0}; Index < 32; ++Index)
@@ -261,22 +259,22 @@ struct DifftestReport
                 Add(Out, std::format("    x{:<2} {:<7} REF={}  DUT={}",
                                      Index,
                                      GPRNames[Index],
-                                     HexValue(Report.RefState->GPR[Index], XLen),
-                                     HexValue(Report.DUTState->GPR[Index], XLen)));
+                                     HexValue(Report.RefState->GPR[Index]),
+                                     HexValue(Report.DUTState->GPR[Index])));
             }
         }
         Add(Out, std::format("  SP(x2): REF={}  DUT={}",
-                             HexValue(Report.RefState->GPR[2], XLen),
-                             HexValue(Report.DUTState->GPR[2], XLen)));
+                             HexValue(Report.RefState->GPR[2]),
+                             HexValue(Report.DUTState->GPR[2])));
         Add(Out, std::format("  TP(x4): REF={}  DUT={}",
-                             HexValue(Report.RefState->GPR[4], XLen),
-                             HexValue(Report.DUTState->GPR[4], XLen)));
+                             HexValue(Report.RefState->GPR[4]),
+                             HexValue(Report.DUTState->GPR[4])));
     }
     else if (Report.DUTState)
     {
         Add(Out, std::format("  SP(x2)={}  TP(x4)={}",
-                             HexValue(Report.DUTState->GPR[2], XLen),
-                             HexValue(Report.DUTState->GPR[4], XLen)));
+                             HexValue(Report.DUTState->GPR[2]),
+                             HexValue(Report.DUTState->GPR[4])));
     }
     if (Report.RefCSR && Report.DUTCSR)
     {
@@ -311,8 +309,8 @@ struct DifftestReport
             }
             Add(Out, std::format("    {:<9} REF={}  DUT={}",
                                  Entry.Name,
-                                 HexValue(Entry.Ref, XLen),
-                                 HexValue(Entry.Dut, XLen)));
+                                 HexValue(Entry.Ref),
+                                 HexValue(Entry.Dut)));
         }
         if (!Any)
             Add(Out, "  CSR 差异：无");
@@ -341,8 +339,8 @@ struct DifftestReport
             {
                 Add(Out, std::format("    f{:<2} REF={}  DUT={}",
                                      Index,
-                                     HexValue(Report.RefFP->FReg[Index], XLen),
-                                     HexValue(Report.DUTFP->FReg[Index], XLen)));
+                                     HexValue(Report.RefFP->FReg[Index]),
+                                     HexValue(Report.DUTFP->FReg[Index])));
             }
         }
         if (Report.RefFP->FCSR != Report.DUTFP->FCSR)
@@ -363,22 +361,22 @@ struct DifftestReport
         std::string Line{std::format("  trap: cause=0x{:x} ({}) epc={}",
                                      Report.TrapCause,
                                      TrapCauseName(Report.TrapCause),
-                                     HexValue(Report.TrapEPC, XLen))};
+                                     HexValue(Report.TrapEPC))};
         if (Report.TrapTvalAvailable)
-            Line += std::format(" tval={}", HexValue(Report.TrapTval, XLen));
+            Line += std::format(" tval={}", HexValue(Report.TrapTval));
         else
             Line += " tval=<不可用>";
-        Line += std::format(" target={}", HexValue(Report.TrapTarget, XLen));
+        Line += std::format(" target={}", HexValue(Report.TrapTarget));
         Add(Out, Line);
         if (Report.HasRefMtval || Report.HasRefStval)
         {
             std::string RefLine{"        REF trap CSR:"};
             if (Report.HasRefMtval)
                 RefLine += std::format(" mtval={}",
-                                       HexValue(Report.RefMtval, XLen));
+                                       HexValue(Report.RefMtval));
             if (Report.HasRefStval)
                 RefLine += std::format(" stval={}",
-                                       HexValue(Report.RefStval, XLen));
+                                       HexValue(Report.RefStval));
             Add(Out, RefLine);
         }
     }
@@ -386,11 +384,11 @@ struct DifftestReport
     {
         Add(Out, std::format("  内存 @{} {}:",
                              Dump.Label,
-                             HexValue(Dump.Address, XLen)));
+                             HexValue(Dump.Address)));
         std::string Line{"   "};
         for (std::size_t Index{0}; Index < Dump.Count; ++Index)
         {
-            Line += std::format(" {}", HexValue(Dump.Words[Index], XLen));
+            Line += std::format(" {}", HexValue(Dump.Words[Index]));
         }
         Add(Out, Line);
     }

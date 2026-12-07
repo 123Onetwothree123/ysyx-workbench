@@ -20,8 +20,7 @@ public:
     static inline const AddressRange SRAM{"sram", npc::PmaSramBase, npc::PmaSramSize};
     static inline const AddressRange PSRAM{"psram", npc::PmaPsramBase, npc::PmaPsramSize};
     static inline const AddressRange SDRAM{"sdram", npc::PmaSdramBase, npc::PmaSdramSize};
-    // 看属于 SoC 地址空间的哪一块区域。查询使用完整 XWord，内部再按
-    // 有效 SocXLen 拒绝超出 SoC 总线宽度的地址，避免静默截断。
+    // 看属于 SoC 地址空间的哪一块区域。
     static std::optional<AddressRange> find(npc::XWord address,
                                             npc::XWord length = 1);
     // SDB live-memory shadow 的窗口：SRAM/PSRAM/SDRAM 与 ChipLinkMem。

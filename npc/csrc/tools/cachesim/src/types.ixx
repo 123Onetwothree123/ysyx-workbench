@@ -1,10 +1,9 @@
 export module types;
 import std;
-import XLEN;
 import DseRunner;
 
 // 机器字统一用 Addr。
-export using Addr = Address;
+export using Addr = std::uint32_t;
 
 export struct CacheConfig {
     unsigned block_size  = CACHE_BLOCK_SIZE;

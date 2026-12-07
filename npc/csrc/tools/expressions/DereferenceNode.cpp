@@ -19,9 +19,5 @@ std::string DereferenceNode::ToString() const
     {
         return std::format("read16({0})", address->ToString());
     }
-    if (size == 8)
-    {
-        return std::format("read64({0})", address->ToString());
-    }
     return std::format("read32({0})", address->ToString());
 }

@@ -1,4 +1,4 @@
-// 性能信号采样与 Kconfig 使能绑定。
+// 性能信号采样与配置使能绑定。
 //
 // JSON 数据源只保存 key；所有 C++ 表达式集中在本次手写模块。新增信号时：
 //   1. 在 params/perf/signals.json 增加数据条目；
@@ -28,18 +28,6 @@ export inline std::size_t Sample_lsu_store(const PerfSignals &signals) noexcept
 {
     return signals.lsu_store ? 1U : 0U;
 }
-export inline std::size_t Sample_mdu_req(const PerfSignals &signals) noexcept
-{
-    return signals.mdu_req ? 1U : 0U;
-}
-export inline std::size_t Sample_mdu_done(const PerfSignals &signals) noexcept
-{
-    return signals.mdu_done ? 1U : 0U;
-}
-export inline std::size_t Sample_mdu_op(const PerfSignals &signals) noexcept
-{
-    return signals.mdu_op;
-}
 export inline std::size_t Sample_exu_event_kind(const PerfSignals &signals) noexcept
 {
     return signals.exu_event_kind;
@@ -47,14 +35,6 @@ export inline std::size_t Sample_exu_event_kind(const PerfSignals &signals) noex
 export inline std::size_t Sample_ifu_stall_redirect(const PerfSignals &signals) noexcept
 {
     return signals.ifu_stall_redirect ? 1U : 0U;
-}
-export inline std::size_t Sample_mdu_active(const PerfSignals &signals) noexcept
-{
-    return signals.mdu_active ? 1U : 0U;
-}
-export inline std::size_t Sample_mdu_wait(const PerfSignals &signals) noexcept
-{
-    return signals.mdu_wait ? 1U : 0U;
 }
 export inline std::size_t Sample_ifu_stall_pipeline(const PerfSignals &signals) noexcept
 {
@@ -196,34 +176,6 @@ export inline std::size_t Sample_branch_mispredict(const PerfSignals &signals) n
 {
     return signals.branch_mispredict ? 1U : 0U;
 }
-export inline std::size_t Sample_itlb_hit(const PerfSignals &signals) noexcept
-{
-    return signals.itlb_hit ? 1U : 0U;
-}
-export inline std::size_t Sample_itlb_miss(const PerfSignals &signals) noexcept
-{
-    return signals.itlb_miss ? 1U : 0U;
-}
-export inline std::size_t Sample_dtlb_hit(const PerfSignals &signals) noexcept
-{
-    return signals.dtlb_hit ? 1U : 0U;
-}
-export inline std::size_t Sample_dtlb_miss(const PerfSignals &signals) noexcept
-{
-    return signals.dtlb_miss ? 1U : 0U;
-}
-export inline std::size_t Sample_tlb_refill(const PerfSignals &signals) noexcept
-{
-    return signals.tlb_refill ? 1U : 0U;
-}
-export inline std::size_t Sample_fpu_req(const PerfSignals &signals) noexcept
-{
-    return signals.fpu_req ? 1U : 0U;
-}
-export inline std::size_t Sample_fpu_done(const PerfSignals &signals) noexcept
-{
-    return signals.fpu_done ? 1U : 0U;
-}
 export inline std::size_t Sample_axi_ar(const PerfSignals &signals) noexcept
 {
     return signals.axi_ar ? 1U : 0U;
@@ -252,10 +204,6 @@ export inline std::size_t Sample_store_op(const PerfSignals &signals) noexcept
 {
     return signals.store_op ? 1U : 0U;
 }
-export inline std::size_t Sample_amo_op(const PerfSignals &signals) noexcept
-{
-    return signals.amo_op ? 1U : 0U;
-}
 export inline std::size_t Sample_branch_taken(const PerfSignals &signals) noexcept
 {
     return signals.branch_taken ? 1U : 0U;
@@ -264,21 +212,9 @@ export inline std::size_t Sample_branch_not_taken(const PerfSignals &signals) no
 {
     return signals.branch_not_taken ? 1U : 0U;
 }
-export inline std::size_t Sample_tlb_flush(const PerfSignals &signals) noexcept
-{
-    return signals.tlb_flush ? 1U : 0U;
-}
-export inline std::size_t Sample_fpu_active(const PerfSignals &signals) noexcept
-{
-    return signals.fpu_active ? 1U : 0U;
-}
 export inline std::size_t Sample_fence_op(const PerfSignals &signals) noexcept
 {
     return signals.fence_op ? 1U : 0U;
-}
-export inline std::size_t Sample_rvc_inst(const PerfSignals &signals) noexcept
-{
-    return signals.rvc_inst ? 1U : 0U;
 }
 export inline std::size_t Sample_system_op(const PerfSignals &signals) noexcept
 {
@@ -320,26 +256,6 @@ export inline std::size_t Sample_csr_write(const PerfSignals &signals) noexcept
 {
     return signals.csr_write ? 1U : 0U;
 }
-export inline std::size_t Sample_mul_active(const PerfSignals &signals) noexcept
-{
-    return signals.mul_active ? 1U : 0U;
-}
-export inline std::size_t Sample_div_active(const PerfSignals &signals) noexcept
-{
-    return signals.div_active ? 1U : 0U;
-}
-export inline std::size_t Sample_ptw_walk(const PerfSignals &signals) noexcept
-{
-    return signals.ptw_walk ? 1U : 0U;
-}
-export inline std::size_t Sample_ptw_walk_cycle(const PerfSignals &signals) noexcept
-{
-    return signals.ptw_walk_cycle ? 1U : 0U;
-}
-export inline std::size_t Sample_page_fault(const PerfSignals &signals) noexcept
-{
-    return signals.page_fault ? 1U : 0U;
-}
 export inline std::size_t Sample_ras_miss(const PerfSignals &signals) noexcept
 {
     return signals.ras_miss ? 1U : 0U;
@@ -360,10 +276,6 @@ export inline std::size_t Sample_redirect_mret(const PerfSignals &signals) noexc
 {
     return signals.redirect_mret ? 1U : 0U;
 }
-export inline std::size_t Sample_fpu_stall(const PerfSignals &signals) noexcept
-{
-    return signals.fpu_stall ? 1U : 0U;
-}
 export inline std::size_t Sample_illegal_inst(const PerfSignals &signals) noexcept
 {
     return signals.illegal_inst ? 1U : 0U;
@@ -375,18 +287,6 @@ export inline std::size_t Sample_axi_stall(const PerfSignals &signals) noexcept
 export inline std::size_t Sample_axi_error(const PerfSignals &signals) noexcept
 {
     return signals.axi_error ? 1U : 0U;
-}
-export inline std::size_t Sample_fpu_divsqrt(const PerfSignals &signals) noexcept
-{
-    return signals.fpu_divsqrt ? 1U : 0U;
-}
-export inline std::size_t Sample_fpu_fma(const PerfSignals &signals) noexcept
-{
-    return signals.fpu_fma ? 1U : 0U;
-}
-export inline std::size_t Sample_fpu_exception(const PerfSignals &signals) noexcept
-{
-    return signals.fpu_exception ? 1U : 0U;
 }
 export inline std::size_t Sample_csr_illegal(const PerfSignals &signals) noexcept
 {
@@ -411,14 +311,6 @@ export inline std::size_t Sample_uncached_access(const PerfSignals &signals) noe
 export inline std::size_t Sample_wbuf_count(const PerfSignals &signals) noexcept
 {
     return signals.wbuf_count;
-}
-export inline std::size_t Sample_tlb_superpage_hit(const PerfSignals &signals) noexcept
-{
-    return signals.tlb_superpage_hit ? 1U : 0U;
-}
-export inline std::size_t Sample_tlb_asid_hit(const PerfSignals &signals) noexcept
-{
-    return signals.tlb_asid_hit ? 1U : 0U;
 }
 export inline std::size_t Sample_icache_line_fill(const PerfSignals &signals) noexcept
 {
@@ -452,98 +344,24 @@ export inline std::size_t Sample_bubble_cycle(const PerfSignals &signals) noexce
 {
     return signals.bubble_cycle ? 1U : 0U;
 }
-export inline std::size_t Sample_div_done(const PerfSignals &signals) noexcept
-{
-    return signals.div_done ? 1U : 0U;
-}
-export inline std::size_t Sample_div_iterations(const PerfSignals &signals) noexcept
-{
-    return signals.div_iterations;
-}
-export inline std::size_t Sample_div_early_out(const PerfSignals &signals) noexcept
-{
-    return signals.div_early_out ? 1U : 0U;
-}
-
 // 派生采样：把旧 X-Macro 表中的组合表达式原样保留在这里，JSON 只引用 key。
-export inline std::size_t Sample_MduMul(const PerfSignals &s) noexcept
-{
-    return s.mdu_done && s.mdu_op == 0U ? 1U : 0U;
-}
-export inline std::size_t Sample_MduMulh(const PerfSignals &s) noexcept
-{
-    return s.mdu_done && s.mdu_op == 1U ? 1U : 0U;
-}
-export inline std::size_t Sample_MduMulhsu(const PerfSignals &s) noexcept
-{
-    return s.mdu_done && s.mdu_op == 2U ? 1U : 0U;
-}
-export inline std::size_t Sample_MduMulhu(const PerfSignals &s) noexcept
-{
-    return s.mdu_done && s.mdu_op == 3U ? 1U : 0U;
-}
-export inline std::size_t Sample_MduDiv(const PerfSignals &s) noexcept
-{
-    return s.mdu_done && s.mdu_op == 4U ? 1U : 0U;
-}
-export inline std::size_t Sample_MduDivu(const PerfSignals &s) noexcept
-{
-    return s.mdu_done && s.mdu_op == 5U ? 1U : 0U;
-}
-export inline std::size_t Sample_MduRem(const PerfSignals &s) noexcept
-{
-    return s.mdu_done && s.mdu_op == 6U ? 1U : 0U;
-}
-export inline std::size_t Sample_MduRemu(const PerfSignals &s) noexcept
-{
-    return s.mdu_done && s.mdu_op == 7U ? 1U : 0U;
-}
-// 类型活跃周期再排除 MDU 在途周期。
+// 类型活跃周期：只看 EXU 执行活跃与对应操作类型。
 export inline std::size_t Sample_AluActive(const PerfSignals &s) noexcept
 {
-    return s.execution_active &&
-                   (!PerfDicArchCounterMduActive || !s.mdu_active) &&
-                   s.alu_op
-               ? 1U
-               : 0U;
+    return s.execution_active && s.alu_op ? 1U : 0U;
 }
 export inline std::size_t Sample_MemActive(const PerfSignals &s) noexcept
 {
-    return s.execution_active &&
-                   (!PerfDicArchCounterMduActive || !s.mdu_active) &&
-                   s.mem_op
-               ? 1U
-               : 0U;
+    return s.execution_active && s.mem_op ? 1U : 0U;
 }
 export inline std::size_t Sample_CSRActive(const PerfSignals &s) noexcept
 {
-    return s.execution_active &&
-                   (!PerfDicArchCounterMduActive || !s.mdu_active) &&
-                   s.csr_op
-               ? 1U
-               : 0U;
+    return s.execution_active && s.csr_op ? 1U : 0U;
 }
 export inline std::size_t Sample_BranchActive(const PerfSignals &s) noexcept
 {
-    return s.execution_active &&
-                   (!PerfDicArchCounterMduActive || !s.mdu_active) &&
-                   s.branch_op
-               ? 1U
-               : 0U;
+    return s.execution_active && s.branch_op ? 1U : 0U;
 }
-export inline std::size_t Sample_DivIterations(const PerfSignals &s) noexcept
-{
-    return s.div_done ? s.div_iterations : 0U;
-}
-export inline std::size_t Sample_DivEarlyOut(const PerfSignals &s) noexcept
-{
-    return s.div_done && s.div_early_out ? 1U : 0U;
-}
-
-// Kconfig 使能绑定：MDU 的乘法/除法子计数器同时受“完成”和“操作类型”开关控制。
-export inline constexpr bool Enabled_MduDoneAndOp =
-    PerfDicArchCounterMduDone && PerfDicArchCounterMduOp;
-
 // 非 perf_ 端口或需要条件表达式的信号。Top 是 Verilator 顶层类型，
 // 通过模板保持与 DUT 的编译期端口检测一致。
 export template <typename Top>

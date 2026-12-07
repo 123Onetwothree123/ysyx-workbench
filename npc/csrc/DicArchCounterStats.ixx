@@ -46,7 +46,6 @@ export constexpr std::size_t ConditionalBranchCount(const DicArchCounterStats &s
 export constexpr std::size_t ClassifiedInstructionCount(const DicArchCounterStats &stats) noexcept
 {
     return stats[CounterId::ArithmeticOperation] +
-           stats[CounterId::MDUComplete] +
            stats[CounterId::MemoryAccessOperation] +
            stats[CounterId::ControlStatusRegisterOperation] +
            stats[CounterId::BranchOperation];

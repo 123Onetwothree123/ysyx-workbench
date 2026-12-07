@@ -170,256 +170,11 @@ class sdramChisel extends RawModule {
   }
 }
 
-/** 64位AXI4到32位AXI4的窄化桥
-  *
-  * 每拍按8字节窗口拆成两笔32位单拍访问, 读回按窗口拼成一拍
-  * 同一时刻只放一笔事务, 响应按序返回
-  */
-class AXI64To32(val up: AXI4BundleParameters) extends Module {
-  require(up.dataBits == 64, s"AXI64To32上游必须是64位, 收到${up.dataBits}")
-  require(up.addrBits >= 32, s"AXI64To32上游地址至少32位, 收到${up.addrBits}")
-
-  val io = IO(new Bundle {
-    val in = Flipped(new AXI4Bundle(up))
-    val out = new AXI4Bundle(up.copy(addrBits = 32, dataBits = 32))
-  })
-
-  private val aw = io.in.aw
-  private val w = io.in.w
-  private val b = io.in.b
-  private val ar = io.in.ar
-  private val r = io.in.r
-
-  private def beatAddr(
-      base: UInt,
-      beat: UInt,
-      size: UInt,
-      burst: UInt,
-      len: UInt
-  ): UInt = {
-    val inc = (base + (beat << size))(31, 0)
-    val wrapMask = ((((len +& 1.U) << size) - 1.U)).pad(32)
-    Mux(
-      burst === AXI4Parameters.BURST_WRAP,
-      (base & ~wrapMask) | (inc & wrapMask),
-      Mux(burst === AXI4Parameters.BURST_FIXED, base, inc)
-    )
-  }
-
-  private def winAddr(addr: UInt): UInt = Cat(addr(31, 3), 0.U(3.W))
-
-  // ------------------------------ 读 ------------------------------
-  private val rIdle :: rAddrLo :: rWaitLo :: rAddrHi :: rWaitHi :: rOut :: Nil =
-    Enum(6)
-  private val rState = RegInit(rIdle)
-  private val rId = Reg(UInt(up.idBits.W))
-  private val rAddr = Reg(UInt(32.W))
-  private val rLen = Reg(UInt(up.lenBits.W))
-  private val rSize = Reg(UInt(up.sizeBits.W))
-  private val rBurst = Reg(UInt(up.burstBits.W))
-  private val rBeat = Reg(UInt(up.lenBits.W))
-  private val rLo = Reg(UInt(32.W))
-  private val rHi = Reg(UInt(32.W))
-  private val rResp = Reg(UInt(AXI4Parameters.respBits.W))
-
-  ar.ready := rState === rIdle
-
-  private val rBeatAddr = beatAddr(rAddr, rBeat, rSize, rBurst, rLen)
-  private val rWin = winAddr(rBeatAddr)
-
-  io.out.ar.valid := false.B
-  io.out.ar.bits := DontCare
-  io.out.ar.bits.id := rId
-  io.out.ar.bits.addr := rWin
-  io.out.ar.bits.len := 0.U
-  io.out.ar.bits.size := 2.U
-  io.out.ar.bits.burst := AXI4Parameters.BURST_INCR
-  io.out.ar.bits.lock := 0.U
-  io.out.ar.bits.cache := 0.U
-  io.out.ar.bits.prot := 0.U
-  io.out.ar.bits.qos := 0.U
-
-  io.out.r.ready := false.B
-
-  r.valid := false.B
-  r.bits := DontCare
-  r.bits.id := rId
-  r.bits.data := Cat(rHi, rLo)
-  r.bits.resp := rResp
-  r.bits.last := rBeat === rLen
-
-  when(ar.fire) {
-    rId := ar.bits.id
-    rAddr := ar.bits.addr(31, 0)
-    rLen := ar.bits.len
-    rSize := ar.bits.size
-    rBurst := ar.bits.burst
-    rBeat := 0.U
-    rResp := AXI4Parameters.RESP_OKAY
-    rState := rAddrLo
-  }
-
-  switch(rState) {
-    is(rIdle) {}
-    is(rAddrLo) {
-      io.out.ar.valid := true.B
-      when(io.out.ar.fire) { rState := rWaitLo }
-    }
-    is(rWaitLo) {
-      io.out.r.ready := true.B
-      when(io.out.r.fire) {
-        rLo := io.out.r.bits.data
-        when(io.out.r.bits.resp =/= AXI4Parameters.RESP_OKAY) {
-          rResp := io.out.r.bits.resp
-        }
-        rState := rAddrHi
-      }
-    }
-    is(rAddrHi) {
-      io.out.ar.valid := true.B
-      io.out.ar.bits.addr := (rWin + 4.U)(31, 0)
-      when(io.out.ar.fire) { rState := rWaitHi }
-    }
-    is(rWaitHi) {
-      io.out.r.ready := true.B
-      when(io.out.r.fire) {
-        rHi := io.out.r.bits.data
-        when(io.out.r.bits.resp =/= AXI4Parameters.RESP_OKAY) {
-          rResp := io.out.r.bits.resp
-        }
-        rState := rOut
-      }
-    }
-    is(rOut) {
-      r.valid := true.B
-      when(r.fire) {
-        when(rBeat === rLen) {
-          rState := rIdle
-        }.otherwise {
-          rBeat := rBeat + 1.U
-          rState := rAddrLo
-        }
-      }
-    }
-  }
-
-  // ------------------------------ 写 ------------------------------
-  private val wIdle :: wWaitW :: wSend :: wWaitB :: wOut :: Nil = Enum(5)
-  private val wState = RegInit(wIdle)
-  private val wId = Reg(UInt(up.idBits.W))
-  private val wAddr = Reg(UInt(32.W))
-  private val wLen = Reg(UInt(up.lenBits.W))
-  private val wSize = Reg(UInt(up.sizeBits.W))
-  private val wBurst = Reg(UInt(up.burstBits.W))
-  private val wBeat = Reg(UInt(up.lenBits.W))
-  private val wHalf = RegInit(0.U(1.W))
-  private val wData = Reg(UInt(64.W))
-  private val wStrb = Reg(UInt(8.W))
-  private val wLast = RegInit(false.B)
-  private val wResp = Reg(UInt(AXI4Parameters.respBits.W))
-  private val wAwSent = RegInit(false.B)
-  private val wSent = RegInit(false.B)
-
-  private val wBeatAddr = beatAddr(wAddr, wBeat, wSize, wBurst, wLen)
-  private val wWin = winAddr(wBeatAddr)
-  private val wHalfStrb = Mux(wHalf === 0.U, wStrb(3, 0), wStrb(7, 4))
-  private val wHalfData = Mux(wHalf === 0.U, wData(31, 0), wData(63, 32))
-  private val wActive = wHalfStrb =/= 0.U
-  private val wBothSent = (wAwSent || io.out.aw.fire) && (wSent || io.out.w.fire)
-
-  aw.ready := wState === wIdle
-  w.ready := wState === wWaitW
-
-  when(aw.fire) {
-    wId := aw.bits.id
-    wAddr := aw.bits.addr(31, 0)
-    wLen := aw.bits.len
-    wSize := aw.bits.size
-    wBurst := aw.bits.burst
-    wBeat := 0.U
-    wResp := AXI4Parameters.RESP_OKAY
-    wState := wWaitW
-  }
-
-  when(w.fire) {
-    wData := w.bits.data
-    wStrb := w.bits.strb
-    wLast := w.bits.last
-    wHalf := 0.U
-    wAwSent := false.B
-    wSent := false.B
-    wState := wSend
-  }
-
-  io.out.aw.valid := wState === wSend && wActive && !wAwSent
-  io.out.aw.bits := DontCare
-  io.out.aw.bits.id := wId
-  io.out.aw.bits.addr := (wWin + (wHalf << 2))(31, 0)
-  io.out.aw.bits.len := 0.U
-  io.out.aw.bits.size := 2.U
-  io.out.aw.bits.burst := AXI4Parameters.BURST_INCR
-  io.out.aw.bits.lock := 0.U
-  io.out.aw.bits.cache := 0.U
-  io.out.aw.bits.prot := 0.U
-  io.out.aw.bits.qos := 0.U
-
-  io.out.w.valid := wState === wSend && wActive && !wSent
-  io.out.w.bits := DontCare
-  io.out.w.bits.data := wHalfData
-  io.out.w.bits.strb := wHalfStrb
-  io.out.w.bits.last := true.B
-
-  io.out.b.ready := wState === wWaitB
-
-  b.valid := wState === wOut
-  b.bits := DontCare
-  b.bits.id := wId
-  b.bits.resp := wResp
-
-  when(wState === wSend) {
-    when(!wActive) {
-      when(wHalf === 0.U) {
-        wHalf := 1.U
-      }.elsewhen(wLast) {
-        wState := wOut
-      }.otherwise {
-        wBeat := wBeat + 1.U
-        wState := wWaitW
-      }
-    }.elsewhen(wBothSent) {
-      wAwSent := false.B
-      wSent := false.B
-      wState := wWaitB
-    }.otherwise {
-      when(io.out.aw.fire) { wAwSent := true.B }
-      when(io.out.w.fire) { wSent := true.B }
-    }
-  }
-
-  when(wState === wWaitB) {
-    when(io.out.b.fire) {
-      when(io.out.b.bits.resp =/= AXI4Parameters.RESP_OKAY) {
-        wResp := io.out.b.bits.resp
-      }
-      when(wHalf === 0.U) {
-        wHalf := 1.U
-        wState := wSend
-      }.elsewhen(wLast) {
-        wState := wOut
-      }.otherwise {
-        wBeat := wBeat + 1.U
-        wState := wWaitW
-      }
-    }
-  }
-}
-
 class AXI4SDRAM(
-    address: Seq[AddressSet],
-    beatBytes: Int = Config.peripheralXlen("sdram") / 8
+    address: Seq[AddressSet]
 )(implicit p: Parameters)
     extends LazyModule {
-  require(beatBytes == 4 || beatBytes == 8, s"SDRAM只支持4/8字节beat, 收到$beatBytes")
+  // ysyxSoC 固定 RV32：SDRAM 的 AXI 侧和 sdram_top_axi 都是 32 位。
   val node = AXI4SlaveNode(
     Seq(
       AXI4SlavePortParameters(
@@ -427,12 +182,12 @@ class AXI4SDRAM(
           AXI4SlaveParameters(
             address = address,
             executable = true,
-            supportsWrite = TransferSizes(1, beatBytes),
-            supportsRead = TransferSizes(1, beatBytes),
+            supportsWrite = TransferSizes(1, 4),
+            supportsRead = TransferSizes(1, 4),
             interleavedId = Some(0)
           )
         ),
-        beatBytes = beatBytes
+        beatBytes = 4
       )
     )
   )
@@ -441,32 +196,21 @@ class AXI4SDRAM(
   class Impl extends LazyModuleImp(this) {
     val (in, _) = node.in(0)
     val sdram_bundle = IO(new SDRAMIO(32))
-    require(in.params.dataBits == beatBytes * 8, s"SDRAM AXI宽度不一致")
+    require(in.params.dataBits == 32, s"SDRAM AXI 必须为 32 位")
 
     val msdram = Module(new sdram_top_axi)
     msdram.io.clock := clock
     msdram.io.reset := reset.asBool
-    if (beatBytes == 4) {
-      msdram.io.in <> in
-    } else {
-      val bridge = Module(new AXI64To32(in.params))
-      bridge.io.in <> in
-      msdram.io.in <> bridge.io.out
-    }
+    msdram.io.in <> in
     sdram_bundle <> msdram.io.sdram
   }
 }
 
 class APBSDRAM(
-    address: Seq[AddressSet],
-    val xlen: Int = Config.peripheralXlen("sdram")
+    address: Seq[AddressSet]
 )(implicit p: Parameters)
     extends LazyModule {
-  APBConfig.checkXlen(xlen, "sdram")
-  // APB fanout要求所有外设同宽, 所以端口宽度取APB_XLEN
-  private val busBytes = APBConfig.apbBytes
-  private val coreBytes = 4 // sdram_top_apb固定32位
-
+  // APB fanout 和 sdram_top_apb 都固定为 32 位。
   val node = APBSlaveNode(
     Seq(
       APBSlavePortParameters(
@@ -478,7 +222,7 @@ class APBSDRAM(
             supportsWrite = true
           )
         ),
-        beatBytes = busBytes
+        beatBytes = 4
       )
     )
   )
@@ -491,17 +235,7 @@ class APBSDRAM(
     val msdram = Module(new sdram_top_apb)
     msdram.io.clock := clock
     msdram.io.reset := reset.asBool
-    if (busBytes == coreBytes) {
-      msdram.io.in <> in
-    } else {
-      // 内存类外设, 64位读要读两个32位半区
-      val bridge = Module(new APBWidthConverter(
-        in.paddr.getWidth, busBytes * 8, coreBytes * 8, readFullWidth = true))
-      bridge.io.clock := clock
-      bridge.io.reset := reset
-      bridge.io.in <> in
-      msdram.io.in <> bridge.io.out
-    }
+    msdram.io.in <> in
     sdram_bundle <> msdram.io.sdram
   }
 }

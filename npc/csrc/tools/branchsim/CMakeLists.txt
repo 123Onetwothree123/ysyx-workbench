@@ -26,17 +26,7 @@ if(CONFIG_CC_COMPILE_COMMANDS STREQUAL "y")
     set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 endif()
 
-# 目标 XLEN: 默认取自本工具 Kconfig 的 CONFIG_XLEN；显式 -DCONFIG_XLEN=32/64
-# (例如父 Makefile 传入) 优先，用于同一个源码树构建两种位宽。
-if(NOT DEFINED CONFIG_XLEN OR CONFIG_XLEN STREQUAL "")
-    message(FATAL_ERROR
-        "未读取到 CONFIG_XLEN：请先生成工具 Kconfig（.config），"
-        "或由父 Makefile 传入 -DCONFIG_XLEN=32/64")
-endif()
-if(NOT CONFIG_XLEN MATCHES "^(32|64)$")
-    message(FATAL_ERROR "CONFIG_XLEN 只能为 32 或 64，当前为 '${CONFIG_XLEN}'")
-endif()
-message(STATUS "目标 XLEN: ${CONFIG_XLEN}")
+
 
 
 # 编译器一致性校验 (切换编译器需 rm -rf build)
@@ -124,9 +114,8 @@ if(CONFIG_LIB_HARDENING STREQUAL "y")
     endif()
 endif()
 
-# 分支预测器参数与目标 XLEN 注入编译定义
+# 分支预测器参数注入编译定义
 list(APPEND CXX_FLAGS
-    -DCONFIG_XLEN=${CONFIG_XLEN}
     -DBTB_BITS=${CONFIG_BTB_BITS}
     -DBTB_WAYS=${CONFIG_BTB_WAYS}
     -DJAL_BTB_BITS=${CONFIG_JAL_BTB_BITS}
@@ -206,7 +195,7 @@ endif()
 
 # 用户模块 (.ixx)；common 下的共享模块也参与本 target 的模块图。
 file(GLOB IXX_SRCS ${SRC_DIR}/*.ixx ${PRJ_DIR}/../common/*.ixx)
-set(COMMON_MODULES XLEN Math CLIOptions TraceLineReader CSVEscape CSVResult DseRunner ThreadPool)
+set(COMMON_MODULES Math CLIOptions TraceLineReader CSVEscape CSVResult DseRunner ThreadPool)
 set(MODULE_OBJS "")
 
 if(IXX_SRCS)

@@ -6,7 +6,6 @@ module;
 // 仍可被 SDB 解析器接受。显示处统一使用规范名，避免出现 "s0/fp" 这类
 // 只存在于一处输出里的合成名称。
 //
-// 不 import std：GSIM 侧用 clang 编译本模块，没有 std 模块。
 #include <array>
 #include <cstddef>
 #include <cstdint>

@@ -24,8 +24,7 @@ SDBCommandResult pCommand::execute(SDBCommandContext &context, std::string_view 
     if (result)
     {
         auto UnsignedValue{*result};
-        // RV64 的表达式结果是 64 位，不能按 32 位有符号数解释。
-        auto signedVal{static_cast<std::int64_t>(UnsignedValue)};
+        auto signedVal{static_cast<std::int32_t>(UnsignedValue)};
         out.Info("有符号（十进制）：{}", signedVal);
         out.Info("无符号（十进制）：{}", UnsignedValue);
         out.Info("十六进制：        0x{:0{}x}", UnsignedValue,

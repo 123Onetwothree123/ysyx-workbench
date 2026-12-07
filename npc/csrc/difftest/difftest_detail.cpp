@@ -1,6 +1,5 @@
 module npc.difftest.difftest;
 import std;
-import Platform;
 import npc.CSRSnapshot;
 import npc.NPCConfig;
 import npc.difftest.DifftestCPUState;
@@ -59,16 +58,6 @@ namespace npc::difftest::detail
     {
         return reference == dut;
     }
-    constexpr bool RangeContains(npc::XWord address,
-                                 npc::XWord bytes,
-                                 npc::XWord base,
-                                 npc::XWord size)
-    {
-        // 与 AddressRange/ELF/镜像窗口共用同一防下溢判据。bytes != 0 使
-        // 原判据里的 address - base < size 自动成立（剩余容量至少 1 字节）。
-        return bytes != 0 && address >= base &&
-               ysyx_26030103::FitsWithinCapacity(address - base, bytes, size);
-    }
     bool ReferenceModelsDataAccess(DUT &dut)
     {
         if (!dut->debug_mtrace_valid ||
@@ -79,13 +68,7 @@ namespace npc::difftest::detail
             return false;
         const auto bytes{static_cast<npc::XWord>(1U << width)};
         const auto address{dut.ReadMtraceAddress()};
-#ifdef VRISCV32E_NPC
-        return RangeContains(address, bytes,
-                             static_cast<npc::XWord>(npc::MBase),
-                             static_cast<npc::XWord>(npc::MSize));
-#else
         return SoCMemoryMap::IsReferenceModeledRam(address, bytes);
-#endif
     }
     bool IsNondeterministicCSR(DUT &dut)
     {
@@ -263,8 +246,7 @@ namespace npc::difftest::detail
                           std::string_view label,
                           npc::XWord address)
     {
-        const auto wordBytes{npc::XLen == 64 ? std::size_t{8}
-                                             : std::size_t{4}};
+        constexpr std::size_t wordBytes{4};
         const auto base{static_cast<std::uint64_t>(address) &
                         ~static_cast<std::uint64_t>(wordBytes - 1U)};
         npc::difftest::ReportMemoryDump dump{};
@@ -291,7 +273,6 @@ namespace npc::difftest::detail
     {
         npc::difftest::DifftestReport report{};
         report.Event = std::string{event};
-        report.XLen = npc::XLen;
         report.Cycle = dut.GetCycle();
         report.DUTRetirePC = dut.ReadRetirePC();
         report.HasDUTNextPC = true;

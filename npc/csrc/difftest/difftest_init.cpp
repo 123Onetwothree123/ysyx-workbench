@@ -10,7 +10,6 @@ import npc.difftest.report;
 import :detail;
 import npc.NPCTrap;
 import npc.trace.disasm;
-import npc.ysyxSoC;
 import npc.DUT;
 import npc.SimulationContext;
 using namespace npc::difftest::detail;
@@ -26,9 +25,7 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
     }
     auto &out{dut.Context().Out()};
     auto &flash{dut.Context().Flash()};
-#ifndef VRISCV32E_NPC
     auto &mrom{dut.Context().Mrom()};
-#endif
     if (!REFSoFile)
     {
         return {};
@@ -61,11 +58,9 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
     if (const auto stateSize{State().ref.REFStateSize()}; stateSize != sizeof(DifftestCPUState))
     {
         return std::unexpected{std::format(
-            "DiffTest 状态 ABI 不匹配：REF={} 字节，DUT={} 字节"
-            "（npc::XLen={}；不能用 RV32 REF 驱动 RV64 DUT）",
+            "DiffTest 状态 ABI 不匹配：REF={} 字节，DUT={} 字节",
             stateSize,
-            sizeof(DifftestCPUState),
-            npc::XLen)};
+            sizeof(DifftestCPUState))};
     }
     auto CSRStateSizeSymbol{
         LoadSymbol<REFDifftestCSRStateSize>("difftest_csr_state_size")};
@@ -79,11 +74,9 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
     if (const auto stateSize{State().ref.REFCSRStateSize()}; stateSize != sizeof(DifftestCSRState))
     {
         return std::unexpected{std::format(
-            "DiffTest CSR 状态 ABI 不匹配：REF={} 字节，DUT={} 字节"
-            "（npc::XLen={}）",
+            "DiffTest CSR 状态 ABI 不匹配：REF={} 字节，DUT={} 字节",
             stateSize,
-            sizeof(DifftestCSRState),
-            npc::XLen)};
+            sizeof(DifftestCSRState))};
     }
     auto CSRcpySymbol{LoadSymbol<REFDifftestCSRcpy>("difftest_csrcpy")};
     if (!CSRcpySymbol)
@@ -126,8 +119,7 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
         if (State().FPCompareEnabled)
         {
             out.Info(
-                "DiffTest: 浮点状态 ABI ON（freg[32] + fcsr，XLEN={}）",
-                npc::XLen);
+                "DiffTest: 浮点状态 ABI ON（freg[32] + fcsr）");
         }
         else
         {
@@ -212,11 +204,7 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
         return std::unexpected{InitSymbol.error()};
     }
 
-#ifdef VRISCV32E_NPC
-    State().ref.REFSetPlatform(0);
-#else
     State().ref.REFSetPlatform(1);
-#endif
     (*InitSymbol)(0);
 
     // ImageSize是逻辑镜像长度，packed时只算Flash payload
@@ -224,25 +212,6 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
     {
         return std::unexpected{"DiffTest 镜像长度大于已加载内存"};
     }
-#ifdef VRISCV32E_NPC
-
-    if (!ysyx_26030103::ImageFitsWindow(
-            flash.size(), 0, static_cast<std::size_t>(npc::MSize)))
-    {
-        return std::unexpected{std::format(
-            "DiffTest 镜像 {} 字节超出平台镜像窗口 {} 字节",
-            flash.size(),
-            static_cast<std::size_t>(npc::MSize))};
-    }
-    const auto ramBytes{static_cast<std::size_t>(npc::MSize)};
-    const auto syncBytes{ramBytes};
-    std::vector<std::uint8_t> referenceMemory(syncBytes, 0);
-    std::ranges::copy(flash, referenceMemory.begin());
-    State().ref.REFMemcpy(npc::MBase,
-              referenceMemory.data(),
-              referenceMemory.size(),
-              DifftestCPUState::GetDirectionToRef());
-#else
     // raw/ELF镜像同时写进Mrom()和Flash()，MROM只搬4KiB前缀；packed按各自长度搬
     const bool sharedImage{mrom.size() == flash.size() &&
                            std::ranges::equal(mrom, flash)};
@@ -276,7 +245,6 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
               flash.data(),
               flash.size(),
               DifftestCPUState::GetDirectionToRef());
-#endif
 
     dut.RefreshCachedArchitecturalState();
     auto DUTState{DifftestCPUState::ReadDUTState(dut)};

@@ -7,8 +7,6 @@ import npc.DUT;
 export class DifftestCPUState
 {
 public:
-    // REF ABI 的寄存器槽位宽度跟随构建 XLEN：RV32 为 32 位，
-    // RV64 为 64 位，不能在 C++ 侧提前截断。
     [[nodiscard]] npc::XWord GetGPR(std::size_t Index) const;
     void SetGPR(std::size_t Index, npc::XWord Value);
     [[nodiscard]] npc::XWord GetPC() const;
@@ -41,15 +39,14 @@ private:
 
 /// @brief NEMU 可选浮点 DiffTest ABI 的固定布局：freg[32] + fcsr。
 ///
-/// 槽位固定为 64 位，与 DUT 的 XLEN 无关。RV32F（FLEN=32）只有低 32 位
+/// 槽位固定为 64 位。RV32F（FLEN=32）只有低 32 位
 /// 有效，高 32 位在读取后统一清零；NEMU 内部对单精度使用 NaN boxing，
 /// 因此 TO_REF 方向会写入 0xffffffff 高半区，不能把未装箱的 0 送进去。
 export class DifftestFPState
 {
 public:
     static constexpr std::size_t RegCount{32};
-    static constexpr std::uint64_t FRegMask{
-        npc::XLen == 32 ? 0xffff'ffffULL : ~0ULL};
+    static constexpr std::uint64_t FRegMask{0xffff'ffffULL};
     [[nodiscard]] std::uint64_t GetFReg(std::size_t Index) const;
     void SetFReg(std::size_t Index, std::uint64_t Value);
     [[nodiscard]] std::uint64_t GetFCSR() const;

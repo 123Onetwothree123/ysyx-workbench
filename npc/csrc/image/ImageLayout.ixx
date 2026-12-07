@@ -1,7 +1,7 @@
 export module npc.image.ImageLayout;
 import std;
 
-// 纯数据描述：不依赖 npc.NPCConfig，布局常量由 PlatformImageLayout 注入。
+// 纯数据描述：不依赖 npc.NPCConfig，布局常量由 BoardImageLayout 注入。
 export enum class ImageRegionKind
 {
     RAM,

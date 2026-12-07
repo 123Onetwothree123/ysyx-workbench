@@ -27,17 +27,7 @@ if(CONFIG_CC_COMPILE_COMMANDS STREQUAL "y")
     set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 endif()
 
-# 目标 XLEN: 默认取自本工具 Kconfig 的 CONFIG_XLEN；显式 -DCONFIG_XLEN=32/64
-# (例如父 Makefile 传入) 优先，用于同一个源码树构建两种位宽。
-if(NOT DEFINED CONFIG_XLEN OR CONFIG_XLEN STREQUAL "")
-    message(FATAL_ERROR
-        "未读取到 CONFIG_XLEN：请先生成工具 Kconfig（.config），"
-        "或由父 Makefile 传入 -DCONFIG_XLEN=32/64")
-endif()
-if(NOT CONFIG_XLEN MATCHES "^(32|64)$")
-    message(FATAL_ERROR "CONFIG_XLEN 只能为 32 或 64，当前为 '${CONFIG_XLEN}'")
-endif()
-message(STATUS "目标 XLEN: ${CONFIG_XLEN}")
+
 
 
 # 编译器一致性校验 (切换编译器需 rm -rf build)
@@ -127,9 +117,8 @@ if(CONFIG_LIB_HARDENING STREQUAL "y")
     endif()
 endif()
 
-# cache 参数与目标 XLEN 注入编译定义
+# cache 参数注入编译定义
 list(APPEND CXX_FLAGS
-    -DCONFIG_XLEN=${CONFIG_XLEN}
     -DCACHE_BLOCK_SIZE=${CACHE_BLOCK_SIZE}
     -DCACHE_NUM_BLOCKS=${CACHE_NUM_BLOCKS}
     -DCACHE_WAYS=${CACHE_WAYS}
@@ -200,14 +189,13 @@ else()
 endif()
 
 # 用户模块
-set(COMMON_MODULES XLEN Math CLIOptions TraceLineReader CSVEscape CSVResult DseRunner ThreadPool)
+set(COMMON_MODULES Math CLIOptions TraceLineReader CSVEscape CSVResult DseRunner ThreadPool)
 set(IXX_SRCS
     ${SRC_DIR}/types.ixx
     ${SRC_DIR}/cache.ixx
     ${SRC_DIR}/trace.ixx
     ${SRC_DIR}/stats.ixx
     ${SRC_DIR}/dse.ixx
-    ${PRJ_DIR}/../common/XLEN.ixx
     ${PRJ_DIR}/../common/Math.ixx
     ${PRJ_DIR}/../common/CLIOptions.ixx
     ${PRJ_DIR}/../common/TraceLineReader.ixx

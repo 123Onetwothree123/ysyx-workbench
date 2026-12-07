@@ -3,10 +3,7 @@ package ysyx
 import chisel3._
 import org.chipsalliance.cde.config.{Parameters, Config}
 import freechips.rocketchip.system._
-import freechips.rocketchip.subsystem.WithEdgeDataBits
 import freechips.rocketchip.diplomacy.LazyModule
-
-class Edge64BitConfig extends Config(new WithEdgeDataBits(64) ++ new DefaultConfig)
 
 object Config {
   def hasChipLink: Boolean =
@@ -14,16 +11,6 @@ object Config {
 
   def sdramUseAXI: Boolean =
     SoCConfig.boolean("SOC.sdram_use_axi", true)
-
-  lazy val socXlen: Int = {
-    val value = SoCConfig.int("SOC.soc_xlen", 32)
-    require(value == 32 || value == 64,
-      s"SOC_XLEN 必须是 32 或 64，当前值 $value")
-    value
-  }
-
-  def apbXlen: Int = SoCConfig.xlen("SOC.apb_xlen")
-  def peripheralXlen(name: String): Int = SoCConfig.peripheralXlen(name)
 
   // 内存映射的唯一来源是 Kconfig 的 PMA_PSRAM_*/PMA_SDRAM_*。typed JSON
   // 的 PMA 字段已经包含这些值，SoC 的 AddressSet 直接读取，避免 RTL
@@ -48,9 +35,6 @@ object Config {
       normalized == "1" || normalized == "y" || normalized == "yes" ||
         normalized == "true" || normalized == "on"
     }
-
-  def cpuAXI4AddrBits: Int = socXlen
-  def cpuAXI4DataBits: Int = socXlen
 
   def apbCpuFreqMhz: Int = SoCConfig.int("SOC.apb.cpu_freq_mhz", 450)
   def apbDeviceFreqMhz: Int = SoCConfig.int("SOC.apb.device_freq_mhz", 100)
@@ -131,10 +115,8 @@ object SoCAddressMap {
 }
 
 class ysyxSoCTop extends Module {
-  private val rvConfig =
-    if (Config.socXlen == 64) new Edge64BitConfig
-    else new Edge32BitConfig ++ new DefaultRV32Config
-  implicit val config: Parameters = new Config(rvConfig)
+  implicit val config: Parameters =
+    new Config(new Edge32BitConfig ++ new DefaultRV32Config)
 
   val io = IO(new Bundle { })
   val dut = LazyModule(new ysyxSoCFull)
@@ -149,8 +131,8 @@ class ysyxSoCTop extends Module {
 
 object Elaborate extends App {
   println(
-    s"[ysyxSoC] config source: ${Config.source}; " +
-      s"soc_xlen=${Config.socXlen}, chiplink=${Config.hasChipLink}, " +
+    s"[ysyxSoC] RV32-only config source: ${Config.source}; " +
+      s"chiplink=${Config.hasChipLink}, " +
       s"sdram_axi=${Config.sdramUseAXI}, " +
       s"memory_map=${if (Config.linuxMemoryMap) "linux" else "act"} " +
       s"psram=0x${Config.psramBase.toHexString}+0x${Config.psramSize.toHexString} " +
@@ -158,13 +140,6 @@ object Elaborate extends App {
       s"apb=${Config.apbCpuFreqMhz}/${Config.apbDeviceFreqMhz}MHz/S=${Config.apbDelayScale}, " +
       s"axi=${Config.axiCpuFreqMhz}/${Config.axiDeviceFreqMhz}MHz/S=${Config.axiDelayScale}"
   )
-  if (Config.socXlen == 64) {
-    println(
-      "[ysyxSoC] soc_xlen=64: CPU AXI4 is 64-bit. Debug/trap ports expose " +
-        "the historical 32-bit low words plus `_hi` words, so RV64 " +
-        "PC/GPR/CSR/trap state is observable without truncation."
-    )
-  }
   val firtoolOptions = Array("--disable-annotation-unknown")
   circt.stage.ChiselStage.emitSystemVerilogFile(new ysyxSoCTop, args, firtoolOptions)
 }

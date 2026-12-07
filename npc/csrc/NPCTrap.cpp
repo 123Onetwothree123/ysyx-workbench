@@ -35,7 +35,7 @@ int NPCTrap::PrintResult(std::size_t Cycles, std::size_t Instructions)
         out.Error("NPC在未触发陷阱的情况下退出");
         return 1;
     }
-    // 按 XLEN 补齐地址宽度，避免截断。
+    // 按 XWord 位宽补齐地址。
     const auto haltPC{std::format("0x{:0{}x}", trap.pc, npc::XHexDigits)};
     if (trap.code == 0)
     {

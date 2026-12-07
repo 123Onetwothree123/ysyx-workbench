@@ -179,15 +179,10 @@ class psramChisel extends RawModule {
 }
 
 class APBPSRAM(
-    address: Seq[AddressSet],
-    val xlen: Int = Config.peripheralXlen("psram")
+    address: Seq[AddressSet]
 )(implicit p: Parameters)
     extends LazyModule {
-  APBConfig.checkXlen(xlen, "psram")
-  // APB fanout要求所有外设同宽, 所以端口宽度取APB_XLEN
-  private val busBytes = APBConfig.apbBytes
-  private val coreBytes = 4 // EF_PSRAM_CTRL_wb固定32位
-
+  // APB fanout 和 EF_PSRAM_CTRL_wb 都固定为 32 位。
   val node = APBSlaveNode(
     Seq(
       APBSlavePortParameters(
@@ -199,7 +194,7 @@ class APBPSRAM(
             supportsWrite = true
           )
         ),
-        beatBytes = busBytes
+        beatBytes = 4
       )
     )
   )
@@ -212,17 +207,7 @@ class APBPSRAM(
     val mpsram = Module(new psram_top_apb)
     mpsram.io.clock := clock
     mpsram.io.reset := reset
-    if (busBytes == coreBytes) {
-      mpsram.io.in <> in
-    } else {
-      // 内存类外设, 64位读要读两个32位半区
-      val bridge = Module(new APBWidthConverter(
-        in.paddr.getWidth, busBytes * 8, coreBytes * 8, readFullWidth = true))
-      bridge.io.clock := clock
-      bridge.io.reset := reset
-      bridge.io.in <> in
-      mpsram.io.in <> bridge.io.out
-    }
+    mpsram.io.in <> in
     qspi_bundle <> mpsram.io.qspi
   }
 }

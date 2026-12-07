@@ -22,7 +22,6 @@ private:
         ReadMemory8,  // read8
         ReadMemory16, // read16
         ReadMemory32, // read32
-        ReadMemory64, // read64
     };
     // 运算符的成员关系、优先级和一元属性只在这张表里定义。
     struct OperatorInfo
@@ -56,7 +55,6 @@ public:
     static token MakeReadMemory8(std::size_t position);                                                  // 创建read8
     static token MakeReadMemory16(std::size_t position);                                                 // 创建read16
     static token MakeReadMemory32(std::size_t position);                                                 // 创建read32
-    static token MakeReadMemory64(std::size_t position);                                                 // 创建read64
     [[nodiscard]] bool IsEndOfInput() const noexcept;                                                    // 是否为结束输入
     [[nodiscard]] bool IsNumber() const noexcept;                                                        // 是否为数字
     [[nodiscard]] bool IsRegister() const noexcept;                                                      // 是否为寄存器
@@ -73,8 +71,7 @@ public:
     [[nodiscard]] bool IsReadMemory8() const noexcept;                                                   // 是否为read8
     [[nodiscard]] bool IsReadMemory16() const noexcept;                                                  // 是否为read16
     [[nodiscard]] bool IsReadMemory32() const noexcept;                                                  // 是否为read32
-    [[nodiscard]] bool IsReadMemory64() const noexcept;                                                  // 是否为read64
-    [[nodiscard]] bool IsReadMemory() const noexcept;                                                    // 是否为read8/read16/read32/read64
+    [[nodiscard]] bool IsReadMemory() const noexcept;                                                    // 是否为read8/read16/read32
     [[nodiscard]] bool IsBinaryOperator() const noexcept;                                                // 是否为二元运算符+ - * / == != <= &&
     [[nodiscard]] bool IsUnaryOperator() const noexcept;                                                 // 是否为一元运算符- *
     [[nodiscard]] bool IsOperator() const noexcept;                                                      // 是否为运算符，以上所有

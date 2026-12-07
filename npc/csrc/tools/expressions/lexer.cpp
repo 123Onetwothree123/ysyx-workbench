@@ -169,10 +169,6 @@ token lexer::ScanRegister()
     {
         return token::MakeReadMemory32(start);
     }
-    if (!HasDollarPrefix && text == "read64")
-    {
-        return token::MakeReadMemory64(start);
-    }
     // 这里的reg_index暂时设为（问过AI，建议的），后面解析的时候会根据text来确定真正的reg_index
     return token::MakeRegister(text, 0, start);
 }
