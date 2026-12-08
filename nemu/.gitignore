@@ -8,13 +8,6 @@
 !.gitignore
 !README.md
 !Kconfig
-!dts/*.dts
-!scripts/*.sh
-!tests/*.sh
-!tests/rv64/*.[cS]
-!tests/rvc/*.[cSh]
-!tests/rvc/*.ld
-!tests/fpu/*.ld
 !configs/*_defconfig
 !tools/softfloat/COPYING.txt
 include/config

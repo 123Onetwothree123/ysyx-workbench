@@ -166,7 +166,7 @@ static inline bool csr_priv_ok(word_t address)
 
 /*
  * CSR 是否存在。未知 CSR 访问必须按非法指令陷入，而不是让 NEMU
- * 直接 panic：OpenSBI 的特性探测会用“能否访问”区分可选 CSR
+ * 直接 panic：软件的特性探测会用“能否访问”区分可选 CSR
  * （menvcfg、mstateen、PMPADDR16+ 等），这些探测依赖可恢复的
  * illegal-instruction trap。保留 csr_read/csr_write 内部的 panic
  * 作为内部一致性检查，正常路径在进入前先调用本函数。

@@ -1,6 +1,0 @@
-NPC RV64 BOARD
-M:	ysyx-workbench <noreply@example.invalid>
-S:	Maintained
-F:	board/npc/riscv64/
-F:	include/configs/npc-riscv.h
-F:	configs/npc_riscv64_smode_defconfig

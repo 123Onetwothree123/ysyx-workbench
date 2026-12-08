@@ -1,15 +1,15 @@
 /***************************************************************************************
  * xv6-riscv 参考平台设备
  *
- * 该文件只实现 xv6（以及 direct-NPC）实际使用的最小设备集合：
+ * 该文件只实现 xv6 实际使用的最小设备集合：
  *   - 0x02000000 CLINT：mtime / mtimecmp
  *   - 0x0c000000 PLIC ：priority / pending / enable / threshold / claim
  *   - 0x10000000 16550 UART：THR/RBR、IER、IIR/FCR、LCR、MCR、LSR、MSR、SCR
  *
- * 物理地址与 xv6-riscv/kernel/memlayout.h 以及 NPC 的 PMA 保持一致。
+ * 物理地址与 NPC 的 PMA 保持一致。
  * NEMU 是单 hart 模型，因此 PLIC 只有一个 enable/threshold/claim 组；
- * 同时接受标准 S 上下文地址（0x2080/0x201000/0x201004）和 NPC 早期
- * 使用的 context 0 地址（0x2000/0x200000/0x200004）。
+ * 同时接受标准 S 上下文地址（0x2080/0x201000/0x201004）和
+ * context 0 地址（0x2000/0x200000/0x200004）。
  *
  * 设备行为对 DiffTest 的影响：
  *   - UART/PLIC/CLINT 都是 MMIO，NEMU 作为 REF 时由 DUT 侧注入结果，
@@ -17,8 +17,7 @@
  *   - mtime 以宿主单调时间为基准，按 CONFIG_RISCV_XV6_MTIME_FREQ
  *     缩放（默认 1 MHz，即宿主微秒），因此定时器中断不是指令级
  *     确定的；需要确定性指令流时应在第一个定时器中断前截断，或由
- *     DUT 注入 trap。DTB timebase 和 OpenSBI NPC_MTIME_FREQ 必须
- *     使用同一个频率。
+ *     DUT 注入 trap。CLINT mtime 与 time CSR 必须使用同一个频率。
  ***************************************************************************************/
 
 #include <isa.h>
