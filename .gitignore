@@ -7,15 +7,6 @@
 !/navy-apps/*
 !/npc/*
 !/npc/out/*
-!/minirvEMU/*
-!/minirvEMUTestDebug/*
-!/AMminirvEMU/*
-!/HDLcode/**
-!/HDLLearn/**
-HDLLearn/**/build/
-HDLLearn/**/obj_dir/
-HDLcode/**/build/
-HDLcode/**/obj_dir/
 !/npc/rtl/**
 # ysyxSoC 的 JSON 配置读取器：顶层 .gitignore 默认忽略未列出的新文件，
 # 这里显式放行，保证 SoC 配置源与 Makefile 改动一起进入版本管理。
@@ -26,16 +17,12 @@ HDLcode/**/obj_dir/
 !/riscv-arch-test-am
 !/riscv-tests
 !/riscv-tests-am
-!/rt-thread
 !/ics2024
 !/ics2025
 !Makefile
 !README.md
 !.gitignore
 !init.sh
-!/xv6-riscv/
-!/xv6-riscv/**
-!XV6_PORT.patch
 # 第三方源码（vendor；普通目录或 git submodule）
 !/vendor/
 !/vendor/**
@@ -47,15 +34,12 @@ HDLcode/**/obj_dir/
 /vendor/**/obj_dir/
 
 
-# 实验/检查点构建目录、结果目录不纳入版本管理
+# 实验构建目录、结果目录不纳入版本管理
 /npc/build-*/
-npc/checkpoints/
-/NPCSimResult/
 !/riscv-tests-am/**
 !/rt-thread-am/**
 !/riscv-arch-test-am/**
 !/riscv-tests/**
-!/rt-thread/**
 !/am-kernels/**
 !/fceux-am/**
 !/riscv-arch-test-4.1.0/**
