@@ -1,17 +1,8 @@
 V_FILE_GEN   = build/ysyxSoCTop.sv
 V_FILE_FINAL = build/ysyxSoCFull.v
 SCALA_FILES = $(shell find src/ -name "*.scala")
-NPC_CONFIG_JSON ?=
-ifeq ($(strip $(NPC_CONFIG_JSON)),)
-$(error NPC_CONFIG_JSON 必须指向 npc/build/generated/NPCConfigTyped.json)
-endif
-ifeq ($(wildcard $(NPC_CONFIG_JSON)),)
-$(error NPC_CONFIG_JSON 指向的文件不存在：$(NPC_CONFIG_JSON))
-endif
-NPC_CONFIG_HASH := $(shell sha256sum "$(NPC_CONFIG_JSON)" | cut -d' ' -f1)
-export NPC_CONFIG_JSON
 ELAB_CONFIG = build/.elaboration-config
-ELAB_CONFIG_TEXT = NPC_CONFIG_JSON=$(NPC_CONFIG_JSON) NPC_CONFIG_HASH=$(NPC_CONFIG_HASH) SOC_FLASH_XIP_FAST=$(or $(SOC_FLASH_XIP_FAST),0)
+ELAB_CONFIG_TEXT = SOC_FLASH_XIP_FAST=$(or $(SOC_FLASH_XIP_FAST),0)
 
 # Firtool version
 FIRTOOL_VERSION = 1.105.0
@@ -23,7 +14,7 @@ $(ELAB_CONFIG): FORCE
 	  printf '%s\n' '$(ELAB_CONFIG_TEXT)' > $@; \
 	fi
 
-$(V_FILE_FINAL): $(SCALA_FILES) Makefile $(ELAB_CONFIG) $(if $(strip $(NPC_CONFIG_JSON)),$(NPC_CONFIG_JSON))
+$(V_FILE_FINAL): $(SCALA_FILES) Makefile $(ELAB_CONFIG)
 # Replace firtool with a newer version
 # TODO: This can be removed after chisel publishes a new version
 	@./patch/update-firtool.sh $(FIRTOOL_VERSION) $(FIRTOOL_PATCH_DIR)

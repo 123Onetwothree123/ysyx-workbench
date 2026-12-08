@@ -31,8 +31,6 @@
 !*.sh
 
 build/
-# C++ 配置模块生成目录，不纳入版本管理
-/csrc/generated/
 
 # mill
 !*.mill

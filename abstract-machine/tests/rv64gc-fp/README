@@ -19,7 +19,7 @@ RV64GC 浮点上下文回归
   export AM_HOME=/path/to/abstract-machine
   cd abstract-machine/tests/rv64gc-fp
 
-  # direct-NPC（需要支持 F/D/C 的 RTL，例如 npc rv64_fd_defconfig）
+  # direct-NPC（需要支持 F/D/C 的 RTL）
   make ARCH=riscv64gc-npc
   make ARCH=riscv64gc-npc check-isa
   make ARCH=riscv64gc-npc run
@@ -51,6 +51,6 @@ RV64GC 浮点上下文回归
   make ARCH=riscv64gc-npc clean
   make ARCH=riscv64gc-npc EXTRA_CFLAGS='-DPROBE_SPIN=2000 -DITERS=4'
 
-注意 NPC rv64_fd_defconfig 的定时器路径是 clint_mtip，S 模式 AM 只
-处理 STIP，因此 NPC 上可能看到 timer_irqs=0。此时仍会通过 yield
-完成上下文切换校验；NEMU 的 F/D 配置使用 STIP，可观察时钟中断。
+注意 NPC 当前使用 clint_mtip 定时器路径，S 模式 AM 只处理 STIP，
+因此 NPC 上可能看到 timer_irqs=0。此时仍会通过 yield 完成上下文
+切换校验；NEMU 的 F/D 配置使用 STIP，可观察时钟中断。

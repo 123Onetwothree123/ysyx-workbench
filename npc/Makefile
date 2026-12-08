@@ -17,51 +17,32 @@ YSYXSOC_FULL_V=$(YSYXSOC_DIR)/build/ysyxSoCFull.v
 STUID ?= ysyx_26030103
 TOPNAME=$(STUID)
 SOC_TOPNAME=ysyxSoCFull
-# Verilator 中间文件、RTL、可执行文件路径由新的固定 SoC 构建流程展开。
+
+# 固定 RV32E 构建目录与 Verilator 产物路径。
+RTL_BUILD_DIR = $(BUILD_DIR)/rtl
+OBJ_DIR = $(BUILD_DIR)/obj
+BIN = $(BUILD_DIR)/$(SOC_TOPNAME)
+LEGACY_BIN = $(BUILD_DIR)/$(TOPNAME)
+VSRCS = $(YSYXSOC_FULL_V)
+VINCDIRS = $(YSYXSOC_PERIP_INCDIRS)
+VM_PREFIX = $(OBJ_DIR)/V$(SOC_TOPNAME)
 
 CSRC_DIR=./csrc
 CSRCS=$(shell find $(CSRC_DIR) -path "$(CSRC_DIR)/Test" -prune -o -path "$(CSRC_DIR)/tools/cachesim" -prune -o -path "$(CSRC_DIR)/tools/branchsim" -prune -o -path "$(CSRC_DIR)/tools/dcachesim" -prune -o -name "*.cpp" -print 2>/dev/null)
-# NW: Kconfig/NPCConfigGEN 已移除。RV32E 参数将直接在 RTL 中固定，
-# 构建脚本暂时保留这些空变量，等待新的 tapeout 构建流程接管。
-NPC_CONFIG_JSON :=
-NPC_CONFIG_AUTOCONF :=
-NPC_CONFIG_MODULE :=
-NPC_IMAGE_LAYOUT_MODULE :=
-NPC_CONFIG_EFFECTIVE_JSON :=
-NPC_CONFIG_TYPED_JSON :=
-NPC_CONFIG_OVERRIDE_ARGS :=
-
-NPC_BUILD_TOOLS_DIR := $(abspath tools/BuildTools)
-NPC_BUILD_TOOLS_SHARED_HEADERS := $(wildcard $(NPC_HOME)/tools/common/*.h) \
-	$(wildcard $(NPC_HOME)/tools/common/*.ixx)
-NPC_BUILD_TOOLS_SOURCES := $(wildcard $(NPC_BUILD_TOOLS_DIR)/*.cpp) \
-	$(NPC_BUILD_TOOLS_SHARED_HEADERS)
-NPC_BUILD_TOOLS_MODULE := $(NPC_BUILD_TOOLS_DIR)/npc.buildtools.ixx
-NPC_BUILD_TOOLS_CMAKE := $(NPC_BUILD_TOOLS_DIR)/CMakeLists.txt
-NPC_BUILD_TOOLS_BUILD_DIR := $(abspath tools/build/BuildTools)
-NPC_BUILD_TOOLS_STAMP := $(NPC_BUILD_TOOLS_BUILD_DIR)/.built
-NPC_BUILD_TOOLS_JOBS ?= $(shell nproc 2>/dev/null || echo 4)
-$(NPC_BUILD_TOOLS_STAMP): $(NPC_BUILD_TOOLS_SOURCES) $(NPC_BUILD_TOOLS_MODULE) $(NPC_BUILD_TOOLS_CMAKE)
-	@cmake -S "$(NPC_BUILD_TOOLS_DIR)" -B "$(NPC_BUILD_TOOLS_BUILD_DIR)" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$(CXX)"
-	@cmake --build "$(NPC_BUILD_TOOLS_BUILD_DIR)" -j $(NPC_BUILD_TOOLS_JOBS)
-	@touch $@
 
 # 完整 SoC 按固定 RV32E 参数生成。
 
 VERILATOR=verilator
 remove_quote = $(patsubst "%",%,$(1))
-# Kconfig 字符串可能包含空格/逗号（如 bootargs）。patsubst 会按空格拆词，
-# 不能用来去掉这类字符串的引号；这里只删除引号并保留原样。
-unquote_config = $(strip $(subst ",,$(1)))
 NPROC_MAX := $(shell nproc 2>/dev/null || echo 4)
-ifneq ($(CONFIG_BUILD_THREADS),)
-NPROC_REQ := $(call remove_quote,$(CONFIG_BUILD_THREADS))
+ifneq ($(BUILD_THREADS),)
+NPROC_REQ := $(call remove_quote,$(BUILD_THREADS))
 else
 NPROC_REQ := 0
 endif
 NPROC := $(shell if [ "$(NPROC_REQ)" -eq 0 ] 2>/dev/null || [ "$(NPROC_REQ)" -gt "$(NPROC_MAX)" ] 2>/dev/null; then echo $(NPROC_MAX); else echo $(NPROC_REQ); fi)
-ifneq ($(CONFIG_SIM_THREADS),)
-SIM_THREADS_REQ := $(call remove_quote,$(CONFIG_SIM_THREADS))
+ifneq ($(SIM_THREADS),)
+SIM_THREADS_REQ := $(call remove_quote,$(SIM_THREADS))
 else
 SIM_THREADS_REQ := 1
 endif

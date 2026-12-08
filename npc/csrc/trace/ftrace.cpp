@@ -461,7 +461,7 @@ void Ftrace::PrintEventLine(const FtraceEvent &Event) const
 std::expected<void, std::string> InitializeFtrace(
     Ftrace &Trace, const std::filesystem::path &ELFFile, bool ShouldEnable)
 {
-    // Without CONFIG_FTRACE the same --elf input is still useful to SDB's
+    // Without ftrace support the same --elf input is still useful to SDB's
     // generic readelf command, which legitimately accepts ET_REL/ET_DYN.
     // Only runtime function tracing requires absolute ET_EXEC symbol values.
     auto Result{Trace.LoadELF(ELFFile, ShouldEnable)};

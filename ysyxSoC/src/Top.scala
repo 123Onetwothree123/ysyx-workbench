@@ -6,28 +6,23 @@ import freechips.rocketchip.system._
 import freechips.rocketchip.diplomacy.LazyModule
 
 object Config {
-  def hasChipLink: Boolean =
-    SoCConfig.boolean("SOC.chiplink", false)
+  def hasChipLink: Boolean = false
 
-  def sdramUseAXI: Boolean =
-    SoCConfig.boolean("SOC.sdram_use_axi", true)
+  def sdramUseAXI: Boolean = true
 
-  // 内存映射的唯一来源是 Kconfig 的 PMA_PSRAM_*/PMA_SDRAM_*。typed JSON
-  // 的 PMA 字段已经包含这些值，SoC 的 AddressSet 直接读取，避免 RTL
-  // 与 CPU PMA/DTB/C++ 模型各写一份地址。
-  def psramBase: Long = SoCConfig.long("PMA.psram_base", 0x80000000L)
-  def psramSize: Long = SoCConfig.long("PMA.psram_size", 0x00400000L)
-  def sdramBase: Long = SoCConfig.long("PMA.sdram_base", 0xa0000000L)
-  def sdramSize: Long = SoCConfig.long("PMA.sdram_size", 0x02000000L)
-  def mromBase: Long = SoCConfig.long("PMA.mrom_base", 0x20000000L)
-  def mromSize: Long = SoCConfig.long("PMA.mrom_size", 0x00001000L)
-  def flashBase: Long = SoCConfig.long("PMA.flash_base", 0x30000000L)
-  def flashSize: Long = SoCConfig.long("PMA.flash_size", 0x10000000L)
-  def spiBase: Long = SoCConfig.long("PMA.spi_base", 0x10001000L)
-  def spiSize: Long = SoCConfig.long("PMA.spi_size", 0x00001000L)
+  // 固定 RV32E ysyxSoC 地址映射。
+  def psramBase: Long = 0x80000000L
+  def psramSize: Long = 0x00400000L
+  def sdramBase: Long = 0xa0000000L
+  def sdramSize: Long = 0x02000000L
+  def mromBase: Long = 0x20000000L
+  def mromSize: Long = 0x00001000L
+  def flashBase: Long = 0x30000000L
+  def flashSize: Long = 0x10000000L
+  def spiBase: Long = 0x10001000L
+  def spiSize: Long = 0x00001000L
 
-  def linuxMemoryMap: Boolean =
-    SoCConfig.boolean("SOC.memory_map_linux", false)
+  def linuxMemoryMap: Boolean = false
 
   def fastFlashXip: Boolean =
     sys.env.get("SOC_FLASH_XIP_FAST").exists { value =>
@@ -36,22 +31,19 @@ object Config {
         normalized == "true" || normalized == "on"
     }
 
-  def apbCpuFreqMhz: Int = SoCConfig.int("SOC.apb.cpu_freq_mhz", 450)
-  def apbDeviceFreqMhz: Int = SoCConfig.int("SOC.apb.device_freq_mhz", 100)
-  def apbDelayScale: Int = SoCConfig.int("SOC.apb.delay_scale", 64)
-  def axiCpuFreqMhz: Int = SoCConfig.int("SOC.AXI.cpu_freq_mhz", 450)
-  def axiDeviceFreqMhz: Int = SoCConfig.int("SOC.AXI.device_freq_mhz", 100)
-  def axiDelayScale: Int = SoCConfig.int("SOC.AXI.delay_scale", 64)
+  def apbCpuFreqMhz: Int = 450
+  def apbDeviceFreqMhz: Int = 100
+  def apbDelayScale: Int = 64
+  def axiCpuFreqMhz: Int = 450
+  def axiDeviceFreqMhz: Int = 100
+  def axiDelayScale: Int = 64
 
-  def source: String = SoCConfig.source
+  def source: String = "fixed-rv32e"
 }
 
 /** ysyxSoC硬编码器件地址的只读契约导出
   *
-  * 这些常量是SoC RTL的唯一地址来源，必须与npc/params/schema/schema.json
-  * 中 SOC 地址与 PMA 参数的生成结果一致。npc/tools/KconfigContract会解析本文件并在SoC构建前
-  * 比较Kconfig值，本对象初始化时也会校验typed JSON，避免只改一侧导致
-  * 地址漂移。
+  * 这些常量是固定 RV32E ysyxSoC 的唯一地址来源。
   */
 object SoCAddressMap {
   val uartBase = 0x10000000L
@@ -68,50 +60,6 @@ object SoCAddressMap {
   val chiplinkMemSize = 0x40000000L
   val chiplinkMmioBase = 0x40000000L
   val chiplinkMmioSize = 0x40000000L
-
-  private def requireMatch(label: String, path: String, rtl: Long): Unit = {
-    val kconfig = SoCConfig.long(path, rtl)
-    require(
-      kconfig == rtl,
-      s"SoC地址契约不一致：Kconfig ${label}=0x${kconfig.toHexString}，" +
-        s"ysyxSoC SoCAddressMap=0x${rtl.toHexString}"
-    )
-  }
-
-  private def checkKconfig(): Unit = {
-    requireMatch("PMA_UART_BASE", "PMA.uart_base", uartBase)
-    requireMatch("PMA_UART_SIZE", "PMA.uart_size", uartSize)
-    requireMatch("PMA_GPIO_BASE", "PMA.gpio_base", gpioBase)
-    requireMatch("PMA_GPIO_SIZE", "PMA.gpio_size", gpioSize)
-    requireMatch("PMA_KEYBOARD_BASE", "PMA.keyboard_base", keyboardBase)
-    requireMatch("PMA_KEYBOARD_SIZE", "PMA.keyboard_size", keyboardSize)
-    requireMatch("PMA_VGA_BASE", "PMA.vga_base", vgaBase)
-    requireMatch("PMA_VGA_SIZE", "PMA.vga_size", vgaSize)
-    requireMatch("PMA_SRAM_BASE", "PMA.sram_base", sramBase)
-    requireMatch("PMA_SRAM_SIZE", "PMA.sram_size", sramSize)
-    requireMatch(
-      "PMA_CHIPLINK_MMIO_BASE",
-      "PMA.chiplink_mmio_base",
-      chiplinkMmioBase
-    )
-    requireMatch(
-      "PMA_CHIPLINK_MMIO_SIZE",
-      "PMA.chiplink_mmio_size",
-      chiplinkMmioSize
-    )
-    requireMatch(
-      "PMA_CHIPLINK_MEM_BASE",
-      "PMA.chiplink_mem_base",
-      chiplinkMemBase
-    )
-    requireMatch(
-      "PMA_CHIPLINK_MEM_SIZE",
-      "PMA.chiplink_mem_size",
-      chiplinkMemSize
-    )
-  }
-
-  checkKconfig()
 }
 
 class ysyxSoCTop extends Module {

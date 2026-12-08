@@ -2,11 +2,10 @@
 # Chisel/FIRRTL/Verilog 生成与 ysyxSoC RTL
 # ============================================================================
 
-verilog: $(NPC_CONFIG_MODULE) $(NPC_CONFIG_TYPED_JSON)
+verilog:
 	$(call git_commit, "generate verilog")
-	mkdir -p $(CONFIG_BUILD_DIR)
-	env NPC_CONFIG_JSON='$(NPC_CONFIG_TYPED_JSON)' \
-		mill -i runMain Elaborate --target-dir $(CONFIG_BUILD_DIR)
+	mkdir -p $(RTL_BUILD_DIR)
+	mill -i runMain Elaborate --target-dir $(RTL_BUILD_DIR)
 
 reformat:
 	mill -i __.reformat
@@ -23,9 +22,8 @@ bsp:
 .PHONY: ysyxsoc-verilog-force
 ysyxSoC-verilog-force:
 
-$(YSYXSOC_FULL_V): ysyxsoc-verilog-force $(NPC_CONFIG_TYPED_JSON)
+$(YSYXSOC_FULL_V): ysyxsoc-verilog-force
 	@echo "[ysyxSoC] (re)building ysyxSoC ..."
 	@$(MAKE) -C $(YSYXSOC_DIR) \
-		NPC_CONFIG_JSON='$(NPC_CONFIG_TYPED_JSON)' \
 		$(YSYXSOC_FLASH_XIP_ENV) \
 		verilog

@@ -41,7 +41,7 @@ int main(int argc, char const *argv[])
         WriteDseCSV(table, std::filesystem::path{BRANCHSIM_DIR} / "TestResult",
                     std::filesystem::path{trace_path}.stem().string());
 #else
-        // 手动：用 Kconfig 参数对比所有算法。
+        // 手动：用固定 BTB/RAS 参数对比所有算法。
         BPConfig config{};
         BPAlgorithmsType algos{config};
         auto table{Run(algos, trace)};

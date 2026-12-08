@@ -48,23 +48,9 @@ AM 提供三个独立的 RV64GC 目标，与原有 RV64IM 目标并存：
 yield 与时钟中断切换后的隔离，并提供 check-isa 审计 ELF 的
 rv64gc/lp64d、F/D/C 指令和软浮点 helper。
 
-注意：NPC 的 rv64_fd_defconfig 使用 clint_mtip 定时器路径，S 模式
-AM 只委托 STIP（cause 5），因此该配置下不会产生时钟中断，测试仍会
-通过 yield 切换完成浮点上下文校验；NEMU 的 F/D 配置使用 STIP，
-可以观察到时钟中断抢占。需要 NPC 时钟中断时，应使用 RV64 + direct_stip
-的 NPC 配置，这属于硬件配置选择，AM 不会把 M 模式 MTIP 冒充成
-S 模式 STIP。
-
-Nanos-lite + Navy-apps 的 RV64GC 使用方式：
-
-  ARCH=riscv64gc-npc  ->  ISA=riscv64gc  ->  navy-apps/scripts/riscv64gc.mk
-  ISA=riscv64gc       ->  -march=rv64gc_zicsr_zifencei -mabi=lp64d
-
-Nanos-lite 的 `update` 会把 `ISA=riscv64gc VME=1` 传给 Navy-apps，
-用户程序和内核因此使用同一套 lp64d ABI。NPC 侧需要
-`make rv64_nanos_gc_defconfig`（RV64IMAFDC、Sv39、S/U、
-ICache/DCache、direct STIP），它不构建 Linux。完整命令见
-nanos-lite/README.md 和 navy-apps/README.md。
+注意：NPC 当前使用 clint_mtip 定时器路径，S 模式 AM 只委托 STIP
+（cause 5），因此不会产生时钟中断，测试仍会通过 yield 切换完成浮点
+上下文校验；NEMU 的 F/D 配置使用 STIP，可以观察到时钟中断抢占。
 
 CONTACTS
 

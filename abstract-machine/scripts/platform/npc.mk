@@ -11,15 +11,14 @@ AM_SRCS := riscv/npc/start.S \
 CFLAGS    += -fdata-sections -ffunction-sections
 LDSCRIPTS += $(AM_HOME)/scripts/linker.ld
 NPC_HOME ?= $(abspath $(AM_HOME)/../npc)
--include $(NPC_HOME)/include/config/auto.conf
 
-# direct-NPC的物理地址布局跟随Kconfig，缺省值保持历史行为
-NPC_RAM_BASE ?= $(or $(CONFIG_NPC_RAM_BASE),0x80000000)
-NPC_RAM_SIZE ?= $(or $(CONFIG_NPC_RAM_SIZE),0x04000000)
-PMA_UART_BASE ?= $(or $(CONFIG_PMA_UART_BASE),0x10000000)
-PMA_UART_SIZE ?= $(or $(CONFIG_PMA_UART_SIZE),0x00001000)
-PMA_CLINT_BASE ?= $(or $(CONFIG_PMA_CLINT_BASE),0x02000000)
-PMA_CLINT_SIZE ?= $(or $(CONFIG_PMA_CLINT_SIZE),0x00010000)
+# 固定 RV32E NPC 物理地址布局。
+NPC_RAM_BASE ?= 0x80000000
+NPC_RAM_SIZE ?= 0x04000000
+PMA_UART_BASE ?= 0x10000000
+PMA_UART_SIZE ?= 0x00001000
+PMA_CLINT_BASE ?= 0x02000000
+PMA_CLINT_SIZE ?= 0x00010000
 
 LDFLAGS   += --defsym=_pmem_start=$(NPC_RAM_BASE) --defsym=_entry_offset=0x0
 CFLAGS    += -DAM_NPC_RAM_BASE=$(NPC_RAM_BASE) \
@@ -28,14 +27,14 @@ CFLAGS    += -DAM_NPC_RAM_BASE=$(NPC_RAM_BASE) \
              -DAM_PMA_UART_SIZE=$(PMA_UART_SIZE) \
              -DAM_PMA_CLINT_BASE=$(PMA_CLINT_BASE) \
              -DAM_PMA_CLINT_SIZE=$(PMA_CLINT_SIZE)
-CACHE_PADDING ?= $(or $(CONFIG_CACHE_PADDING),0)
+CACHE_PADDING ?= 0
 LDFLAGS   += --defsym=_cache_padding=$(CACHE_PADDING)
 LDFLAGS   += --gc-sections -e _start
 
-# The in-core mtime counter advances once per CPU clock.  Pass the configured
+# The in-core mtime counter advances once per CPU clock.  Pass the fixed
 # target clock to AM at compile time instead of probing a non-existent MMIO
 # frequency register at run time.
-AM_TIMER_FREQ_MHZ ?= $(or $(CONFIG_SYNTH_FREQ),450)
+AM_TIMER_FREQ_MHZ ?= 450
 CFLAGS += -DAM_TIMER_FREQ_MHZ=$(AM_TIMER_FREQ_MHZ)
 
 MAINARGS_MAX_LEN = 64

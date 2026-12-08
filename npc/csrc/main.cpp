@@ -68,20 +68,20 @@ int main(int argc, char const *argv[])
         {
             return failBeforeDUT(
                 "当前配置关闭 SIMULATION_ABI，仿真器没有 custom halt 退出路径；"
-                "请启用 CONFIG_SIMULATION_ABI");
+                "当前构建未启用仿真 ABI");
         }
         if (options->GetBatchMode())
         {
             return failBeforeDUT(
                 "当前配置关闭 SIMULATION_ABI，批处理模式没有 custom halt 退出路径；"
-                "请启用 CONFIG_SIMULATION_ABI");
+                "当前构建未启用仿真 ABI");
         }
     }
     if constexpr (!npc::HasSDB)
     {
         if (options->GetBatchMode())
         {
-            return failBeforeDUT("--batch 需要在构建时启用 CONFIG_SDB");
+            return failBeforeDUT("--batch 需要 SDB 支持");
         }
     }
     auto load{ImageLoader::LoadFromCLI(*options, simulation)};
@@ -145,7 +145,7 @@ int main(int argc, char const *argv[])
     }
     // 先复位 DUT，再同步 REF；非 x0 无 ISA 复位值。
     dut.reset();
-    // CONFIG_DIFFTEST=n 时也显式拒绝 --diff。
+    // 未启用 DiffTest 时也显式拒绝 --diff。
     if (options->GetDiffFile())
     {
         if (!load)

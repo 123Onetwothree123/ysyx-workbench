@@ -37,17 +37,17 @@ else
 NPC_VERILOG_PREREQ := verilog
 endif
 
-# 仅用于性能记录的简短摘要；硬件有效值以 effective JSON 的 SHA256 为准。
-PERF_CONFIG_SUMMARY = XLEN=32;SOC_XLEN=32;CHIPLINK=$(or $(CONFIG_CHIPLINK),n);SDRAM_USE_AXI=$(or $(CONFIG_SDRAM_USE_AXI),y);SYNTH_FREQ=$(or $(CONFIG_SYNTH_FREQ),450)
+# 固定 RV32E 平台的性能摘要；配置来源是手写的 npc/csrc/NPCConfig.ixx。
+PERF_CONFIG_SUMMARY = XLEN=32;SOC_XLEN=32;CHIPLINK=n;SDRAM_USE_AXI=y;SYNTH_FREQ=450
 
 .PHONY: perf-build-metadata
-perf-build-metadata: verilog $(NPC_CONFIG_EFFECTIVE_JSON)
+perf-build-metadata: verilog
 	@set -eu; \
 	mkdir -p "$(dir $(PERF_BUILD_METADATA))"; \
 	tmp="$(PERF_BUILD_METADATA).tmp.$$$$"; \
 	summary='$(PERF_CONFIG_SUMMARY)'; \
-	config_sha256=$$(sha256sum "$(NPC_CONFIG_EFFECTIVE_JSON)" | cut -d' ' -f1); \
-	soc_rtl="$(abspath $(CONFIG_BUILD_DIR)/RISCV.sv)"; \
+	config_sha256=$$(sha256sum "$(abspath $(CSRC_DIR)/NPCConfig.ixx)" | cut -d' ' -f1); \
+	soc_rtl="$(abspath $(RTL_BUILD_DIR)/RISCV.sv)"; \
 	test -f "$$soc_rtl"; \
 	soc_sha256=$$(sha256sum "$$soc_rtl" | cut -d' ' -f1); \
 	commit=$$(git -C "$(NPC_HOME)" rev-parse --short=12 HEAD 2>/dev/null || printf '%s' unknown); \
@@ -80,36 +80,16 @@ YOSYS_STA_HOME ?= $(abspath $(NPC_HOME)/../yosys-sta)
 # identity subdirectory prevents two concurrent builds (or two synthesis
 # strategies for the same RTL) from sharing a synth_stat.txt.
 SYNTH_OUTPUT_BASE ?= $(abspath $(BUILD_DIR)/yosys-sta)
-override SYNTH_FREQ := $(or $(call remove_quote,$(CONFIG_SYNTH_FREQ)),450)
-ifneq ($(CONFIG_PDK),)
-PDK_VALUE = $(call remove_quote,$(CONFIG_PDK))
-else
-PDK_VALUE = icsprout55
-endif
-
-ifneq ($(CONFIG_SYNTH_STRATEGY_TYPE),)
-SYNTH_STRATEGY_TYPE = $(call remove_quote,$(CONFIG_SYNTH_STRATEGY_TYPE))
-else
-SYNTH_STRATEGY_TYPE = AREA
-endif
-ifneq ($(CONFIG_SYNTH_STRATEGY_IDX),)
-SYNTH_STRATEGY_IDX = $(call remove_quote,$(CONFIG_SYNTH_STRATEGY_IDX))
-else
-SYNTH_STRATEGY_IDX = 0
-endif
-ifeq ($(CONFIG_SYNTH_NOMAP),y)
-SYNTH_NOMAP = 1
-else
-SYNTH_NOMAP = 0
-endif
-ifeq ($(CONFIG_SYNTH_NOABC),y)
-SYNTH_NOABC = 1
-else
-SYNTH_NOABC = 0
-endif
+SYNTH_FREQ ?= 450
+PDK ?= icsprout55
+PDK_VALUE = $(PDK)
+SYNTH_STRATEGY_TYPE ?= AREA
+SYNTH_STRATEGY_IDX ?= 0
+SYNTH_NOMAP ?= 0
+SYNTH_NOABC ?= 0
 
 SYNTH_DESIGN = RISCV
-SYNTH_RTL_FILES = $(abspath $(CONFIG_BUILD_DIR)/RISCV.sv)
+SYNTH_RTL_FILES = $(abspath $(RTL_BUILD_DIR)/RISCV.sv)
 
 # The identity directory is deliberately reusable.  Publish an invalid
 # manifest and delete the exact old area report before each run, so a failed

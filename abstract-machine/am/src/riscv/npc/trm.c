@@ -6,7 +6,7 @@ extern char _heap_start;
 int main(const char *args);
 
 extern char _pmem_start;
-// direct-NPC的RAM窗口跟随Kconfig，缺省值保持0x80000000和64MiB
+// direct-NPC 的 RAM 窗口使用固定布局：0x80000000 起 64MiB。
 #ifndef AM_NPC_RAM_SIZE
 #define AM_NPC_RAM_SIZE (64 * 1024 * 1024)
 #endif

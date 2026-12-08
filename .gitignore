@@ -3,16 +3,7 @@
 !*/
 !/nemu/*
 !/nexus-am/*
-!/nanos-lite/*
-!/navy-apps/*
 !/npc/*
-!/npc/out/*
-!/npc/rtl/**
-# ysyxSoC 的 JSON 配置读取器：顶层 .gitignore 默认忽略未列出的新文件，
-# 这里显式放行，保证 SoC 配置源与 Makefile 改动一起进入版本管理。
-!/ysyxSoC/src/SoCConfig.scala
-!/ysyxSoC/src/amba/AXI4Upsizer.scala
-!/ysyxSoC/src/amba/AXI4AddressExtender.scala
 !/yosys-sta/*
 !/riscv-arch-test-am
 !/riscv-tests
@@ -34,8 +25,7 @@
 /vendor/**/obj_dir/
 
 
-# 实验构建目录、结果目录不纳入版本管理
-/npc/build-*/
+# 实验结果目录不纳入版本管理
 !/riscv-tests-am/**
 !/rt-thread-am/**
 !/riscv-arch-test-am/**

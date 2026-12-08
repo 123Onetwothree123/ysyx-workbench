@@ -9,7 +9,7 @@
  * RV32 使用标准 Sv32（2 级、10+10 位 VPN、4B PTE、satp.MODE=1）；
  * RV64 使用标准 Sv39（3 级、9+9+9 位 VPN、8B PTE、satp.MODE=8）。
  * NPC 核在 M 模式旁路翻译，S/U 模式经 satp 翻译。这里按 AM 的 VME
- * 接口建立内核/用户页表，物理地址图跟随Kconfig的PMA配置：
+ * 接口建立内核/用户页表，物理地址图使用固定 PMA 配置：
  *   - CLINT     AM_PMA_CLINT_BASE, AM_PMA_CLINT_SIZE
  *   - UART      AM_PMA_UART_BASE
  *   - RAM       _pmem_start, AM_NPC_RAM_SIZE
@@ -220,7 +220,7 @@ void map(AddrSpace *as, void *va, void *pa, int prot) {
   uint32_t vpn0 = (vaddr >> VME_PAGE_SHIFT) & VME_INDEX_MASK;
 
   // NPC 的 PMA/MMU 已负责物理地址合法性；AM 这里不实现 W^X 保护，
-  // RWX 统一置 1，A/D 预置 1（当前 profile 使用 AD_FAULT 检查）。
+  // RWX 统一置 1，A/D 预置 1（当前实现使用 AD_FAULT 检查）。
   // 只有用户地址空间中的页设置 U 位，内核页保持 U=0。
   uintptr_t is_user = vaddr >= (uintptr_t)as->area.start &&
                       vaddr < (uintptr_t)as->area.end;

@@ -3,76 +3,23 @@ cmake_minimum_required(VERSION 3.21)
 set(PRJ_DIR   ${CMAKE_CURRENT_SOURCE_DIR})
 set(SRC_DIR   ${PRJ_DIR}/src)
 set(BLD_DIR   ${CMAKE_CURRENT_BINARY_DIR})
-set(NPC_BUILD ${PRJ_DIR}/../../../tools/build)
-set(CONF      ${NPC_BUILD}/c_conf)
-set(MCONF     ${NPC_BUILD}/c_mconf)
-set(KCONFIG   ${PRJ_DIR}/Kconfig)
-set(AUTO_CONF ${PRJ_DIR}/include/config/auto.conf)
 
-# 同步 kconfig → .config & auto.conf
-if(EXISTS "${PRJ_DIR}/.config")
-    execute_process(COMMAND ${CONF} -s --syncconfig ${KCONFIG}
-        WORKING_DIRECTORY ${PRJ_DIR})
-else()
-    execute_process(COMMAND ${CONF} -s --olddefconfig ${KCONFIG}
-        WORKING_DIRECTORY ${PRJ_DIR})
-endif()
-
-# 解析 auto.conf
-if(EXISTS "${AUTO_CONF}")
-    include(${PRJ_DIR}/scripts/read_config.cmake)
-endif()
-
-if(CONFIG_CC_COMPILE_COMMANDS STREQUAL "y")
-    set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-endif()
-
-
-
-
-# 编译器一致性校验 (切换编译器需 rm -rf build)
-if(DEFINED CMAKE_CXX_COMPILER AND DEFINED CONFIG_CC AND NOT CONFIG_CC STREQUAL "")
-    get_filename_component(CXX_SHORT "${CMAKE_CXX_COMPILER}" NAME)
-    if(NOT CXX_SHORT STREQUAL "${CONFIG_CC}")
-        message(WARNING "CMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER} 与 Kconfig 中 CONFIG_CC=${CONFIG_CC} 不一致")
-        message(WARNING "切换编译器需执行: rm -rf build && cmake -B build")
-    endif()
-endif()
-
-if(DEFINED CONFIG_CC AND NOT CONFIG_CC STREQUAL "")
-    if(NOT DEFINED CMAKE_CXX_COMPILER OR CMAKE_CXX_COMPILER STREQUAL "")
-        set(CMAKE_CXX_COMPILER "${CONFIG_CC}")
-    endif()
-endif()
+# 固定默认参数；可通过 cmake -D 覆盖。
+set(CACHE_BLOCK_SIZE 4 CACHE STRING "Cache block size")
+set(CACHE_NUM_BLOCKS 16 CACHE STRING "Cache block count")
+set(CACHE_WAYS 1 CACHE STRING "Cache associativity")
+set(REPL_POLICY 0 CACHE STRING "0=FIFO, 1=LRU, 2=Random")
+set(RUN_MODE 0 CACHE STRING "0=manual, 1=DSE")
+set(STDLIB_LIBCXX OFF CACHE BOOL "Use libc++ with Clang")
 
 project(cachesim LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# 收集编译和链接标志
-set(CXX_FLAGS -std=c++26)
+set(CXX_FLAGS -std=c++26 -O2)
 set(LD_FLAGS)
 
-macro(add_cxx flag)
-    list(APPEND CXX_FLAGS ${flag})
-endmacro()
-macro(add_ld flag)
-    list(APPEND LD_FLAGS ${flag})
-endmacro()
-
-macro(if_y var flag)
-    if(${var} STREQUAL "y")
-        list(APPEND CXX_FLAGS ${flag})
-    endif()
-endmacro()
-macro(if_y_both var flag)
-    if(${var} STREQUAL "y")
-        list(APPEND CXX_FLAGS ${flag})
-        list(APPEND LD_FLAGS ${flag})
-    endif()
-endmacro()
-
-# 编译器类型检测
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     set(IS_CLANG TRUE)
 else()
@@ -80,50 +27,17 @@ else()
     list(APPEND CXX_FLAGS -fmodules)
 endif()
 
-# 标准库 (仅 Clang 需要 -stdlib= 标志, GCC 默认 libstdc++)
-if(IS_CLANG AND DEFINED CONFIG_STDLIB_FLAG AND NOT CONFIG_STDLIB_FLAG STREQUAL "")
-    add_cxx("${CONFIG_STDLIB_FLAG}")
-endif()
-if(DEFINED CONFIG_CC_OPT AND NOT CONFIG_CC_OPT STREQUAL "")
-    add_cxx("${CONFIG_CC_OPT}")
-endif()
-if(DEFINED CONFIG_LD_FLAG AND NOT CONFIG_LD_FLAG STREQUAL "")
-    add_ld("${CONFIG_LD_FLAG}")
+if(IS_CLANG AND STDLIB_LIBCXX)
+    list(APPEND CXX_FLAGS -stdlib=libc++)
+    list(APPEND LD_FLAGS -stdlib=libc++)
 endif()
 
-if_y_both(CONFIG_CC_LTO "-flto")
-
-if(CONFIG_MARCH_NATIVE STREQUAL "y")
-    add_cxx("-march=native")
-elseif(CONFIG_MARCH_CUSTOM STREQUAL "y" AND DEFINED CONFIG_MARCH_CUSTOM_VALUE)
-    add_cxx("-march=${CONFIG_MARCH_CUSTOM_VALUE}")
-endif()
-
-if_y(CONFIG_CC_WERROR "-Werror")
-if_y(CONFIG_CC_WALL "-Wall")
-if_y(CONFIG_CC_WALL "-Wextra")
-if_y(CONFIG_CC_WCONVERSION "-Wconversion")
-if_y(CONFIG_CC_PEDANTIC "-Wpedantic")
-if_y(CONFIG_CC_DEBUG "-g")
-if_y_both(CONFIG_CC_ASAN "-fsanitize=address")
-if_y_both(CONFIG_CC_UBSAN "-fsanitize=undefined")
-
-# 标准库硬化 (P3471): libstdc++ 单级开关, libc++ 按挡位
-if(CONFIG_LIB_HARDENING STREQUAL "y")
-    if(CONFIG_STDLIB_LIBCXX STREQUAL "y")
-        add_cxx("-D_LIBCPP_HARDENING_MODE=${CONFIG_LIB_HARDENING_MODE}")
-    else()
-        add_cxx("-D_GLIBCXX_ASSERTIONS")
-    endif()
-endif()
-
-# cache 参数注入编译定义
 list(APPEND CXX_FLAGS
     -DCACHE_BLOCK_SIZE=${CACHE_BLOCK_SIZE}
     -DCACHE_NUM_BLOCKS=${CACHE_NUM_BLOCKS}
     -DCACHE_WAYS=${CACHE_WAYS}
     -DCACHE_REPL_POLICY=${REPL_POLICY}
-    -DRUN_MODE=${CONFIG_RUN_MODE}
+    -DRUN_MODE=${RUN_MODE}
     -DCACHESIM_DIR=\"${PRJ_DIR}\"
 )
 
@@ -133,7 +47,7 @@ list(APPEND CXX_FLAGS
 #   Clang + libc++ (LLVM)      → libc++ 自带 std.cppm (/usr/share/libc++/v1/)
 set(STD_MODULE_OBJ ${BLD_DIR}/std_module.o)
 
-if(IS_CLANG AND CONFIG_STDLIB_LIBCXX STREQUAL "y")
+if(IS_CLANG AND STDLIB_LIBCXX)
     # 使用 libc++ 的 std.cppm
     set(STD_MODULE_SRC /usr/share/libc++/v1/std.cppm)
     set(PCM_DIR ${BLD_DIR}/pcm_cache)
@@ -327,20 +241,7 @@ endif()
 if(LD_FLAGS)
     target_link_options(cachesim PRIVATE ${LD_FLAGS})
 endif()
-if(IS_CLANG)
-    if(CONFIG_STDLIB_LIBCXX STREQUAL "y")
-        # libc++: 显式链接 libc++ 与 libc++abi
-        target_link_libraries(cachesim PRIVATE c++ c++abi)
-    endif()
+if(IS_CLANG AND STDLIB_LIBCXX)
+    # libc++: 显式链接 libc++ 与 libc++abi
+    target_link_libraries(cachesim PRIVATE c++ c++abi)
 endif()
-
-# menuconfig 目标
-add_custom_target(menuconfig
-    COMMAND TERM=xterm LC_ALL=C.utf8 ${MCONF} ${KCONFIG}
-    COMMAND ${CONF} -s --syncconfig ${KCONFIG}
-    COMMAND ${CMAKE_COMMAND} -E remove -f ${BLD_DIR}/CMakeCache.txt
-    COMMAND ${CMAKE_COMMAND} ${SRC_DIR} -B ${BLD_DIR}
-    WORKING_DIRECTORY ${SRC_DIR}
-    USES_TERMINAL
-    COMMENT "运行 menuconfig..."
-)

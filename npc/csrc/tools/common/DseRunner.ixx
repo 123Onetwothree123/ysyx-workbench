@@ -5,7 +5,7 @@ import ThreadPool;
 
 export namespace common
 {
-// 替换策略编号；与 cachesim Kconfig 的 REPL_POLICY 数值一致。
+// 替换策略编号；与 cachesim 的 REPL_POLICY 数值一致。
 enum struct ReplacementPolicy : unsigned
 {
     FIFO = 0,

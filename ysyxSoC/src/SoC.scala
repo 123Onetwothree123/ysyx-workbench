@@ -47,8 +47,7 @@ class ysyxSoCASIC(implicit p: Parameters) extends LazyModule {
       Some(AXI4SlaveNodeGenerator(p(ExtBus), ChipLinkParam.allSpace))
     else None
 
-  // UART/GPIO/KEYBOARD/VGA/SRAM地址由SoCAddressMap统一导出，
-  // Kconfig契约检查保证其与PMA_*配置一致
+  // UART/GPIO/KEYBOARD/VGA/SRAM 地址由 SoCAddressMap 统一导出。
   val luart = LazyModule(
     new APBUart16550(
       AddressSet.misaligned(SoCAddressMap.uartBase, SoCAddressMap.uartSize)
@@ -78,8 +77,8 @@ class ysyxSoCASIC(implicit p: Parameters) extends LazyModule {
         AddressSet.misaligned(Config.flashBase, Config.flashSize) // XIP flash
     )
   )
-  // PSRAM/SDRAM 地址来自 Kconfig PMA，和 CPU PMA、C++ SoC 模型、
-  // DTB 保持同一张映射。默认 ACT 布局仍是 0x80000000/0xa0000000。
+  // PSRAM/SDRAM 地址来自固定 RV32E SoC 映射，和 CPU PMA、C++ SoC 模型
+  // 保持同一张映射。默认 ACT 布局仍是 0x80000000/0xa0000000。
   val psramAddressSet =
     AddressSet.misaligned(Config.psramBase, Config.psramSize)
   val sdramAddressSet =

@@ -5,31 +5,12 @@ ifndef NPC_CSRC_DIR
 $(error NPC_CSRC_DIR is not set)
 endif
 
-# 顶层 Makefile 会传入当前 config hash 下的投影模块路径；独立调用本
-# wrapper 时仍回退到仓库内的兼容路径。
-NPC_CONFIG_MODULE ?= $(NPC_CSRC_DIR)/generated/NPCConfigModule.ixx
-NPC_IMAGE_LAYOUT_MODULE ?= $(NPC_CSRC_DIR)/generated/BoardImageLayout.ixx
+# 固定 RV32E 配置模块，手写维护，不再由旧配置生成器产出。
+NPC_FIXED_CONFIG := $(NPC_CSRC_DIR)/NPCConfig.ixx
+NPC_BOARD_LAYOUT := $(NPC_CSRC_DIR)/image/BoardImageLayout.ixx
 # 性能表由顶层 Makefile 在构建前生成；独立调用本 wrapper 时使用默认
 # 的 build/generated/perf 兼容路径。
 NPC_PERF_GEN_DIR ?= $(abspath $(NPC_CSRC_DIR)/../build/generated/perf)
-NPC_CONFIG_JSON := $(abspath $(NPC_CSRC_DIR)/../include/generated/NPCConfigFlat.json)
-NPC_CONFIG_EFFECTIVE_JSON ?=
-ifneq ($(wildcard $(NPC_CONFIG_EFFECTIVE_JSON)),)
-NPC_CONFIG_EXTERNAL_MODULE := 1
-endif
-NPC_CONFIG_BOARD_FILES := $(wildcard $(NPC_CSRC_DIR)/../params/boards/*.json)
-NPC_CONFIG_GEN_DIR := $(abspath $(NPC_CSRC_DIR)/../tools/NPCConfigGEN)
-NPC_CONFIG_GEN_SOURCES := $(wildcard $(NPC_CONFIG_GEN_DIR)/*.cpp) \
-	$(wildcard $(NPC_CONFIG_GEN_DIR)/JsonConfig/*.cpp) \
-	$(wildcard $(NPC_CONFIG_GEN_DIR)/DeriveConfig/*.cpp) \
-	$(wildcard $(NPC_CONFIG_GEN_DIR)/ModuleConfig/*.cpp) \
-	$(wildcard $(NPC_CONFIG_GEN_DIR)/TypedConfig/*.cpp)
-NPC_CONFIG_GEN_MODULE := $(NPC_CONFIG_GEN_DIR)/npc.configgen.ixx
-NPC_CONFIG_GEN_CMAKE := $(NPC_CONFIG_GEN_DIR)/CMakeLists.txt
-NPC_CONFIG_GEN_BUILD_DIR := $(abspath $(NPC_CSRC_DIR)/../tools/build/NPCConfigGEN)
-NPC_CONFIG_GEN_BIN := $(abspath $(NPC_CSRC_DIR)/../tools/build/NPCConfigGenerator)
-include $(NPC_CONFIG_GEN_DIR)/build.mk
-NPC_CONFIG_OVERRIDE_ARGS := $(foreach item,$(filter CONFIG_%,$(MAKEOVERRIDES)),--set '$(item)')
 
 NPC_BUILD_WRAPPER := $(abspath $(firstword $(MAKEFILE_LIST)))
 
@@ -41,10 +22,7 @@ else
 NPC_COMPILER := gcc
 endif
 
-NPC_AUTO_CONF := $(NPC_CSRC_DIR)/../include/config/auto.conf
--include $(NPC_AUTO_CONF)
-
-ifeq ($(NPC_COMPILER)-$(CONFIG_STDLIB_LIBCXX),clang-y)
+ifeq ($(NPC_COMPILER)-$(NPC_STDLIB_LIBCXX),clang-y)
 NPC_STD_MODULE_SRC := /usr/share/libc++/v1/std.cppm
 NPC_STDLIB_FLAG := -stdlib=libc++
 else
@@ -56,37 +34,13 @@ STD_MODULE_SRC := $(NPC_STD_MODULE_SRC)
 
 STD_MODULE_OBJ := std_module.o
 
-$(NPC_CONFIG_JSON): $(NPC_CSRC_DIR)/../.config $(NPC_CSRC_DIR)/../tools/build/c_conf
-	cd $(NPC_CSRC_DIR)/.. && ./tools/build/c_conf -s --syncconfig Kconfig
-
-ifeq ($(NPC_CONFIG_EXTERNAL_MODULE),1)
-$(NPC_CONFIG_MODULE): $(NPC_CONFIG_EFFECTIVE_JSON)
-	@test -f $@ || { \
-		echo "错误：顶层 Makefile 未生成 $(NPC_CONFIG_MODULE)" >&2; \
-		exit 1; \
-	}
-$(NPC_IMAGE_LAYOUT_MODULE): $(NPC_CONFIG_EFFECTIVE_JSON)
-	@test -f $@ || { \
-		echo "错误：顶层 Makefile 未生成 $(NPC_IMAGE_LAYOUT_MODULE)" >&2; \
-		exit 1; \
-	}
-else
-$(NPC_CONFIG_MODULE) $(NPC_IMAGE_LAYOUT_MODULE) &: $(NPC_CONFIG_JSON) $(NPC_CONFIG_GEN_BIN) $(NPC_CONFIG_BOARD_FILES)
-	@mkdir -p "$(dir $(NPC_CONFIG_MODULE))" "$(dir $(NPC_IMAGE_LAYOUT_MODULE))"
-	$(NPC_CONFIG_GEN_BIN) \
-		--config-json $(NPC_CONFIG_JSON) \
-		$(NPC_CONFIG_OVERRIDE_ARGS) \
-		--output $(NPC_CONFIG_MODULE) \
-		--image-layout-output $(NPC_IMAGE_LAYOUT_MODULE)
-endif
-
 NPC_IMPORT_HEADERS := $(shell grep -rhoP '(?<=import <)[^>]+' $(NPC_CSRC_DIR) --include='*.ixx' --include='*.cpp' 2>/dev/null | sort -u)
 
 # BoardImageLayout 依赖 ImageLayout。
 NPC_IXX_SRCS := \
-  $(NPC_CONFIG_MODULE) \
+  $(NPC_FIXED_CONFIG) \
   $(NPC_CSRC_DIR)/image/ImageLayout.ixx \
-  $(NPC_IMAGE_LAYOUT_MODULE) \
+  $(NPC_BOARD_LAYOUT) \
   $(NPC_CSRC_DIR)/Platform.ixx \
   $(NPC_CSRC_DIR)/TargetTop.ixx \
   $(NPC_CSRC_DIR)/io/Output.ixx \
@@ -180,7 +134,7 @@ npc_build_signature_force:
 
 npc_shell_quote = '$(subst ','"'"',$(1))'
 
-.npc_build_signature: $(NPC_CONFIG_MODULE) npc_build_signature_force
+.npc_build_signature: $(NPC_FIXED_CONFIG) npc_build_signature_force
 	@set -eu; \
 	 tmp=$@.tmp; \
 	 cxx_frontend=$$(command -v '$(firstword $(CXX))' 2>/dev/null || printf '%s' unavailable); \
@@ -204,7 +158,7 @@ npc_shell_quote = '$(subst ','"'"',$(1))'
 	     $(call npc_shell_quote,NPC_STD_MODULE_SRC=$(strip $(NPC_STD_MODULE_SRC))) \
 	     $(call npc_shell_quote,NPC_STDLIB_FLAG=$(strip $(NPC_STDLIB_FLAG))) \
 	     $(call npc_shell_quote,NPC_MODULE_DEP_FLAGS=$(strip $(NPC_MODULE_DEP_FLAGS))) \
-	     $(call npc_shell_quote,CONFIG_STDLIB_LIBCXX=$(strip $(CONFIG_STDLIB_LIBCXX))) \
+	     $(call npc_shell_quote,NPC_STDLIB_LIBCXX=$(strip $(NPC_STDLIB_LIBCXX))) \
 	     $(call npc_shell_quote,VM_USER_CFLAGS=$(strip $(VM_USER_CFLAGS))) \
 	     $(call npc_shell_quote,LDFLAGS=$(strip $(LDFLAGS))) \
 	     $(call npc_shell_quote,LOADLIBES=$(strip $(LOADLIBES))) \
@@ -222,9 +176,7 @@ npc_shell_quote = '$(subst ','"'"',$(1))'
 	   $(LINK) --version 2>&1; \
 	   printf '%s\n' 'LINK_VERSION_END'; \
 	   printf 'WRAPPER_SHA256='; sha256sum '$(NPC_BUILD_WRAPPER)' | cut -d' ' -f1; \
-	   printf 'CONFIG_MODULE_SHA256='; sha256sum '$(NPC_CONFIG_MODULE)' | cut -d' ' -f1; \
-	   printf 'AUTO_CONF_SHA256='; \
-	   if test -f '$(NPC_AUTO_CONF)'; then sha256sum '$(NPC_AUTO_CONF)' | cut -d' ' -f1; else printf '%s\n' missing; fi; \
+	   printf 'NPC_MODULE_SHA256='; sha256sum '$(NPC_FIXED_CONFIG)' | cut -d' ' -f1; \
 	 } > "$$tmp"; \
 	 if test -f $@ && cmp -s "$$tmp" $@; then \
 	   rm -f "$$tmp"; \
@@ -266,13 +218,13 @@ $(STD_MODULE_OBJ): $(STD_MODULE_SRC) .npc_build_signature
 	$(CXX) $(CPPFLAGS) $(NPC_USER_CXXFLAGS) $(NPC_MODULE_DEP_FLAGS) -x c++ -c $< -o $@
 
 define NPC_GCC_MODULE_RULE
-$(call npc_module_obj,$(1)): $(1) $(NPC_CONFIG_MODULE) .npc_build_signature .npc_top_header_signature $(NPC_HEADER_GCM)
+$(call npc_module_obj,$(1)): $(1) $(NPC_FIXED_CONFIG) .npc_build_signature .npc_top_header_signature $(NPC_HEADER_GCM)
 	@echo "  CXX MODULE $(notdir $(1))"
 	$(CXX) $(CPPFLAGS) $(NPC_USER_CXXFLAGS) $(NPC_MODULE_DEP_FLAGS) -x c++ -c $(1) -o $(call npc_module_obj,$(1))
 endef
 $(foreach src,$(NPC_IXX_SRCS),$(eval $(call NPC_GCC_MODULE_RULE,$(src))))
 
-.npc_modules_built: $(STD_MODULE_OBJ) $(NPC_MODULE_OBJS_IXX) $(NPC_HEADER_GCM) $(NPC_IXX_SRCS) $(NPC_CONFIG_MODULE) $(STD_MODULE_SRC) .npc_top_header_signature .npc_build_signature
+.npc_modules_built: $(STD_MODULE_OBJ) $(NPC_MODULE_OBJS_IXX) $(NPC_HEADER_GCM) $(NPC_IXX_SRCS) $(NPC_FIXED_CONFIG) $(STD_MODULE_SRC) .npc_top_header_signature .npc_build_signature
 	@mkdir -p gcm.cache
 	@touch $@
 

@@ -1,7 +1,7 @@
 #include <am.h>
 #include <stdint.h>
 
-// RISC-V标准CLINT的mtime偏移为0xBFF8，基址跟随Kconfig PMA_CLINT_BASE
+// RISC-V 标准 CLINT 的 mtime 偏移为 0xBFF8，基址使用固定 PMA_CLINT_BASE。
 #ifndef AM_PMA_CLINT_BASE
 #define AM_PMA_CLINT_BASE 0x02000000
 #endif

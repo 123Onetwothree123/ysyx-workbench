@@ -147,7 +147,7 @@ auto main(int argc, char* argv[]) -> int
 
     try {
 #if RUN_MODE == 1
-        // Kconfig 选择 DSE 模式。
+        // RUN_MODE=1 选择 DSE 模式。
         dse_run(trace_path.c_str(), bus_width);
 #else
         if (cli.Has("--dse"))
