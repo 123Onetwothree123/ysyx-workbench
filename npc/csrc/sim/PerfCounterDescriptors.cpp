@@ -215,14 +215,9 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
     b.Counters(b.Label(CounterId::WFIInstruction), CounterId::WFIInstruction);
     b.Blank();
     b.Group(PrintGroup::CacheDetail);
-    b.Counters(
-        "  ICache/DCache实际回填", CounterId::ICacheRefill,
-        CounterId::DCacheRefill);
+    b.Counters(b.Label(CounterId::ICacheRefill), CounterId::ICacheRefill);
     b.Counters(b.Label(CounterId::UncachedAccess), CounterId::UncachedAccess);
-    b.Counters(
-        "  ICache/DCache行填充", CounterId::ICacheLineFill,
-        CounterId::DCacheLineFill);
-    b.Counters(b.Label(CounterId::DCacheWriteback), CounterId::DCacheWriteback);
+    b.Counters(b.Label(CounterId::ICacheLineFill), CounterId::ICacheLineFill);
     b.Blank();
     b.Group(PrintGroup::Interrupt);
     b.Counters("  timer/external", CounterId::TimerIRQ, CounterId::ExternalIRQ);
@@ -326,35 +321,6 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
             }
             b.Line(std::format(
                 "  AMAT估算(hit基线=1): {:.1f} 周期", ICacheStats.amat));
-        }
-    }
-    if constexpr (npc::HasDCache)
-    {
-        b.Group(PrintGroup::DCache);
-        b.Line(std::format("  load命中: {} 次", b.Value(CounterId::DCacheHit)));
-        b.Line(std::format(
-            "  可缓存load缺失: {} 次", b.Value(CounterId::DCacheMiss)));
-        const auto DCacheStats{EstimateCachePerformance(
-            stats[CounterId::DCacheHit], stats[CounterId::DCacheMiss],
-            stats[CounterId::DCacheRefillRequestCycle] + stats[CounterId::DCacheRefillResponseCycle])};
-        if (DCacheStats.access_count > 0)
-        {
-            b.Line(std::format(
-                "  load命中率: {:.1f}%", 100.0 * DCacheStats.hit_rate));
-            b.Line(std::format(
-                "  refill AR状态: {} 周期",
-                b.Value(CounterId::DCacheRefillRequestCycle)));
-            b.Line(std::format(
-                "  refill R状态: {} 周期",
-                b.Value(CounterId::DCacheRefillResponseCycle)));
-            if (stats[CounterId::DCacheMiss] > 0)
-            {
-                b.Line(std::format(
-                    "  每个可缓存miss的refill服务周期: {:.1f}",
-                    DCacheStats.miss_service_cycle));
-            }
-            b.Line(std::format(
-                "  AMAT估算(hit基线=1): {:.1f} 周期", DCacheStats.amat));
         }
     }
     return std::move(b.report);

@@ -120,22 +120,6 @@ export inline std::size_t Sample_icache_miss(const PerfSignals &signals) noexcep
 {
     return signals.icache_miss ? 1U : 0U;
 }
-export inline std::size_t Sample_dcache_hit(const PerfSignals &signals) noexcept
-{
-    return signals.dcache_hit ? 1U : 0U;
-}
-export inline std::size_t Sample_dcache_miss(const PerfSignals &signals) noexcept
-{
-    return signals.dcache_miss ? 1U : 0U;
-}
-export inline std::size_t Sample_dcache_refill_req(const PerfSignals &signals) noexcept
-{
-    return signals.dcache_refill_req ? 1U : 0U;
-}
-export inline std::size_t Sample_dcache_refill_resp(const PerfSignals &signals) noexcept
-{
-    return signals.dcache_refill_resp ? 1U : 0U;
-}
 export inline std::size_t Sample_idu_stall_raw(const PerfSignals &signals) noexcept
 {
     return signals.idu_stall_raw ? 1U : 0U;
@@ -224,10 +208,6 @@ export inline std::size_t Sample_icache_refill(const PerfSignals &signals) noexc
 {
     return signals.icache_refill ? 1U : 0U;
 }
-export inline std::size_t Sample_dcache_refill(const PerfSignals &signals) noexcept
-{
-    return signals.dcache_refill ? 1U : 0U;
-}
 export inline std::size_t Sample_timer_irq(const PerfSignals &signals) noexcept
 {
     return signals.timer_irq ? 1U : 0U;
@@ -315,14 +295,6 @@ export inline std::size_t Sample_wbuf_count(const PerfSignals &signals) noexcept
 export inline std::size_t Sample_icache_line_fill(const PerfSignals &signals) noexcept
 {
     return signals.icache_line_fill ? 1U : 0U;
-}
-export inline std::size_t Sample_dcache_line_fill(const PerfSignals &signals) noexcept
-{
-    return signals.dcache_line_fill ? 1U : 0U;
-}
-export inline std::size_t Sample_dcache_writeback(const PerfSignals &signals) noexcept
-{
-    return signals.dcache_writeback ? 1U : 0U;
 }
 export inline std::size_t Sample_irq_pending(const PerfSignals &signals) noexcept
 {

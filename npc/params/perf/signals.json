@@ -165,30 +165,6 @@
     {
       "phase": "POST",
       "type": "bool",
-      "name": "dcache_hit",
-      "port": "perf_dcache_hit"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "dcache_miss",
-      "port": "perf_dcache_miss"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "dcache_refill_req",
-      "port": "perf_dcache_refill_req"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "dcache_refill_resp",
-      "port": "perf_dcache_refill_resp"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
       "name": "idu_stall_raw",
       "port": "perf_idu_stall_raw"
     },
@@ -321,12 +297,6 @@
     {
       "phase": "POST",
       "type": "bool",
-      "name": "dcache_refill",
-      "port": "perf_dcache_refill"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
       "name": "timer_irq",
       "port": "perf_timer_irq"
     },
@@ -455,18 +425,6 @@
       "type": "bool",
       "name": "icache_line_fill",
       "port": "perf_icache_line_fill"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "dcache_line_fill",
-      "port": "perf_dcache_line_fill"
-    },
-    {
-      "phase": "POST",
-      "type": "bool",
-      "name": "dcache_writeback",
-      "port": "perf_dcache_writeback"
     },
     {
       "phase": "POST",

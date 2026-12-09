@@ -232,7 +232,7 @@
       "enabled": "PerfDicArchCounterLsuStallReadAr",
       "sample": "lsu_stall_read_ar",
       "group": "LSUState",
-      "print_label": "  LSU读请求状态(含DCache hit内部握手)"
+      "print_label": "  LSU读请求状态"
     },
     {
       "id": "LSUStallReadR",
@@ -241,7 +241,7 @@
       "enabled": "PerfDicArchCounterLsuStallReadR",
       "sample": "lsu_stall_read_r",
       "group": "LSUState",
-      "print_label": "  LSU读响应状态(含DCache内部等待)"
+      "print_label": "  LSU读响应状态"
     },
     {
       "id": "LSUStallWriteRequest",
@@ -278,42 +278,6 @@
       "sample": "icache_miss",
       "group": "ICache",
       "print_label": "  缺失"
-    },
-    {
-      "id": "DCacheHit",
-      "name": "dcache_hit",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterDcacheHit",
-      "sample": "dcache_hit",
-      "group": "DCache",
-      "print_label": "  load命中"
-    },
-    {
-      "id": "DCacheMiss",
-      "name": "dcache_miss",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterDcacheMiss",
-      "sample": "dcache_miss",
-      "group": "DCache",
-      "print_label": "  可缓存load缺失"
-    },
-    {
-      "id": "DCacheRefillRequestCycle",
-      "name": "dcache_refill_req_cycle",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterDcacheRefillReq",
-      "sample": "dcache_refill_req",
-      "group": "DCache",
-      "print_label": "  refill AR状态"
-    },
-    {
-      "id": "DCacheRefillResponseCycle",
-      "name": "dcache_refill_resp_cycle",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterDcacheRefillResp",
-      "sample": "dcache_refill_resp",
-      "group": "DCache",
-      "print_label": "  refill R状态"
     },
     {
       "id": "IDUStallRaw",
@@ -523,15 +487,6 @@
       "print_label": "ICache"
     },
     {
-      "id": "DCacheRefill",
-      "name": "dcache_refill",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterDcacheRefill",
-      "sample": "dcache_refill",
-      "group": "CacheDetail",
-      "print_label": "DCache"
-    },
-    {
       "id": "TimerIRQ",
       "name": "timer_irq",
       "kind": "counter",
@@ -728,24 +683,6 @@
       "sample": "icache_line_fill",
       "group": "CacheDetail",
       "print_label": "ICache行填充"
-    },
-    {
-      "id": "DCacheLineFill",
-      "name": "dcache_line_fill",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterDcacheLineFill",
-      "sample": "dcache_line_fill",
-      "group": "CacheDetail",
-      "print_label": "DCache行填充"
-    },
-    {
-      "id": "DCacheWriteback",
-      "name": "dcache_writeback",
-      "kind": "counter",
-      "enabled": "PerfDicArchCounterDcacheWriteback",
-      "sample": "dcache_writeback",
-      "group": "CacheDetail",
-      "print_label": "  DCache写直达/store行更新"
     },
     {
       "id": "InterruptPendingCycle",

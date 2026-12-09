@@ -36,7 +36,6 @@ export enum class PrintGroup : std::uint8_t
     LSUFSM,
     LSUState,
     ICache,
-    DCache,
 };
 
 export constexpr std::string_view PrintGroupTitle(PrintGroup group) noexcept
@@ -73,8 +72,6 @@ export constexpr std::string_view PrintGroupTitle(PrintGroup group) noexcept
         return "LSU状态占用分解(非纯AXI stall，B等待可后台重叠):";
     case PrintGroup::ICache:
         return "ICache 性能:";
-    case PrintGroup::DCache:
-        return "DCache 性能:";
     case PrintGroup::None:
     case PrintGroup::Overview:
     case PrintGroup::Trap:
