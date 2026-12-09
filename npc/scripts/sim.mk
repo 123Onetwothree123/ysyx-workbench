@@ -28,7 +28,12 @@ cachesim_dse: $(CACHESIM_BIN)
 	@echo "cachesim DSE 探索中..."
 	@$(CACHESIM_BIN) --dse itrace.txt
 
-.PHONY: test verilog help reformat checkformat clean synth perf
+.PHONY: test verilog help reformat checkformat clean synth perf run-perf
+
+# 与 run 完全相同的参数/运行流程，但打开性能计数器并生成 perf RTL。
+run-perf:
+	@$(MAKE) --no-print-directory run NPC_PERF=y \
+		file='$(file)' elf='$(elf)' diff='$(diff)' NPC_BATCH='$(NPC_BATCH)'
 
 sim:
 	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
@@ -76,7 +81,9 @@ $(BIN): $(PERF_GENERATED) $(NPC_VERILOG_PREREQ) $(CSRCS) $(VERILATOR_BUILD_WRAPP
 # 立刻退出并报告“未触发陷阱”，程序实际根本没跑；这里在非 tty 下自动加
 # --batch。NPC_BATCH=y/n 可强制批处理或强制交互（例如要手工喂 SDB 命令）。
 ifeq ($(NPC_SDB),y)
-NPC_BATCH ?= auto
+ifeq ($(strip $(NPC_BATCH)),)
+NPC_BATCH := auto
+endif
 ifeq ($(NPC_BATCH),auto)
 NPC_BATCH_FLAG = $$(if [ -t 0 ]; then :; else printf '%s' --batch; fi)
 else ifeq ($(filter y Y yes YES true TRUE 1,$(NPC_BATCH)),)

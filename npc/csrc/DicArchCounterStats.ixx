@@ -52,8 +52,7 @@ export constexpr std::size_t ClassifiedInstructionCount(const DicArchCounterStat
 }
 
 // 与 RTL 的 PerfEventKind 编码保持一致。把事件归类集中在可测试函数中，
-// 避免 JAL/JALR 只增加子计数却漏掉 branch/jump 总数。enabled 位掩码让
-// 单计数器开关关闭的类型不再参与分类统计（默认全开保持原语义）。
+// 避免 JAL/JALR 只增加子计数却漏掉 branch/jump 总数。
 export constexpr void RecordExecutionEvent(
     DicArchCounterStats &stats, unsigned event_kind,
     unsigned enabled = PerfEventAll) noexcept

@@ -166,17 +166,6 @@ def validate_counters(document: dict, path: Path) -> list[dict]:
             fail(where, f"未知 kind {kind!r}，允许 {sorted(KINDS)}")
         sample_kind = KINDS[kind]
 
-        has_enabled = "enabled" in item
-        has_binding = "enabled_binding" in item
-        if has_enabled == has_binding:
-            fail(where, f"计数器 {counter_id!r} 必须且只能有 enabled/enabled_binding 之一")
-        enabled = None
-        if has_enabled:
-            enabled = require_identifier(item, "enabled", where, qualified=True)
-        else:
-            enabled = require_identifier(item, "enabled_binding", where)
-            enabled = f"npc::perf::Enabled_{enabled}"
-
         sample = None
         event_bit = None
         if kind in ("counter", "text", "internal"):
@@ -200,7 +189,6 @@ def validate_counters(document: dict, path: Path) -> list[dict]:
                 "name": name,
                 "kind": kind,
                 "sample_kind": sample_kind,
-                "enabled": enabled,
                 "sample": sample,
                 "event_bit": event_bit,
                 "group": group,
@@ -254,7 +242,6 @@ def generate_tables(signals: list[dict], counters: list[dict]) -> str:
     out.append(
         "export struct CounterDescriptor\n"
         "{\n"
-        "    bool Enabled;\n"
         "    CounterSampleKind SampleKind;\n"
         "    CounterId Id;\n"
         "    std::size_t (*Sample)(const PerfSignals &);\n"
@@ -270,8 +257,7 @@ def generate_tables(signals: list[dict], counters: list[dict]) -> str:
         sample = counter["sample"] if counter["sample"] else "nullptr"
         event_bit = counter["event_bit"] if counter["event_bit"] else "0U"
         out.append(
-            "    {.Enabled = " + counter["enabled"] + ",\n"
-            "     .SampleKind = CounterSampleKind::" + counter["sample_kind"] + ",\n"
+            "    {.SampleKind = CounterSampleKind::" + counter["sample_kind"] + ",\n"
             "     .Id = CounterId::" + counter["id"] + ",\n"
             "     .Sample = " + sample + ",\n"
             "     .EventBit = " + event_bit + ",\n"

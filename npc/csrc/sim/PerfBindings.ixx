@@ -339,8 +339,13 @@ export inline std::size_t Sample_BranchActive(const PerfSignals &s) noexcept
 export template <typename Top>
 unsigned ReadSpecial_exu_event_kind(const Top &dut) noexcept
 {
-    return npc::HasDicArchCounter
-               ? static_cast<unsigned>(dut->perf_exu_event_kind)
-               : 0U;
+    if constexpr (npc::HasDicArchCounter)
+    {
+        return static_cast<unsigned>(dut->perf_exu_event_kind);
+    }
+    else
+    {
+        return 0U;
+    }
 }
 }

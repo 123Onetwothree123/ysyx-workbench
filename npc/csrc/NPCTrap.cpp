@@ -37,38 +37,17 @@ int NPCTrap::PrintResult(std::size_t Cycles, std::size_t Instructions)
     }
     // 按 XWord 位宽补齐地址。
     const auto haltPC{std::format("0x{:0{}x}", trap.pc, npc::XHexDigits)};
+    const auto ipc{Cycles > 0 ? static_cast<double>(Instructions) /
+                                    static_cast<double>(Cycles)
+                              : 0.0};
     if (trap.code == 0)
     {
-        if constexpr (npc::HasDicArchCounter)
-        {
-            const auto ipc{Cycles > 0
-                               ? static_cast<double>(Instructions) /
-                                     static_cast<double>(Cycles)
-                               : 0.0};
-            out.Info("HIT GOOD TRAP at pc = {0}, cycles = {1}, instructions = {2}, ipc = {3:.4f}",
-                         haltPC, Cycles, Instructions, ipc);
-        }
-        else
-        {
-            out.Info("HIT GOOD TRAP at pc = {0}, cycles = {1}",
-                         haltPC, Cycles);
-        }
+        out.Info("HIT GOOD TRAP at pc = {0}, cycles = {1}, instructions = {2}, ipc = {3:.4f}",
+                 haltPC, Cycles, Instructions, ipc);
         return 0;
     }
-    if constexpr (npc::HasDicArchCounter)
-    {
-        const auto ipc{Cycles > 0
-                           ? static_cast<double>(Instructions) /
-                                 static_cast<double>(Cycles)
-                           : 0.0};
-        out.Error("HIT BAD TRAP at pc = {0}, code = {1}, cycles = {2}, instructions = {3}, ipc = {4:.4f}",
-                     haltPC, trap.code, Cycles, Instructions, ipc);
-    }
-    else
-    {
-        out.Error("HIT BAD TRAP at pc = {0}, code = {1}, cycles = {2}",
-                     haltPC, trap.code, Cycles);
-    }
+    out.Error("HIT BAD TRAP at pc = {0}, code = {1}, cycles = {2}, instructions = {3}, ipc = {4:.4f}",
+              haltPC, trap.code, Cycles, Instructions, ipc);
     if constexpr (npc::HasIRingBuf)
     {
         PrintIringbuf(trap.pc, out);

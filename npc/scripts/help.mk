@@ -16,6 +16,8 @@ help:
 	  '仿真/运行：' \
 	  '  make run file=<bin> [elf=<elf>] [diff=<ref.so>]' \
 	  '                                          构建并运行完整 SoC 仿真器' \
+	  '  make run-perf file=<bin> [elf=<elf>] [diff=<ref.so>]' \
+	  '                                          同 run，但开启性能计数器/性能 RTL' \
 	  '  make simtest                             只构建 Verilator 仿真器，不运行' \
 	  '  make cachesim file=<bin>                 运行 cachesim，分析 ICache 行为' \
 	  '  make cachesim_dse file=<bin>             运行 cachesim 设计空间探索' \

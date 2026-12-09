@@ -1,8 +1,10 @@
 V_FILE_GEN   = build/ysyxSoCTop.sv
 V_FILE_FINAL = build/ysyxSoCFull.v
 SCALA_FILES = $(shell find src/ -name "*.scala")
+NPC_PERF ?= n
+export NPC_PERF
 ELAB_CONFIG = build/.elaboration-config
-ELAB_CONFIG_TEXT = SOC_FLASH_XIP_FAST=$(or $(SOC_FLASH_XIP_FAST),0)
+ELAB_CONFIG_TEXT = SOC_FLASH_XIP_FAST=$(or $(SOC_FLASH_XIP_FAST),0) NPC_PERF=$(or $(NPC_PERF),0)
 
 # Firtool version
 FIRTOOL_VERSION = 1.105.0

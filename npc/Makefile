@@ -2,6 +2,15 @@ NPC_HOME := $(CURDIR)
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 BUILD_DIR = ./build
+# 总性能计数器开关：只有 run-perf / NPC_PERF=y 才生成并编译 perf。
+NPC_PERF ?= n
+ifeq ($(NPC_PERF),y)
+PERF_BUILD_SUFFIX := -perf
+PERF_CPPFLAGS := -DNPC_ENABLE_PERF
+else
+PERF_BUILD_SUFFIX :=
+PERF_CPPFLAGS :=
+endif
 PERF_BUILD_METADATA := $(abspath $(BUILD_DIR)/perf_build_metadata.txt)
 PERF_SYNTH := $(abspath $(BUILD_DIR)/synth.txt)
 YSYXSOC_DIR = ../ysyxSoC
@@ -18,11 +27,11 @@ STUID ?= ysyx_26030103
 TOPNAME=$(STUID)
 SOC_TOPNAME=ysyxSoCFull
 
-# 固定 RV32E 构建目录与 Verilator 产物路径。
-RTL_BUILD_DIR = $(BUILD_DIR)/rtl
-OBJ_DIR = $(BUILD_DIR)/obj
-BIN = $(BUILD_DIR)/$(SOC_TOPNAME)
-LEGACY_BIN = $(BUILD_DIR)/$(TOPNAME)
+# 固定 RV32E 构建目录与 Verilator 产物路径。perf/非 perf 分开，避免互相覆盖。
+RTL_BUILD_DIR = $(BUILD_DIR)/rtl$(PERF_BUILD_SUFFIX)
+OBJ_DIR = $(BUILD_DIR)/obj$(PERF_BUILD_SUFFIX)
+BIN = $(BUILD_DIR)/$(SOC_TOPNAME)$(PERF_BUILD_SUFFIX)
+LEGACY_BIN = $(BUILD_DIR)/$(TOPNAME)$(PERF_BUILD_SUFFIX)
 VSRCS = $(YSYXSOC_FULL_V)
 VINCDIRS = $(YSYXSOC_PERIP_INCDIRS)
 VM_PREFIX = $(OBJ_DIR)/V$(SOC_TOPNAME)

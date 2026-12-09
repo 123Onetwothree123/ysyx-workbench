@@ -192,7 +192,11 @@ yosys-sta: verilog perf-build-metadata
 	find "$$SRC_DIR" -type f \( -name '*.v' -o -name '*.v.sim' \) -delete && \
 	echo "[yosys-sta] 结果已保存到 $$TS_DIR"
 
-perf: synth
-	@$(MAKE) --no-print-directory PERF_SYNTH_READY=1 $(BIN)
-	@echo "[perf] 运行仿真 ..."
-	@$(BIN) $(file) $(if $(elf),--elf $(elf),) $(if $(diff),--diff $(diff),) 2>&1
+perf:
+	@$(MAKE) --no-print-directory NPC_PERF=y perf-run \
+		file='$(file)' elf='$(elf)' diff='$(diff)'
+
+.PHONY: perf-run
+perf-run: synth
+	@$(MAKE) --no-print-directory run-perf PERF_SYNTH_READY=1 \
+		file='$(file)' elf='$(elf)' diff='$(diff)'

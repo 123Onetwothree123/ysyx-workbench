@@ -4,7 +4,6 @@
       "id": "InstructionFetch",
       "name": "instruction_fetch",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterIfuFetch",
       "sample": "ifu_fetch",
       "group": "Overview",
       "print_label": "IFU交付指令响应(含后续可能冲刷的指令)"
@@ -13,7 +12,6 @@
       "id": "ExecutionComplete",
       "name": "execution_complete",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterExuDone",
       "sample": "exu_done",
       "group": "Overview",
       "print_label": "EXU输出握手"
@@ -22,7 +20,6 @@
       "id": "LoadData",
       "name": "load_data",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterLsuLoad",
       "sample": "lsu_load",
       "group": "Overview",
       "print_label": "LSU完成读操作(含故障完成)"
@@ -31,7 +28,6 @@
       "id": "StoreData",
       "name": "store_data",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterLsuStore",
       "sample": "lsu_store",
       "group": "Overview",
       "print_label": "LSU完成写操作(含故障完成)"
@@ -40,7 +36,6 @@
       "id": "ArithmeticOperation",
       "name": "arithmetic_operation",
       "kind": "event",
-      "enabled": "PerfDicArchCounterAluOp",
       "event_bit": "PerfEventALU",
       "group": "Overview",
       "print_label": "ALU指令"
@@ -49,7 +44,6 @@
       "id": "MemoryAccessOperation",
       "name": "memory_access_operation",
       "kind": "event",
-      "enabled": "PerfDicArchCounterMemOp",
       "event_bit": "PerfEventMEM",
       "group": "Overview",
       "print_label": "访存指令"
@@ -58,7 +52,6 @@
       "id": "ControlStatusRegisterOperation",
       "name": "control_status_register_operation",
       "kind": "event",
-      "enabled": "PerfDicArchCounterCsrOp",
       "event_bit": "PerfEventCSR",
       "group": "Overview",
       "print_label": "CSR指令"
@@ -67,7 +60,6 @@
       "id": "BranchOperation",
       "name": "branch_operation",
       "kind": "event",
-      "enabled": "PerfDicArchCounterBranchOp",
       "event_bit": "PerfEventBRANCH",
       "group": "Overview",
       "print_label": "分支/跳转指令"
@@ -76,7 +68,6 @@
       "id": "JALOperation",
       "name": "jal_operation",
       "kind": "event",
-      "enabled": "PerfDicArchCounterJalOp",
       "event_bit": "PerfEventJAL",
       "group": "Overview",
       "print_label": "  其中 jal指令"
@@ -85,7 +76,6 @@
       "id": "JALROperation",
       "name": "jalr_operation",
       "kind": "event",
-      "enabled": "PerfDicArchCounterJalrOp",
       "event_bit": "PerfEventJALR",
       "group": "Overview",
       "print_label": "  其中 jalr指令"
@@ -94,7 +84,6 @@
       "id": "InstructionFetchStallPipeline",
       "name": "instruction_fetch_stall_pipeline",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterIfuStallPipeline",
       "sample": "ifu_stall_pipeline",
       "group": "IFU",
       "print_label": "响应有效但下游未接受"
@@ -103,7 +92,6 @@
       "id": "InstructionFetchStallAXI",
       "name": "instruction_fetch_stall_axi",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterIfuStallAxi",
       "sample": "ifu_stall_axi",
       "group": "IFU",
       "print_label": "ICache refill AR/R状态合计"
@@ -112,7 +100,6 @@
       "id": "InstructionFetchStallAR",
       "name": "instruction_fetch_stall_ar",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterIfuStallAr",
       "sample": "ifu_stall_ar",
       "group": "IFU",
       "print_label": "  ICache refill处于AR请求状态(含握手拍)"
@@ -121,7 +108,6 @@
       "id": "InstructionFetchStallR",
       "name": "instruction_fetch_stall_r",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterIfuStallR",
       "sample": "ifu_stall_r",
       "group": "IFU",
       "print_label": "  ICache refill处于R响应状态(含传输拍)"
@@ -130,7 +116,6 @@
       "id": "InstructionFetchStallRedirect",
       "name": "instruction_fetch_stall_redirect",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterIfuStallRedirect",
       "sample": "ifu_stall_redirect",
       "group": "IFU",
       "print_label": "控制流重定向事件"
@@ -139,7 +124,6 @@
       "id": "InstructionFetchStallIdle",
       "name": "instruction_fetch_stall_idle",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterIfuStallIdle",
       "sample": "ifu_stall_idle",
       "group": "IFU",
       "print_label": "IFU空闲(无取指请求)"
@@ -148,7 +132,6 @@
       "id": "ExecutionActiveCycle",
       "name": "execution_active_cycle",
       "kind": "internal",
-      "enabled": "PerfDicArchCounterExecutionActive",
       "sample": "execution_active",
       "group": "None",
       "print_label": ""
@@ -157,7 +140,6 @@
       "id": "EXUStallLSU",
       "name": "exu_stall_lsu",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterExuStallLsu",
       "sample": "exu_stall_lsu",
       "group": "EXU",
       "print_label": "EXU下游/顺序等待"
@@ -166,7 +148,6 @@
       "id": "ArithmeticOperationActiveCycle",
       "name": "arithmetic_operation_active_cycle",
       "kind": "internal",
-      "enabled": "PerfDicArchCounterAluOp",
       "sample": "AluActive",
       "group": "None",
       "print_label": ""
@@ -175,7 +156,6 @@
       "id": "MemoryAccessOperationActiveCycle",
       "name": "memory_access_operation_active_cycle",
       "kind": "text",
-      "enabled": "PerfDicArchCounterMemOp",
       "sample": "MemActive",
       "group": "Ratio",
       "print_label": "访存类指令在EXU输入端驻留摊销"
@@ -184,7 +164,6 @@
       "id": "ControlStatusRegisterOperationActiveCycle",
       "name": "control_status_register_operation_active_cycle",
       "kind": "internal",
-      "enabled": "PerfDicArchCounterCsrOp",
       "sample": "CSRActive",
       "group": "None",
       "print_label": ""
@@ -193,7 +172,6 @@
       "id": "BranchOperationActiveCycle",
       "name": "branch_operation_active_cycle",
       "kind": "internal",
-      "enabled": "PerfDicArchCounterBranchOp",
       "sample": "BranchActive",
       "group": "None",
       "print_label": ""
@@ -202,7 +180,6 @@
       "id": "LoadStoreUnitActiveCycle",
       "name": "load_store_unit_active_cycle",
       "kind": "text",
-      "enabled": "PerfDicArchCounterLsuActive",
       "sample": "lsu_active",
       "group": "LSUFSM",
       "print_label": "平均FSM占用"
@@ -211,7 +188,6 @@
       "id": "LoadStoreUnitLoadActiveCycle",
       "name": "load_store_unit_load_active_cycle",
       "kind": "text",
-      "enabled": "PerfDicArchCounterLsuLoadActive",
       "sample": "lsu_load_active",
       "group": "LSUFSM",
       "print_label": "  读FSM占用"
@@ -220,7 +196,6 @@
       "id": "LoadStoreUnitStoreActiveCycle",
       "name": "load_store_unit_store_active_cycle",
       "kind": "text",
-      "enabled": "PerfDicArchCounterLsuStoreActive",
       "sample": "lsu_store_active",
       "group": "LSUFSM",
       "print_label": "  写FSM占用"
@@ -229,7 +204,6 @@
       "id": "LSUStallReadAR",
       "name": "lsu_stall_read_ar",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterLsuStallReadAr",
       "sample": "lsu_stall_read_ar",
       "group": "LSUState",
       "print_label": "  LSU读请求状态"
@@ -238,7 +212,6 @@
       "id": "LSUStallReadR",
       "name": "lsu_stall_read_r",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterLsuStallReadR",
       "sample": "lsu_stall_read_r",
       "group": "LSUState",
       "print_label": "  LSU读响应状态"
@@ -247,7 +220,6 @@
       "id": "LSUStallWriteRequest",
       "name": "lsu_stall_write_req",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterLsuStallWriteReq",
       "sample": "lsu_stall_write_req",
       "group": "LSUState",
       "print_label": "  写缓冲无空位"
@@ -256,7 +228,6 @@
       "id": "LSUStallWriteB",
       "name": "lsu_stall_write_b",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterLsuStallWriteB",
       "sample": "lsu_stall_write_b",
       "group": "LSUState",
       "print_label": "  写响应在途(可后台重叠)"
@@ -265,7 +236,6 @@
       "id": "ICacheHit",
       "name": "icache_hit",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterIcacheHit",
       "sample": "icache_hit",
       "group": "ICache",
       "print_label": "  命中"
@@ -274,7 +244,6 @@
       "id": "ICacheMiss",
       "name": "icache_miss",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterIcacheMiss",
       "sample": "icache_miss",
       "group": "ICache",
       "print_label": "  缺失"
@@ -283,7 +252,6 @@
       "id": "IDUStallRaw",
       "name": "idu_stall_raw",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterIduStallRaw",
       "sample": "idu_stall_raw",
       "group": "IDU",
       "print_label": "RAW阻塞合计"
@@ -292,7 +260,6 @@
       "id": "IDUStallRawLoadUse",
       "name": "idu_stall_raw_loaduse",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterIduStallRawLoaduse",
       "sample": "idu_stall_raw_loaduse",
       "group": "IDU",
       "print_label": "  load-use(等LSU数据,转发无法消除)"
@@ -301,7 +268,6 @@
       "id": "IDUStallRawALU",
       "name": "idu_stall_raw_alu",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterIduStallRawAlu",
       "sample": "idu_stall_raw_alu",
       "group": "IDU",
       "print_label": "  非load的未就绪依赖(其它写者)"
@@ -310,7 +276,6 @@
       "id": "EXUIdleNoInput",
       "name": "exu_idle_noinput",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterExuIdleNoinput",
       "sample": "exu_idle_noinput",
       "group": "EXU",
       "print_label": "EXU空转无输入(上游供给不足)"
@@ -319,7 +284,6 @@
       "id": "TrapCount",
       "name": "trap_count",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterTrapCount",
       "sample": "trap_valid",
       "group": "Trap",
       "print_label": "异常/中断提交"
@@ -328,7 +292,6 @@
       "id": "MemWaitSlot",
       "name": "mem_waitslot",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterMemWaitslot",
       "sample": "mem_waitslot",
       "group": "EXU",
       "print_label": "EX/MEM等待槽占用(5级拆分买到的访存重叠)"
@@ -337,7 +300,6 @@
       "id": "BTBHit",
       "name": "btb_hit",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterBtbHit",
       "sample": "btb_hit",
       "group": "BranchPrediction",
       "print_label": "BTB命中"
@@ -346,7 +308,6 @@
       "id": "BTBMiss",
       "name": "btb_miss",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterBtbMiss",
       "sample": "btb_miss",
       "group": "BranchPrediction",
       "print_label": "BTB缺失"
@@ -355,7 +316,6 @@
       "id": "JALBTBHit",
       "name": "jal_btb_hit",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterJalBtbHit",
       "sample": "jal_btb_hit",
       "group": "BranchPrediction",
       "print_label": "  JAL-BTB命中"
@@ -364,7 +324,6 @@
       "id": "RASHit",
       "name": "ras_hit",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterRasHit",
       "sample": "ras_hit",
       "group": "BranchPrediction",
       "print_label": "  RAS命中"
@@ -373,7 +332,6 @@
       "id": "BranchMispredict",
       "name": "branch_mispredict",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterBranchMispredict",
       "sample": "branch_mispredict",
       "group": "BranchPrediction",
       "print_label": "  分支/跳转误预测"
@@ -382,7 +340,6 @@
       "id": "AXIReadAddress",
       "name": "axi_ar",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterAxiAr",
       "sample": "axi_ar",
       "group": "AXI",
       "print_label": "AR"
@@ -391,7 +348,6 @@
       "id": "AXIWriteAddress",
       "name": "axi_aw",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterAxiAw",
       "sample": "axi_aw",
       "group": "AXI",
       "print_label": "AW"
@@ -400,7 +356,6 @@
       "id": "AXIReadData",
       "name": "axi_r",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterAxiR",
       "sample": "axi_r",
       "group": "AXI",
       "print_label": "R"
@@ -409,7 +364,6 @@
       "id": "AXIWriteData",
       "name": "axi_w",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterAxiW",
       "sample": "axi_w",
       "group": "AXI",
       "print_label": "W"
@@ -418,7 +372,6 @@
       "id": "AXIWriteResponse",
       "name": "axi_b",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterAxiB",
       "sample": "axi_b",
       "group": "AXI",
       "print_label": "B"
@@ -427,7 +380,6 @@
       "id": "LoadOperation",
       "name": "load_op",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterLoadOp",
       "sample": "load_op",
       "group": "InstructionMix",
       "print_label": "load"
@@ -436,7 +388,6 @@
       "id": "StoreOperation",
       "name": "store_op",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterStoreOp",
       "sample": "store_op",
       "group": "InstructionMix",
       "print_label": "store"
@@ -445,7 +396,6 @@
       "id": "BranchTaken",
       "name": "branch_taken",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterBranchTaken",
       "sample": "branch_taken",
       "group": "BranchPrediction",
       "print_label": "taken"
@@ -454,7 +404,6 @@
       "id": "BranchNotTaken",
       "name": "branch_not_taken",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterBranchNotTaken",
       "sample": "branch_not_taken",
       "group": "BranchPrediction",
       "print_label": "not-taken"
@@ -463,7 +412,6 @@
       "id": "FenceOperation",
       "name": "fence_op",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterFenceOp",
       "sample": "fence_op",
       "group": "InstructionMix",
       "print_label": "fence"
@@ -472,7 +420,6 @@
       "id": "SystemOperation",
       "name": "system_op",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterSystemOp",
       "sample": "system_op",
       "group": "InstructionMix",
       "print_label": "system"
@@ -481,7 +428,6 @@
       "id": "ICacheRefill",
       "name": "icache_refill",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterIcacheRefill",
       "sample": "icache_refill",
       "group": "CacheDetail",
       "print_label": "ICache"
@@ -490,7 +436,6 @@
       "id": "TimerIRQ",
       "name": "timer_irq",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterTimerIrq",
       "sample": "timer_irq",
       "group": "Interrupt",
       "print_label": "timer"
@@ -499,7 +444,6 @@
       "id": "ExternalIRQ",
       "name": "external_irq",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterExternalIrq",
       "sample": "external_irq",
       "group": "Interrupt",
       "print_label": "external"
@@ -508,7 +452,6 @@
       "id": "InterruptTaken",
       "name": "interrupt_taken",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterInterruptTaken",
       "sample": "interrupt_taken",
       "group": "Interrupt",
       "print_label": "  实际进入中断"
@@ -517,7 +460,6 @@
       "id": "WriteBufferFull",
       "name": "wbuf_full",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterWbufFull",
       "sample": "wbuf_full",
       "group": "WriteBuffer",
       "print_label": "无空位"
@@ -526,7 +468,6 @@
       "id": "WriteBufferDrain",
       "name": "wbuf_drain",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterWbufDrain",
       "sample": "wbuf_drain",
       "group": "WriteBuffer",
       "print_label": "排空"
@@ -535,7 +476,6 @@
       "id": "CSRRead",
       "name": "csr_read",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterCsrRead",
       "sample": "csr_read",
       "group": "CSR",
       "print_label": "CSR"
@@ -544,7 +484,6 @@
       "id": "CSRWrite",
       "name": "csr_write",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterCsrWrite",
       "sample": "csr_write",
       "group": "CSR",
       "print_label": "CSR写"
@@ -553,7 +492,6 @@
       "id": "RASMiss",
       "name": "ras_miss",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterRasMiss",
       "sample": "ras_miss",
       "group": "BranchPrediction",
       "print_label": "  RAS缺失"
@@ -562,7 +500,6 @@
       "id": "RedirectBranch",
       "name": "redirect_branch",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterRedirectBranch",
       "sample": "redirect_branch",
       "group": "BranchPrediction",
       "print_label": "重定向branch"
@@ -571,7 +508,6 @@
       "id": "RedirectFenceI",
       "name": "redirect_fence_i",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterRedirectFenceI",
       "sample": "redirect_fence_i",
       "group": "BranchPrediction",
       "print_label": "重定向fence.i"
@@ -580,7 +516,6 @@
       "id": "RedirectTrap",
       "name": "redirect_trap",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterRedirectTrap",
       "sample": "redirect_trap",
       "group": "BranchPrediction",
       "print_label": "重定向trap"
@@ -589,7 +524,6 @@
       "id": "RedirectMRET",
       "name": "redirect_mret",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterRedirectMret",
       "sample": "redirect_mret",
       "group": "BranchPrediction",
       "print_label": "重定向mret"
@@ -598,7 +532,6 @@
       "id": "IllegalInstruction",
       "name": "illegal_inst",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterIllegalInst",
       "sample": "illegal_inst",
       "group": "InstructionMix",
       "print_label": "  非法指令"
@@ -607,7 +540,6 @@
       "id": "AXIStallCycle",
       "name": "axi_stall_cycle",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterAxiStall",
       "sample": "axi_stall",
       "group": "AXI",
       "print_label": "stall"
@@ -616,7 +548,6 @@
       "id": "AXIError",
       "name": "axi_error",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterAxiError",
       "sample": "axi_error",
       "group": "AXI",
       "print_label": "error"
@@ -625,7 +556,6 @@
       "id": "CSRIllegal",
       "name": "csr_illegal",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterCsrIllegal",
       "sample": "csr_illegal",
       "group": "CSR",
       "print_label": "CSR 非法"
@@ -634,7 +564,6 @@
       "id": "PLICClaim",
       "name": "plic_claim",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterPlicClaim",
       "sample": "plic_claim",
       "group": "Interrupt",
       "print_label": "PLIC claim"
@@ -643,7 +572,6 @@
       "id": "PLICComplete",
       "name": "plic_complete",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterPlicComplete",
       "sample": "plic_complete",
       "group": "Interrupt",
       "print_label": "PLIC_complete"
@@ -652,7 +580,6 @@
       "id": "FlushCycle",
       "name": "flush_cycle",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterFlushCycle",
       "sample": "flush_cycle",
       "group": "InstructionMix",
       "print_label": "  流水线冲刷周期"
@@ -661,7 +588,6 @@
       "id": "UncachedAccess",
       "name": "uncached_access",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterUncachedAccess",
       "sample": "uncached_access",
       "group": "CacheDetail",
       "print_label": "  非缓存/MMIO完成访问"
@@ -670,7 +596,6 @@
       "id": "WriteBufferOccupancyCycle",
       "name": "wbuf_occupancy_cycle",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterWbufOccupancy",
       "sample": "wbuf_count",
       "group": "WriteBuffer",
       "print_label": "  平均占用"
@@ -679,7 +604,6 @@
       "id": "ICacheLineFill",
       "name": "icache_line_fill",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterIcacheLineFill",
       "sample": "icache_line_fill",
       "group": "CacheDetail",
       "print_label": "ICache行填充"
@@ -688,7 +612,6 @@
       "id": "InterruptPendingCycle",
       "name": "interrupt_pending_cycle",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterInterruptPendingCycle",
       "sample": "irq_pending",
       "group": "Interrupt",
       "print_label": "  pending周期"
@@ -697,7 +620,6 @@
       "id": "InterruptLatencyCycle",
       "name": "interrupt_latency_cycle",
       "kind": "latency",
-      "enabled": "PerfDicArchCounterInterruptLatency",
       "group": "Interrupt",
       "print_label": "平均/最大 pending→trap 延迟"
     },
@@ -705,7 +627,6 @@
       "id": "InterruptLatencyMax",
       "name": "interrupt_latency_max",
       "kind": "latency",
-      "enabled": "PerfDicArchCounterInterruptLatency",
       "group": "Interrupt",
       "print_label": "最大 pending→trap 延迟"
     },
@@ -713,7 +634,6 @@
       "id": "InterruptLatencyCount",
       "name": "interrupt_latency_count",
       "kind": "latency",
-      "enabled": "PerfDicArchCounterInterruptLatency",
       "group": "Interrupt",
       "print_label": "pending→trap 延迟样本数"
     },
@@ -721,7 +641,6 @@
       "id": "WFIInstruction",
       "name": "wfi_inst",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterWfiInst",
       "sample": "wfi_inst",
       "group": "InstructionMix",
       "print_label": "  WFI 指令(按NOP执行)"
@@ -730,7 +649,6 @@
       "id": "IssueOccupancyCycle",
       "name": "issue_occupancy_cycle",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterIssueOccupancy",
       "sample": "issue_occupancy",
       "group": "QueueBubble",
       "print_label": "  EXU输入槽占用率"
@@ -739,7 +657,6 @@
       "id": "RetireOccupancyCycle",
       "name": "retire_occupancy_cycle",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterRetireOccupancy",
       "sample": "retire_occupancy",
       "group": "QueueBubble",
       "print_label": "  EXU输出/退休槽占用率"
@@ -748,7 +665,6 @@
       "id": "BubbleCycle",
       "name": "bubble_cycle",
       "kind": "counter",
-      "enabled": "PerfDicArchCounterBubbleCycle",
       "sample": "bubble_cycle",
       "group": "QueueBubble",
       "print_label": "  EXU输入气泡占比"

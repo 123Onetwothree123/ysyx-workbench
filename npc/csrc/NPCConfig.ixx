@@ -85,86 +85,13 @@ inline constexpr std::size_t WatchpointNum{32};
 inline constexpr std::size_t NvBoardUpdateInterval{100};
 
 
+// 总性能计数器开关：make run-perf / NPC_PERF=y 时由 -DNPC_ENABLE_PERF 打开。
+// 不再维护每个计数器单独的 PerfDicArchCounter* 开关。
+#ifdef NPC_ENABLE_PERF
 inline constexpr bool HasDicArchCounter{true};
-
-inline constexpr bool PerfDicArchCounterAluOp{true};
-inline constexpr bool PerfDicArchCounterAxiAr{true};
-inline constexpr bool PerfDicArchCounterAxiAw{true};
-inline constexpr bool PerfDicArchCounterAxiB{true};
-inline constexpr bool PerfDicArchCounterAxiError{true};
-inline constexpr bool PerfDicArchCounterAxiR{true};
-inline constexpr bool PerfDicArchCounterAxiStall{true};
-inline constexpr bool PerfDicArchCounterAxiW{true};
-inline constexpr bool PerfDicArchCounterBranchMispredict{true};
-inline constexpr bool PerfDicArchCounterBranchNotTaken{true};
-inline constexpr bool PerfDicArchCounterBranchOp{true};
-inline constexpr bool PerfDicArchCounterBranchTaken{true};
-inline constexpr bool PerfDicArchCounterBtbHit{true};
-inline constexpr bool PerfDicArchCounterBtbMiss{true};
-inline constexpr bool PerfDicArchCounterBubbleCycle{true};
-inline constexpr bool PerfDicArchCounterCsrIllegal{true};
-inline constexpr bool PerfDicArchCounterCsrOp{true};
-inline constexpr bool PerfDicArchCounterCsrRead{true};
-inline constexpr bool PerfDicArchCounterCsrWrite{true};
-inline constexpr bool PerfDicArchCounterExecutionActive{true};
-inline constexpr bool PerfDicArchCounterExternalIrq{true};
-inline constexpr bool PerfDicArchCounterExuDone{true};
-inline constexpr bool PerfDicArchCounterExuIdleNoinput{true};
-inline constexpr bool PerfDicArchCounterExuStallLsu{true};
-inline constexpr bool PerfDicArchCounterFenceOp{true};
-inline constexpr bool PerfDicArchCounterFlushCycle{true};
-inline constexpr bool PerfDicArchCounterIcacheHit{true};
-inline constexpr bool PerfDicArchCounterIcacheLineFill{true};
-inline constexpr bool PerfDicArchCounterIcacheMiss{true};
-inline constexpr bool PerfDicArchCounterIcacheRefill{true};
-inline constexpr bool PerfDicArchCounterIduStallRaw{true};
-inline constexpr bool PerfDicArchCounterIduStallRawAlu{true};
-inline constexpr bool PerfDicArchCounterIduStallRawLoaduse{true};
-inline constexpr bool PerfDicArchCounterIfuFetch{true};
-inline constexpr bool PerfDicArchCounterIfuStallAr{true};
-inline constexpr bool PerfDicArchCounterIfuStallAxi{true};
-inline constexpr bool PerfDicArchCounterIfuStallIdle{true};
-inline constexpr bool PerfDicArchCounterIfuStallPipeline{true};
-inline constexpr bool PerfDicArchCounterIfuStallR{true};
-inline constexpr bool PerfDicArchCounterIfuStallRedirect{true};
-inline constexpr bool PerfDicArchCounterIllegalInst{true};
-inline constexpr bool PerfDicArchCounterInterruptLatency{true};
-inline constexpr bool PerfDicArchCounterInterruptPendingCycle{true};
-inline constexpr bool PerfDicArchCounterInterruptTaken{true};
-inline constexpr bool PerfDicArchCounterIssueOccupancy{true};
-inline constexpr bool PerfDicArchCounterJalBtbHit{true};
-inline constexpr bool PerfDicArchCounterJalOp{true};
-inline constexpr bool PerfDicArchCounterJalrOp{true};
-inline constexpr bool PerfDicArchCounterLoadOp{true};
-inline constexpr bool PerfDicArchCounterLsuActive{true};
-inline constexpr bool PerfDicArchCounterLsuLoad{true};
-inline constexpr bool PerfDicArchCounterLsuLoadActive{true};
-inline constexpr bool PerfDicArchCounterLsuStallReadAr{true};
-inline constexpr bool PerfDicArchCounterLsuStallReadR{true};
-inline constexpr bool PerfDicArchCounterLsuStallWriteB{true};
-inline constexpr bool PerfDicArchCounterLsuStallWriteReq{true};
-inline constexpr bool PerfDicArchCounterLsuStore{true};
-inline constexpr bool PerfDicArchCounterLsuStoreActive{true};
-inline constexpr bool PerfDicArchCounterMemOp{true};
-inline constexpr bool PerfDicArchCounterMemWaitslot{true};
-inline constexpr bool PerfDicArchCounterPlicClaim{true};
-inline constexpr bool PerfDicArchCounterPlicComplete{true};
-inline constexpr bool PerfDicArchCounterRasHit{true};
-inline constexpr bool PerfDicArchCounterRasMiss{true};
-inline constexpr bool PerfDicArchCounterRedirectBranch{true};
-inline constexpr bool PerfDicArchCounterRedirectFenceI{true};
-inline constexpr bool PerfDicArchCounterRedirectMret{true};
-inline constexpr bool PerfDicArchCounterRedirectTrap{true};
-inline constexpr bool PerfDicArchCounterRetireOccupancy{true};
-inline constexpr bool PerfDicArchCounterStoreOp{true};
-inline constexpr bool PerfDicArchCounterSystemOp{true};
-inline constexpr bool PerfDicArchCounterTimerIrq{true};
-inline constexpr bool PerfDicArchCounterTrapCount{true};
-inline constexpr bool PerfDicArchCounterUncachedAccess{true};
-inline constexpr bool PerfDicArchCounterWbufDrain{true};
-inline constexpr bool PerfDicArchCounterWbufFull{true};
-inline constexpr bool PerfDicArchCounterWbufOccupancy{true};
-inline constexpr bool PerfDicArchCounterWfiInst{true};
+#else
+inline constexpr bool HasDicArchCounter{false};
+#endif
 
 inline constexpr std::string_view ConfigHash{"fixed-rv32e"};
 }

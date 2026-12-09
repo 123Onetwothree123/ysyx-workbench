@@ -291,9 +291,9 @@ void DUT::reset()
     {
         debug_memory_writes.clear();
     }
+    instructions = 0;
     if constexpr (npc::HasDicArchCounter)
     {
-        instructions = 0;
         perf.Reset();
     }
 }
@@ -319,10 +319,13 @@ void DUT::step()
     }
     if (tracer)
         tracer->Dump(cycle * 2);
-    // pre-edge 事件沿前采样；关闭的计数器 RTL 绑 0。端口映射由
-    // npc.PerfTables 的 FillPerfSignalsPre 从 perf JSON 生成。
+    // pre-edge 事件沿前采样；只有 run-perf 构建才实例化 perf 端口读取。
+    // 端口映射由 npc.PerfTables 的 FillPerfSignalsPre 从 perf JSON 生成。
     npc::PerfSignals perf_signals{};
-    npc::FillPerfSignalsPre(dut, perf_signals);
+    if constexpr (npc::HasDicArchCounter)
+    {
+        npc::FillPerfSignalsPre(dut, perf_signals);
+    }
     dut->clock = 1;
     dut->eval();
     if (tracer)
@@ -365,15 +368,15 @@ void DUT::step()
         mirror.SetFCSR(static_cast<std::uint64_t>(dut->debug_fcsr));
     }
     mirror.SetPC(DebugArchPC(*dut));
-if constexpr (npc::HasDicArchCounter)
-{
     if (dut->debug_commit)
     {
         ++instructions;
     }
-    npc::FillPerfSignalsPost(dut, perf_signals);
-    perf.Sample(perf_signals);
-}
+    if constexpr (npc::HasDicArchCounter)
+    {
+        npc::FillPerfSignalsPost(dut, perf_signals);
+        perf.Sample(perf_signals);
+    }
     if constexpr (npc::HasITrace && !npc::HasITraceWriteFile)
     {
     if (dut->debug_commit)

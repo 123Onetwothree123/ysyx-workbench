@@ -14,56 +14,51 @@ void PerfCounterAccumulator::Sample(const PerfSignals &signals)
 {
     for (const auto &descriptor : CounterDescriptors)
     {
-        if (descriptor.Enabled &&
-            descriptor.SampleKind == CounterSampleKind::Signal)
+        if (descriptor.SampleKind == CounterSampleKind::Signal)
         {
             stats_[descriptor.Id] += descriptor.Sample(signals);
         }
     }
-    // 事件分类按单计数器开关合取；开关和 event_bit 来自同一张表。
+    // 事件分类使用同一张表的 event_bit。
     unsigned event_mask = 0;
     for (const auto &descriptor : CounterDescriptors)
     {
-        if (descriptor.Enabled &&
-            descriptor.SampleKind == CounterSampleKind::EventClassified)
+        if (descriptor.SampleKind == CounterSampleKind::EventClassified)
         {
             event_mask |= descriptor.EventBit;
         }
     }
     RecordExecutionEvent(stats_, signals.exu_event_kind, event_mask);
-    if (PerfDicArchCounterInterruptLatency)
+    const bool pending = signals.irq_pending;
+    const bool taken = signals.interrupt_taken;
+    if (taken)
     {
-        const bool pending = signals.irq_pending;
-        const bool taken = signals.interrupt_taken;
-        if (taken)
+        if (irq_latency_active_)
         {
-            if (irq_latency_active_)
-            {
-                stats_[CounterId::InterruptLatencyCycle] += irq_latency_current_;
-                stats_[CounterId::InterruptLatencyMax] =
-                    std::max(stats_[CounterId::InterruptLatencyMax],
-                             irq_latency_current_);
-                ++stats_[CounterId::InterruptLatencyCount];
-            }
-            irq_latency_active_ = false;
-            irq_latency_current_ = 0;
+            stats_[CounterId::InterruptLatencyCycle] += irq_latency_current_;
+            stats_[CounterId::InterruptLatencyMax] =
+                std::max(stats_[CounterId::InterruptLatencyMax],
+                         irq_latency_current_);
+            ++stats_[CounterId::InterruptLatencyCount];
         }
-        else if (pending)
+        irq_latency_active_ = false;
+        irq_latency_current_ = 0;
+    }
+    else if (pending)
+    {
+        if (!irq_latency_active_)
         {
-            if (!irq_latency_active_)
-            {
-                irq_latency_active_ = true;
-                irq_latency_current_ = 0;
-            }
-            else
-            {
-                ++irq_latency_current_;
-            }
+            irq_latency_active_ = true;
+            irq_latency_current_ = 0;
         }
         else
         {
-            irq_latency_active_ = false;
+            ++irq_latency_current_;
         }
+    }
+    else
+    {
+        irq_latency_active_ = false;
     }
 }
 const DicArchCounterStats &PerfCounterAccumulator::Stats() const noexcept
