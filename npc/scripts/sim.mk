@@ -28,16 +28,12 @@ cachesim_dse: $(CACHESIM_BIN)
 	@echo "cachesim DSE 探索中..."
 	@$(CACHESIM_BIN) --dse itrace.txt
 
-.PHONY: test verilog help reformat checkformat clean synth perf run-perf
+.PHONY: verilog help reformat checkformat clean synth perf run-perf simtest
 
 # 与 run 完全相同的参数/运行流程，但打开性能计数器并生成 perf RTL。
 run-perf:
 	@$(MAKE) --no-print-directory run NPC_PERF=y \
 		file='$(file)' elf='$(elf)' diff='$(diff)' NPC_BATCH='$(NPC_BATCH)'
-
-sim:
-	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
-	@echo "Write this Makefile by yourself."
 
 simtest: $(PERF_GENERATED) $(NPC_VERILOG_PREREQ) $(YSYXSOC_FULL_V) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVBOARD_AUTOBIND)
 	$(VERILATOR) $(VERILATOR_COMPILER) -MMD -cc $(VERILATOR_THREADS) $(VERILATOR_OUTPUT_SPLIT) \
@@ -48,7 +44,7 @@ simtest: $(PERF_GENERATED) $(NPC_VERILOG_PREREQ) $(YSYXSOC_FULL_V) $(CSRCS) $(VE
 		--top-module $(SOC_TOPNAME) \
 		$(VSRCS) $(CSRCS) $(NVBOARD_AUTOBIND) \
 		$(addprefix -CFLAGS , $(VERILATOR_CFLAGS)) \
-		-LDFLAGS -lcapstone -LDFLAGS -lreadline -LDFLAGS -ldl $(if $(LTO_CFLAGS),-LDFLAGS $(LTO_CFLAGS),) $(if $(ASAN_CFLAGS),-LDFLAGS $(ASAN_CFLAGS),) $(if $(UBSAN_CFLAGS),-LDFLAGS $(UBSAN_CFLAGS),) $(if $(TSAN_CFLAGS),-LDFLAGS $(TSAN_CFLAGS),) $(if $(COVERAGE_CFLAGS),-LDFLAGS $(COVERAGE_CFLAGS),) $(if $(GPROF_CFLAGS),-LDFLAGS $(GPROF_CFLAGS),) $(if $(STDLIB_FLAG),-LDFLAGS $(STDLIB_FLAG),) $(if $(filter y,$(NPC_STDLIB_LIBCXX)),-LDFLAGS -lc++ -LDFLAGS -lc++abi,) $(if $(LD_FLAG),-LDFLAGS $(LD_FLAG),) $(if $(GC_SECTIONS_LDFLAGS),-LDFLAGS $(GC_SECTIONS_LDFLAGS),) $(if $(filter y,$(NPC_CC_STRIP)),-LDFLAGS -s,) $(NVBOARD_LDFLAGS) \
+		-LDFLAGS -lcapstone -LDFLAGS -lreadline -LDFLAGS -ldl $(if $(STDLIB_FLAG),-LDFLAGS $(STDLIB_FLAG),) $(if $(filter y,$(STDLIB_LIBCXX)),-LDFLAGS -lc++ -LDFLAGS -lc++abi,) $(NVBOARD_LDFLAGS) \
 		--Mdir $(OBJ_DIR) \
 		--exe -o $(abspath $(BIN))
 	$(MAKE) -C $(OBJ_DIR) -f $(VERILATOR_BUILD_WRAPPER) -j $(NPROC) \
@@ -57,6 +53,7 @@ simtest: $(PERF_GENERATED) $(NPC_VERILOG_PREREQ) $(YSYXSOC_FULL_V) $(CSRCS) $(VE
 		NPC_USER_CXXFLAGS='$(USER_CXXFLAGS)' \
 		NPC_CSRC_DIR='$(abspath $(CSRC_DIR))' \
 		NPC_PERF_GEN_DIR='$(PERF_GEN_DIR)' \
+		STDLIB_LIBCXX='$(STDLIB_LIBCXX)' \
 		default
 $(BIN): $(PERF_GENERATED) $(NPC_VERILOG_PREREQ) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVBOARD_AUTOBIND) $(YSYXSOC_FULL_V)
 	$(VERILATOR) $(VERILATOR_COMPILER) -MMD -cc $(VERILATOR_THREADS) $(VERILATOR_OUTPUT_SPLIT) \
@@ -67,7 +64,7 @@ $(BIN): $(PERF_GENERATED) $(NPC_VERILOG_PREREQ) $(CSRCS) $(VERILATOR_BUILD_WRAPP
 		--top-module $(SOC_TOPNAME) \
 		$(VSRCS) $(CSRCS) $(NVBOARD_AUTOBIND) \
 		$(addprefix -CFLAGS , $(VERILATOR_CFLAGS)) \
-		-LDFLAGS -lcapstone -LDFLAGS -lreadline -LDFLAGS -ldl $(if $(LTO_CFLAGS),-LDFLAGS $(LTO_CFLAGS),) $(if $(ASAN_CFLAGS),-LDFLAGS $(ASAN_CFLAGS),) $(if $(UBSAN_CFLAGS),-LDFLAGS $(UBSAN_CFLAGS),) $(if $(TSAN_CFLAGS),-LDFLAGS $(TSAN_CFLAGS),) $(if $(COVERAGE_CFLAGS),-LDFLAGS $(COVERAGE_CFLAGS),) $(if $(GPROF_CFLAGS),-LDFLAGS $(GPROF_CFLAGS),) $(if $(STDLIB_FLAG),-LDFLAGS $(STDLIB_FLAG),) $(if $(filter y,$(NPC_STDLIB_LIBCXX)),-LDFLAGS -lc++ -LDFLAGS -lc++abi,) $(if $(LD_FLAG),-LDFLAGS $(LD_FLAG),) $(if $(GC_SECTIONS_LDFLAGS),-LDFLAGS $(GC_SECTIONS_LDFLAGS),) $(if $(filter y,$(NPC_CC_STRIP)),-LDFLAGS -s,) $(NVBOARD_LDFLAGS) \
+		-LDFLAGS -lcapstone -LDFLAGS -lreadline -LDFLAGS -ldl $(if $(STDLIB_FLAG),-LDFLAGS $(STDLIB_FLAG),) $(if $(filter y,$(STDLIB_LIBCXX)),-LDFLAGS -lc++ -LDFLAGS -lc++abi,) $(NVBOARD_LDFLAGS) \
 		--Mdir $(OBJ_DIR) \
 		--exe -o $(abspath $(BIN))
 	$(MAKE) -C $(OBJ_DIR) -f $(VERILATOR_BUILD_WRAPPER) -j $(NPROC) \
@@ -76,11 +73,12 @@ $(BIN): $(PERF_GENERATED) $(NPC_VERILOG_PREREQ) $(CSRCS) $(VERILATOR_BUILD_WRAPP
 		NPC_USER_CXXFLAGS='$(USER_CXXFLAGS)' \
 		NPC_CSRC_DIR='$(abspath $(CSRC_DIR))' \
 		NPC_PERF_GEN_DIR='$(PERF_GEN_DIR)' \
+		STDLIB_LIBCXX='$(STDLIB_LIBCXX)' \
 		default
 # arch-test / CI 通过递归 make 调用 run 时没有交互终端。SDB 在 EOF 上会
 # 立刻退出并报告“未触发陷阱”，程序实际根本没跑；这里在非 tty 下自动加
 # --batch。NPC_BATCH=y/n 可强制批处理或强制交互（例如要手工喂 SDB 命令）。
-ifeq ($(NPC_SDB),y)
+ifeq ($(SDB),y)
 ifeq ($(strip $(NPC_BATCH)),)
 NPC_BATCH := auto
 endif

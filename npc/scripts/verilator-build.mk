@@ -22,12 +22,13 @@ else
 NPC_COMPILER := gcc
 endif
 
-ifeq ($(NPC_COMPILER)-$(NPC_STDLIB_LIBCXX),clang-y)
+STDLIB_LIBCXX ?= n
+ifeq ($(NPC_COMPILER)-$(STDLIB_LIBCXX),clang-y)
 NPC_STD_MODULE_SRC := /usr/share/libc++/v1/std.cppm
-NPC_STDLIB_FLAG := -stdlib=libc++
+STDLIB_FLAG := -stdlib=libc++
 else
 NPC_STD_MODULE_SRC := $(lastword $(wildcard /usr/include/c++/*/bits/std.cc))
-NPC_STDLIB_FLAG :=
+STDLIB_FLAG :=
 endif
 
 STD_MODULE_SRC := $(NPC_STD_MODULE_SRC)
@@ -156,9 +157,9 @@ npc_shell_quote = '$(subst ','"'"',$(1))'
 	     $(call npc_shell_quote,CFG_CXXFLAGS_STD=$(strip $(CFG_CXXFLAGS_STD))) \
 	     $(call npc_shell_quote,NPC_COMPILER=$(strip $(NPC_COMPILER))) \
 	     $(call npc_shell_quote,NPC_STD_MODULE_SRC=$(strip $(NPC_STD_MODULE_SRC))) \
-	     $(call npc_shell_quote,NPC_STDLIB_FLAG=$(strip $(NPC_STDLIB_FLAG))) \
+	     $(call npc_shell_quote,STDLIB_FLAG=$(strip $(STDLIB_FLAG))) \
 	     $(call npc_shell_quote,NPC_MODULE_DEP_FLAGS=$(strip $(NPC_MODULE_DEP_FLAGS))) \
-	     $(call npc_shell_quote,NPC_STDLIB_LIBCXX=$(strip $(NPC_STDLIB_LIBCXX))) \
+	     $(call npc_shell_quote,STDLIB_LIBCXX=$(strip $(STDLIB_LIBCXX))) \
 	     $(call npc_shell_quote,VM_USER_CFLAGS=$(strip $(VM_USER_CFLAGS))) \
 	     $(call npc_shell_quote,LDFLAGS=$(strip $(LDFLAGS))) \
 	     $(call npc_shell_quote,LOADLIBES=$(strip $(LOADLIBES))) \
@@ -241,10 +242,10 @@ NPC_CLANG_MODULE_FLAGS := -fprebuilt-module-path=$(NPC_PCM_DIR) -Wno-reserved-mo
 
 $(NPC_PCM_DIR)/std.pcm: $(STD_MODULE_SRC) .npc_build_signature
 	@mkdir -p $(NPC_PCM_DIR)
-	$(CXX) $(CPPFLAGS) $(NPC_STD_FLAG) $(NPC_STDLIB_FLAG) -x c++-module --precompile $< -o $@
+	$(CXX) $(CPPFLAGS) $(NPC_STD_FLAG) $(STDLIB_FLAG) -x c++-module --precompile $< -o $@
 
 $(STD_MODULE_OBJ): $(NPC_PCM_DIR)/std.pcm
-	@$(CXX) $(NPC_STD_FLAG) $(NPC_STDLIB_FLAG) -c $< -o $@
+	@$(CXX) $(NPC_STD_FLAG) $(STDLIB_FLAG) -c $< -o $@
 
 NPC_HEADER_PCM := $(foreach h,$(NPC_IMPORT_HEADERS),$(NPC_PCM_DIR)/$(subst /,_,$(h)).pcm)
 $(NPC_HEADER_PCM): $(NPC_PCM_DIR)/%.pcm: .npc_build_signature

@@ -59,7 +59,11 @@ inline constexpr bool HasTLB{false};
 inline constexpr bool HasICache{true};
 inline constexpr bool HasDCache{true};
 inline constexpr bool HasSimulationABI{true};
+#ifdef NPC_ENABLE_SDB
+inline constexpr bool HasSDB{true};
+#else
 inline constexpr bool HasSDB{false};
+#endif
 inline constexpr bool HasDiffTest{false};
 inline constexpr bool HasMTrace{false};
 inline constexpr bool HasITrace{true};
@@ -69,7 +73,11 @@ inline constexpr bool HasIRingBuf{false};
 inline constexpr bool HasWatchpoint{false};
 inline constexpr bool HasTraceVCD{false};
 inline constexpr bool HasTraceFST{false};
+#ifdef NPC_ENABLE_NVBOARD
+inline constexpr bool HasNvBoard{true};
+#else
 inline constexpr bool HasNvBoard{false};
+#endif
 inline constexpr bool HasLogToFile{false};
 inline constexpr bool HasLogTimestamp{false};
 inline constexpr bool HasLogSourceLocation{false};
