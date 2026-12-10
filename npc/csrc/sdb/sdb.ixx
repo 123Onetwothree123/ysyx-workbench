@@ -1,10 +1,7 @@
 export module npc.sdb.sdb;
 import std;
 import npc.DUT;
-
-// MainLoop must tell its caller why it returned.  A bool could not distinguish
-// an explicit `q` from Verilator's $finish/EOF paths, which let a `q` queued
-// after $finish turn an unfinished simulation into a successful exit.
+// MainLoop必须返回退出原因而不是bool，不然$finish之后才处理的q会把未完成的仿真误判为成功退出
 export enum class SDBExitReason
 {
     UserQuit,
@@ -12,7 +9,6 @@ export enum class SDBExitReason
     BatchComplete,
     VerilatorFinish,
 };
-
 export class SDB final
 {
 public:
