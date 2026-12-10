@@ -52,7 +52,13 @@ sim:
 		printf 'run: make sim file=<bin> [elf=<elf>] [diff=<ref.so>]\n'; \
 	fi
 
-simtest: $(NPC_VERILOG_PREREQ) $(YSYXSOC_FULL_V) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVBOARD_AUTOBIND)
+$(RTL_BUILD_DIR)/RISCV.sv: $(NPC_VERILOG_PREREQ)
+	@test -f $@ || { \
+		echo "错误：缺少 $@；Elaborate 没有生成 RISCV.sv" >&2; \
+		exit 1; \
+	}
+
+simtest: $(NPC_VERILOG_PREREQ) $(VSRCS) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVBOARD_AUTOBIND)
 	$(VERILATOR) $(VERILATOR_COMPILER) -MMD -cc $(VERILATOR_THREADS) $(VERILATOR_OUTPUT_SPLIT) \
 		$(VERILATOR_OPT_FLAG) $(VERILATOR_WARN_FLAGS) $(VERILATOR_X_ASSIGN) $(VERILATOR_X_INITIAL) $(VERILATOR_ASSERT) \
 		--timescale "1ns/1ns" --no-timing \
@@ -87,7 +93,7 @@ $(FEATURE_STAMP): feature-stamp-force
 		'TRACE=$(TRACE)' > $@.tmp
 	@if test -f $@ && cmp -s $@.tmp $@; then rm -f $@.tmp; else mv -f $@.tmp $@; fi
 
-$(BIN): $(NPC_VERILOG_PREREQ) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVBOARD_AUTOBIND) $(YSYXSOC_FULL_V) $(FEATURE_STAMP)
+$(BIN): $(NPC_VERILOG_PREREQ) $(VSRCS) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVBOARD_AUTOBIND) $(FEATURE_STAMP)
 	$(VERILATOR) $(VERILATOR_COMPILER) -MMD -cc $(VERILATOR_THREADS) $(VERILATOR_OUTPUT_SPLIT) \
 		$(VERILATOR_OPT_FLAG) $(VERILATOR_WARN_FLAGS) $(VERILATOR_X_ASSIGN) $(VERILATOR_X_INITIAL) $(VERILATOR_ASSERT) \
 		--timescale "1ns/1ns" --no-timing \
