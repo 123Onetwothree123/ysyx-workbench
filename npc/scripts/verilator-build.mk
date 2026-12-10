@@ -77,7 +77,6 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/elf/ELFFile.ixx \
   $(NPC_CSRC_DIR)/elf/ELFNames.ixx \
   $(NPC_CSRC_DIR)/elf/ELFQuery.ixx \
-  $(NPC_CSRC_DIR)/elf/ELFPrinter.ixx \
   $(NPC_CSRC_DIR)/trace/readelf.ixx \
   $(NPC_CSRC_DIR)/tools/expressions/ASTNode.ixx \
   $(NPC_CSRC_DIR)/sim/DebugStateMirror.ixx \
@@ -117,7 +116,6 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/sdb/command/iringbufCommand.ixx \
   $(NPC_CSRC_DIR)/sdb/command/pCommand.ixx \
   $(NPC_CSRC_DIR)/sdb/command/qCommand.ixx \
-  $(NPC_CSRC_DIR)/sdb/command/readelfCommand.ixx \
   $(NPC_CSRC_DIR)/sdb/command/siCommand.ixx \
   $(NPC_CSRC_DIR)/sdb/command/wCommand.ixx \
   $(NPC_CSRC_DIR)/sdb/command/xCommand.ixx \

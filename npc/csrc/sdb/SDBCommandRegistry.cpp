@@ -12,7 +12,6 @@ import npc.sdb.command.siCommand;
 import npc.sdb.command.xCommand;
 import npc.sdb.command.wCommand;
 import npc.sdb.command.dCommand;
-import npc.sdb.command.readelfCommand;
 import npc.sdb.command.iringbufCommand;
 import npc.sdb.command.ftraceCommand;
 import npc.sdb.SDBCommandUtils;
@@ -138,7 +137,6 @@ void SDBCommandRegistry::RegisterBuiltins()
     {
         RegisterCommand(std::make_unique<ftraceCommand>());
     }
-    RegisterCommand(std::make_unique<readelfCommand>());
     RegisterCommand(std::make_unique<helpCommand>(*this));
     RegisterCommand(std::make_unique<qCommand>());
 }

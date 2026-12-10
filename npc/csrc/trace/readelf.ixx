@@ -29,10 +29,6 @@ public:
     [[nodiscard]] std::optional<ReadelfFunction> find_function(std::size_t address) const noexcept;
     [[nodiscard]] std::optional<std::string_view> find_function_name(std::size_t address) const noexcept;
 
-    void print_file_header(std::ostream &os) const;
-    void print_section_headers(std::ostream &os) const;
-    void print_symbols(std::ostream &os) const;
-
 private:
     std::expected<void, std::string> load_from_file();
 
@@ -41,8 +37,7 @@ private:
     header_type header_{};
     std::vector<section_header_type> section_headers_{};
     std::vector<symbol_type> symbols_{};
-    // 两张字符串表均额外追加一个尾部 NUL。
+    // 字符串表额外追加一个尾部 NUL。
     std::vector<char> string_table_{};
-    std::vector<char> section_name_table_{};
     std::vector<ReadelfFunction> functions_{};
 };

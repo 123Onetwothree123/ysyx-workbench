@@ -6,7 +6,6 @@ import npc.trace.ReadelfFunction;
 import npc.elf.ELFFile;
 import npc.elf.ELFNames;
 import npc.elf.ELFQuery;
-import npc.elf.ELFPrinter;
 
 Readelf::Readelf() = default;
 Readelf::Readelf(Readelf &&) noexcept = default;
@@ -63,33 +62,6 @@ std::optional<std::string_view> Readelf::find_function_name(std::size_t address)
     }
     return npc::elf::find_function_name(functions_, address);
 }
-void Readelf::print_file_header(std::ostream &os) const
-{
-    if (!loaded_)
-    {
-        os << "Readelf尚未加载(Readelf is not loaded)\n";
-        return;
-    }
-    npc::elf::print_file_header(os, header_);
-}
-void Readelf::print_section_headers(std::ostream &os) const
-{
-    if (!loaded_)
-    {
-        os << "Readelf尚未加载(Readelf is not loaded)\n";
-        return;
-    }
-    npc::elf::print_section_headers(os, section_headers_, section_name_table_);
-}
-void Readelf::print_symbols(std::ostream &os) const
-{
-    if (!loaded_)
-    {
-        os << "Readelf尚未加载(Readelf is not loaded)\n";
-        return;
-    }
-    npc::elf::print_symbols(os, symbols_, section_headers_, string_table_, section_name_table_);
-}
 std::expected<void, std::string> Readelf::load_from_file()
 {
     loaded_ = false;
@@ -97,7 +69,6 @@ std::expected<void, std::string> Readelf::load_from_file()
     section_headers_.clear();
     symbols_.clear();
     string_table_.clear();
-    section_name_table_.clear();
     functions_.clear();
 
     auto file{npc::elf::ELFFile::open(path_)};
@@ -119,14 +90,6 @@ std::expected<void, std::string> Readelf::load_from_file()
     if (!sections)
     {
         return std::unexpected(std::move(sections.error()));
-    }
-    if (header->e_shstrndx < sections->size() && (*sections)[header->e_shstrndx].sh_type == SHT_STRTAB)
-    {
-        auto section_names{npc::elf::read_string_table(*file, (*sections)[header->e_shstrndx])};
-        if (section_names)
-        {
-            section_name_table_ = std::move(*section_names);
-        }
     }
     const auto SymbolTableIndex{npc::elf::symbol_table_section_index(*sections)};
     if (SymbolTableIndex >= 0)
