@@ -26,12 +26,6 @@ export enum class ImageEntryPolicy
     AllowAny,
 };
 
-export enum class ImagePlatformMode
-{
-    Direct,
-    SOC,
-};
-
 export struct ImageRawPlacement
 {
     enum class Mode
@@ -55,7 +49,6 @@ export struct ImageCompositeSpec
 export struct ImageLayout
 {
     std::string_view name;
-    ImagePlatformMode mode;
     std::vector<ImageRegion> regions;
     std::uint64_t ResetAddress;
     ImageEntryPolicy EntryPolicy;

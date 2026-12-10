@@ -7,7 +7,6 @@ export ImageLayout MakeBoardImageLayout()
 {
     return {
         .name = "ysyx-soc",
-        .mode = ImagePlatformMode::SOC,
         .regions = {
             {"mrom", 0x20000000ULL, 0x00001000ULL, ImageRegionKind::ROM, true, true},
             {"flash", 0x30000000ULL, 0x10000000ULL, ImageRegionKind::Flash, true, true},
