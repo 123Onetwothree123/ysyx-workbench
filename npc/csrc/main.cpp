@@ -9,7 +9,6 @@ void nvboard_quit();
 import TargetTop;
 extern void nvboard_bind_all_pins(TargetTop* top);
 import std;
-import npc.Output;
 import npc.ScopeExit;
 import npc;
 
