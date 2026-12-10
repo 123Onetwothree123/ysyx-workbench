@@ -19,21 +19,6 @@ int main(int argc, char const *argv[])
     SimulationContext simulation;
     SimulationContext::SetActive(simulation);
     auto &out{simulation.Out()};
-    std::optional<ScopeExit> logGuard;
-    if constexpr (npc::LogLevel > 0)
-    {
-        if (auto logResult{log_init(out)}; !logResult)
-        {
-            out.Error("日志初始化失败：{}", logResult.error());
-            log_close(out);
-            return 1;
-        }
-        logGuard.emplace([&out] { log_close(out); });
-    }
-    if constexpr (npc::LogLevel > 0)
-    {
-        out.Warn("[NPC config] hash={}", npc::ConfigHash);
-    }
 
     const auto failBeforeDUT = [&out](std::string_view error) {
         out.Error("{}", error);
@@ -122,11 +107,7 @@ int main(int argc, char const *argv[])
     DUT dut{simulation};
     // DUT/NVBoard 创建后的退出路径都必须经过这里。
     bool nvboardReady{false};
-    const auto finalize = [&dut, &logGuard, &nvboardReady]() {
-        if constexpr (npc::LogLevel > 0)
-        {
-            logGuard->Run();
-        }
+    const auto finalize = [&dut, &nvboardReady]() {
         dut.final();
         if constexpr (npc::HasNvBoard)
         {

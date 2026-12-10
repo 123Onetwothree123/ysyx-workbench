@@ -18,6 +18,8 @@ help:
 	  '                                          构建并运行完整 SoC 仿真器' \
 	  '  make run-perf file=<bin> [elf=<elf>] [diff=<ref.so>]' \
 	  '                                          同 run，但开启性能计数器/性能 RTL' \
+	  '  make difftest file=<bin> diff=<ref.so> [elf=<elf>]' \
+	  '                                          同 run，但启用 DiffTest' \
 	  '  make simtest                             只构建 Verilator 仿真器，不运行' \
 	  '  make cachesim file=<bin>                 运行 cachesim，分析 ICache 行为' \
 	  '  make cachesim_dse file=<bin>             运行 cachesim 设计空间探索' \
@@ -32,6 +34,7 @@ help:
 	  '  file=<bin>        要运行的镜像' \
 	  '  elf=<elf>         镜像对应的 ELF（符号/反汇编）' \
 	  '  diff=<ref.so>     DiffTest REF 动态库' \
+	  '  DIFFTEST=y        启用 DiffTest（也可直接用 make difftest）' \
 	  '  SDB=y             启用 SDB' \
 	  '  NVBOARD=y         启用 NVBoard' \
 	  '  PDK=<name>        Yosys 工艺库（固定 RV32E 构建默认 icsprout55）' \

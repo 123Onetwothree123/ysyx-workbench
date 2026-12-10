@@ -46,25 +46,20 @@ inline constexpr std::uint32_t MSize{SocMSize};
 inline constexpr std::uint32_t ResetPC{SocResetPC};
 inline constexpr std::uint32_t CachePadding{0U};
 
+// RV32E，M 模式；不实现 M/A/C/F/D/S/U、MMU、TLB。
 inline constexpr bool HasE{true};
-inline constexpr bool HasM{false};
-inline constexpr bool HasA{false};
-inline constexpr bool HasC{false};
-inline constexpr bool HasF{false};
-inline constexpr bool HasD{false};
-inline constexpr bool HasS{false};
-inline constexpr bool HasU{false};
-inline constexpr bool HasMMU{false};
-inline constexpr bool HasTLB{false};
 inline constexpr bool HasICache{true};
-inline constexpr bool HasDCache{true};
 inline constexpr bool HasSimulationABI{true};
 #ifdef NPC_ENABLE_SDB
 inline constexpr bool HasSDB{true};
 #else
 inline constexpr bool HasSDB{false};
 #endif
+#ifdef NPC_ENABLE_DIFFTEST
+inline constexpr bool HasDiffTest{true};
+#else
 inline constexpr bool HasDiffTest{false};
+#endif
 inline constexpr bool HasMTrace{false};
 inline constexpr bool HasITrace{true};
 inline constexpr bool HasITraceWriteFile{true};
@@ -78,16 +73,11 @@ inline constexpr bool HasNvBoard{true};
 #else
 inline constexpr bool HasNvBoard{false};
 #endif
-inline constexpr bool HasLogToFile{false};
-inline constexpr bool HasLogTimestamp{false};
-inline constexpr bool HasLogSourceLocation{false};
 inline constexpr unsigned FPULen{0};
 
 inline constexpr std::string_view PDK{"icsprout55"};
 inline constexpr std::string_view TraceFile{"waveform.vcd"};
 inline constexpr std::size_t TraceDepth{0};
-inline constexpr std::string_view LogDir{"log"};
-inline constexpr int LogLevel{0};
 inline constexpr std::size_t IRingBufSize{512};
 inline constexpr std::size_t WatchpointNum{32};
 inline constexpr std::size_t NvBoardUpdateInterval{100};

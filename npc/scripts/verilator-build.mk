@@ -45,7 +45,6 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/Platform.ixx \
   $(NPC_CSRC_DIR)/TargetTop.ixx \
   $(NPC_CSRC_DIR)/io/Output.ixx \
-  $(NPC_CSRC_DIR)/log/log.ixx \
   $(NPC_CSRC_DIR)/unicode.ixx \
   $(NPC_CSRC_DIR)/ScopeExit.ixx \
   $(NPC_PERF_GEN_DIR)/PerfSignals.ixx \

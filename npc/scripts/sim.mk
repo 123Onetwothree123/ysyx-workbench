@@ -28,11 +28,16 @@ cachesim_dse: $(CACHESIM_BIN)
 	@echo "cachesim DSE 探索中..."
 	@$(CACHESIM_BIN) --dse itrace.txt
 
-.PHONY: verilog help reformat checkformat clean synth perf run-perf sim simtest
+.PHONY: verilog help reformat checkformat clean synth perf run-perf difftest sim simtest
 
 # 与 run 完全相同的参数/运行流程，但打开性能计数器并生成 perf RTL。
 run-perf:
 	@$(MAKE) --no-print-directory run NPC_PERF=y \
+		file='$(file)' elf='$(elf)' diff='$(diff)' NPC_BATCH='$(NPC_BATCH)'
+
+# 启用 DiffTest 运行；等价于 make run DIFFTEST=y diff=<ref.so>。
+difftest:
+	@$(MAKE) --no-print-directory run DIFFTEST=y \
 		file='$(file)' elf='$(elf)' diff='$(diff)' NPC_BATCH='$(NPC_BATCH)'
 
 # 2607 讲义 E4 要求的默认 sim 入口：保留 git_commit 追踪。

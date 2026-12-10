@@ -28,10 +28,14 @@ endif
 # 性能计数器由 NPC_PERF 控制，见 Makefile / run-perf。
 SDB ?= n
 NVBOARD ?= n
+DIFFTEST ?= n
 NVBOARD_NXDC ?= csrc/nvboard/gpio.nxdc
 FEATURE_CPPFLAGS :=
 ifeq ($(SDB),y)
 FEATURE_CPPFLAGS += -DNPC_ENABLE_SDB
+endif
+ifeq ($(DIFFTEST),y)
+FEATURE_CPPFLAGS += -DNPC_ENABLE_DIFFTEST
 endif
 ifeq ($(NVBOARD),y)
 FEATURE_CPPFLAGS += -DNPC_ENABLE_NVBOARD

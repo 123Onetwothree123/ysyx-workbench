@@ -16,27 +16,6 @@ Output::Output()
       stderr_color{Terminal(stderr) && std::getenv("NO_COLOR") == nullptr}
 {
 }
-Output::~Output()
-{
-    CloseFile();
-}
-std::expected<void, std::string> Output::OpenFile(const std::filesystem::path &Path)
-{
-    CloseFile();
-    file.open(Path, std::ios::out | std::ios::app);
-    if (!file.is_open())
-    {
-        return std::unexpected{std::format("无法打开日志文件 {}", Path.string())};
-    }
-    return {};
-}
-void Output::CloseFile()
-{
-    if (file.is_open())
-    {
-        file.close();
-    }
-}
 std::ostream &Output::StreamFor(OutputLevel Level) noexcept
 {
     return Level <= OutputLevel::Warn ? std::cerr : std::cout;
@@ -74,15 +53,6 @@ void Output::WriteImpl(OutputLevel level, std::string_view text, bool AppendNewl
         stream << "\033[0m";
     }
     stream.flush();
-    if (file.is_open())
-    {
-        file.write(text.data(), static_cast<std::streamsize>(text.size()));
-        if (AppendNewline)
-        {
-            file.put('\n');
-        }
-        file.flush();
-    }
 }
 void Output::Write(OutputLevel Level, std::string_view Message)
 {

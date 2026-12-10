@@ -2,7 +2,6 @@ export module npc;
 export import npc.NPCConfig;
 export import npc.Output;
 export import npc.SimulationContext;
-export import npc.log;
 export import npc.unicode;
 export import npc.DicArchCounterStats;
 export import npc.NPCTrap;

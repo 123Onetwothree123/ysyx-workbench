@@ -19,24 +19,24 @@ _start:
   # 对 0x80000000 以上地址做符号扩展。
   lla t0, .Lfsbl_table
   TABLE_LOAD sp, (0 * PTR)(t0)
-  TABLE_LOAD t3, (1 * PTR)(t0)  # _ssbl_lma
-  TABLE_LOAD t4, (2 * PTR)(t0)  # _ssbl_start
-  TABLE_LOAD t5, (3 * PTR)(t0)  # _ssbl_end
-  TABLE_LOAD t6, (4 * PTR)(t0)  # ssbl_entry
+  TABLE_LOAD a0, (1 * PTR)(t0)  # _ssbl_lma
+  TABLE_LOAD a1, (2 * PTR)(t0)  # _ssbl_start
+  TABLE_LOAD a2, (3 * PTR)(t0)  # _ssbl_end
+  TABLE_LOAD a3, (4 * PTR)(t0)  # ssbl_entry
 
 1:
-  bgeu t4, t5, 2f
-  lw t0, 0(t3)
-  sw t0, 0(t4)
-  addi t3, t3, 4
-  addi t4, t4, 4
+  bgeu a1, a2, 2f
+  lw t0, 0(a0)
+  sw t0, 0(a1)
+  addi a0, a0, 4
+  addi a1, a1, 4
   j 1b
 2:
 
   # fence.i: 保证后续取指能看到上面 store 写入的 SSBL 代码
   .word 0x0000100f
 
-  jalr zero, 0(t6)
+  jalr zero, 0(a3)
 
 .align 3
 .Lfsbl_table:
@@ -53,51 +53,51 @@ _start:
 ssbl_entry:
   # SSBL 在 on-chip SRAM 中运行，用同一张表拿到 SDRAM 地址。
   lla t0, .Lssbl_table
-  TABLE_LOAD t3, (0 * PTR)(t0)  # _text_lma
-  TABLE_LOAD t4, (1 * PTR)(t0)  # _text_start
-  TABLE_LOAD t5, (2 * PTR)(t0)  # _text_end
+  TABLE_LOAD a0, (0 * PTR)(t0)  # _text_lma
+  TABLE_LOAD a1, (1 * PTR)(t0)  # _text_start
+  TABLE_LOAD a2, (2 * PTR)(t0)  # _text_end
 1:
-  bgeu t4, t5, 2f
-  lw t1, 0(t3)
-  sw t1, 0(t4)
-  addi t3, t3, 4
-  addi t4, t4, 4
+  bgeu a1, a2, 2f
+  lw t1, 0(a0)
+  sw t1, 0(a1)
+  addi a0, a0, 4
+  addi a1, a1, 4
   j 1b
 2:
 
   lla t0, .Lssbl_table
-  TABLE_LOAD t3, (3 * PTR)(t0)  # _data_extra_lma
-  TABLE_LOAD t4, (4 * PTR)(t0)  # _data_extra_start
-  TABLE_LOAD t5, (5 * PTR)(t0)  # _data_extra_end
+  TABLE_LOAD a0, (3 * PTR)(t0)  # _data_extra_lma
+  TABLE_LOAD a1, (4 * PTR)(t0)  # _data_extra_start
+  TABLE_LOAD a2, (5 * PTR)(t0)  # _data_extra_end
 1:
-  bgeu t4, t5, 2f
-  lw t1, 0(t3)
-  sw t1, 0(t4)
-  addi t3, t3, 4
-  addi t4, t4, 4
+  bgeu a1, a2, 2f
+  lw t1, 0(a0)
+  sw t1, 0(a1)
+  addi a0, a0, 4
+  addi a1, a1, 4
   j 1b
 2:
 
   lla t0, .Lssbl_table
-  TABLE_LOAD t3, (6 * PTR)(t0)  # _data_lma
-  TABLE_LOAD t4, (7 * PTR)(t0)  # _data_start
-  TABLE_LOAD t5, (8 * PTR)(t0)  # _edata
+  TABLE_LOAD a0, (6 * PTR)(t0)  # _data_lma
+  TABLE_LOAD a1, (7 * PTR)(t0)  # _data_start
+  TABLE_LOAD a2, (8 * PTR)(t0)  # _edata
 1:
-  bgeu t4, t5, 2f
-  lw t1, 0(t3)
-  sw t1, 0(t4)
-  addi t3, t3, 4
-  addi t4, t4, 4
+  bgeu a1, a2, 2f
+  lw t1, 0(a0)
+  sw t1, 0(a1)
+  addi a0, a0, 4
+  addi a1, a1, 4
   j 1b
 2:
 
   lla t0, .Lssbl_table
-  TABLE_LOAD t3, (9 * PTR)(t0)   # _bss_start
-  TABLE_LOAD t4, (10 * PTR)(t0)  # _bss_end
+  TABLE_LOAD a0, (9 * PTR)(t0)   # _bss_start
+  TABLE_LOAD a1, (10 * PTR)(t0)  # _bss_end
 1:
-  bgeu t3, t4, 2f
-  sw zero, 0(t3)
-  addi t3, t3, 4
+  bgeu a0, a1, 2f
+  sw zero, 0(a0)
+  addi a0, a0, 4
   j 1b
 2:
 

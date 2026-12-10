@@ -1,3 +1,16 @@
+NPC_M_MODE ?= n
+ifeq ($(NPC_M_MODE),y)
+# RV32E M 模式：复用 ysyxsoc 的 M 模式 CTE/trap，不启用 S/U/VME。
+AM_SRCS := riscv/npc/start.S \
+           riscv/npc/trm.c \
+           riscv/npc/ioe.c \
+           riscv/npc/timer.c \
+           riscv/npc/input.c \
+           riscv/ysyxsoc/cte.c \
+           riscv/ysyxsoc/trap.S \
+           platform/dummy/vme.c \
+           platform/dummy/mpe.c
+else
 AM_SRCS := riscv/npc/start.S \
            riscv/npc/trm.c \
            riscv/npc/ioe.c \
@@ -7,6 +20,7 @@ AM_SRCS := riscv/npc/start.S \
            riscv/npc/trap.S \
            riscv/npc/vme.c \
            platform/dummy/mpe.c
+endif
 
 CFLAGS    += -fdata-sections -ffunction-sections
 LDSCRIPTS += $(AM_HOME)/scripts/linker.ld

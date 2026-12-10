@@ -12,12 +12,8 @@ export class Output final
 {
 public:
     Output();
-    ~Output();
     Output(const Output &) = delete;
     Output &operator=(const Output &) = delete;
-    [[nodiscard]] std::expected<void, std::string>
-        OpenFile(const std::filesystem::path &Path);
-    void CloseFile();
     void Write(OutputLevel Level, std::string_view Message);
     void WriteRaw(OutputLevel Level, std::string_view Text);
     template<typename... Args>
@@ -51,7 +47,6 @@ private:
     [[nodiscard]] std::string_view ColorFor(OutputLevel Level) const noexcept;
     // 换行须在 ANSI 复位码之前写出，故由参数控制而不是调用方补。
     void WriteImpl(OutputLevel level, std::string_view text, bool AppendNewline);
-    std::ofstream file;
     bool stdout_color{false};
     bool stderr_color{false};
 };

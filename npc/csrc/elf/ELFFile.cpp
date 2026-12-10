@@ -160,7 +160,7 @@ std::expected<void, std::string> ELFFile::read_at(std::uint64_t offset,
 }
 std::expected<void, std::string> validate_header(const Header &header)
 {
-    return ValidateTypedHeader(header);
+    return ValidateHeader(header);
 }
 std::expected<ELFImageHeader, std::string> ReadImageHeader(ELFFile &file)
 {
