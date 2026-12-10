@@ -11,33 +11,10 @@ import npc.image.BoardImageLayout;
 
 constexpr std::size_t kCachePadding{0};
 constexpr std::uintmax_t kImageCapacity{npc::SocFlashSize}; // ysyxSoC Flash window
-constexpr std::size_t kSocStubBytes{0x1000};
-constexpr std::size_t kSocStubSizeOffset{0xff0};
 namespace
 {
 // Flash XIP 复位：ELF 的 PT_LOAD LMA 从 Flash 基地址开始展开。
 constexpr npc::XWord kImageBase{npc::SocFlashBase};
-std::expected<std::vector<std::uint8_t>, std::string> ReadFileBytes(
-    const std::filesystem::path &Path,
-    std::uintmax_t Bytes)
-{
-    std::ifstream ifs(Path, std::ios::binary);
-    if (!ifs)
-    {
-        return std::unexpected{std::format("文件打不开{}", Path.string())};
-    }
-    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(Bytes));
-    if (!bytes.empty())
-    {
-        ifs.read(reinterpret_cast<char *>(bytes.data()),
-                 static_cast<std::streamsize>(bytes.size()));
-    }
-    if (!ifs)
-    {
-        return std::unexpected{std::format("读取文件失败{}", Path.string())};
-    }
-    return bytes;
-}
 bool EntryInExecutableRegion(
     std::uint64_t EntryAddress,
     const std::vector<ImageRegion> &ExecutableRegions)
@@ -278,173 +255,30 @@ std::expected<std::size_t, std::string> LoadSOCRawImage(
     const ImageLayout &Layout,
     SimulationContext &Context)
 {
-    if (Layout.RawPlacement.regions.empty())
+    auto RegionResult{FindImageRegion(Layout, Layout.RawPlacement.region)};
+    if (!RegionResult)
     {
-        return std::unexpected{std::format(
-            "镜像布局 {} 的 raw 没有指定目标 region", Layout.name)};
+        return std::unexpected{RegionResult.error()};
     }
-    std::vector<ImageRegion> RawRegions;
-    for (const auto &Name : Layout.RawPlacement.regions)
-    {
-        auto RegionResult{FindImageRegion(Layout, Name)};
-        if (!RegionResult)
-        {
-            return std::unexpected{RegionResult.error()};
-        }
-        RawRegions.push_back(*RegionResult);
-    }
+    const auto &Region{*RegionResult};
     const auto Padding{static_cast<std::uintmax_t>(Layout.CachePadding)};
-    if (Layout.RawPlacement.mode == ImageRawPlacement::Mode::Single)
+    if (auto Check{CheckImageRegionCapacity(Region, FileSize, Padding)};
+        !Check)
     {
-        if (RawRegions.size() != 1)
-        {
-            return std::unexpected{std::format(
-                "镜像布局 {} 的 raw single 必须恰好指定一个 region",
-                Layout.name)};
-        }
-        const auto &Region{RawRegions.front()};
-        if (auto Check{CheckImageRegionCapacity(Region, FileSize, Padding)};
-            !Check)
-        {
-            return std::unexpected{Check.error()};
-        }
-        auto Image{ReadRawImage(Path, FileSize, Layout.CachePadding)};
-        if (!Image)
-        {
-            return std::unexpected{Image.error()};
-        }
-        StorageForImageRegion(Context, Region.kind) = std::move(*Image);
+        return std::unexpected{Check.error()};
     }
-    else
+    auto Image{ReadRawImage(Path, FileSize, Layout.CachePadding)};
+    if (!Image)
     {
-        // mirror：Flash/RAM 等非 ROM region 存完整镜像，ROM 只存前缀。
-        bool HasFullRegion{false};
-        std::size_t FullRegionIndex{0};
-        for (std::size_t Index{0}; Index < RawRegions.size(); ++Index)
-        {
-            const auto &Region{RawRegions[Index]};
-            if (Region.kind == ImageRegionKind::ROM)
-            {
-                continue;
-            }
-            HasFullRegion = true;
-            FullRegionIndex = Index;
-            if (auto Check{CheckImageRegionCapacity(Region, FileSize, Padding)};
-                !Check)
-            {
-                return std::unexpected{Check.error()};
-            }
-        }
-        if (!HasFullRegion)
-        {
-            return std::unexpected{std::format(
-                "镜像布局 {} 的 raw mirror 没有可容纳完整镜像的 region",
-                Layout.name)};
-        }
-        auto Image{ReadRawImage(Path, FileSize, Layout.CachePadding)};
-        if (!Image)
-        {
-            return std::unexpected{Image.error()};
-        }
-        // 先写 ROM 前缀，再处理完整镜像，避免 move 后前缀读到空向量。
-        for (const auto &Region : RawRegions)
-        {
-            if (Region.kind != ImageRegionKind::ROM)
-            {
-                continue;
-            }
-            const auto PrefixBytes{static_cast<std::size_t>(
-                std::min<std::uintmax_t>(Region.size, Image->size()))};
-            StorageForImageRegion(Context, Region.kind)
-                .assign(Image->begin(), Image->begin() + PrefixBytes);
-        }
-        for (std::size_t Index{0}; Index < RawRegions.size(); ++Index)
-        {
-            const auto &Region{RawRegions[Index]};
-            if (Region.kind == ImageRegionKind::ROM)
-            {
-                continue;
-            }
-            auto &Storage{StorageForImageRegion(Context, Region.kind)};
-            if (Index == FullRegionIndex)
-            {
-                Storage = std::move(*Image);
-            }
-            else
-            {
-                Storage = *Image;
-            }
-        }
+        return std::unexpected{Image.error()};
     }
+    StorageForImageRegion(Context, Region.kind) = std::move(*Image);
     Context.Out().Info(
         "文件加载了: {0}, size = {1} bytes, padding = {2} bytes",
         Path.string(),
         FileSize,
         Layout.CachePadding);
     return static_cast<std::size_t>(FileSize);
-}
-std::expected<std::size_t, std::string> LoadSOCCompositeImage(
-    const std::filesystem::path &Path,
-    std::uintmax_t FileSize,
-    const ImageLayout &Layout,
-    const ImageCompositeSpec &Composite,
-    std::vector<std::uint8_t> Stub,
-    std::uintmax_t PayloadSize,
-    SimulationContext &Context)
-{
-    auto StubRegionResult{FindImageRegion(Layout, Composite.StubRegion)};
-    if (!StubRegionResult)
-    {
-        return std::unexpected{StubRegionResult.error()};
-    }
-    auto PayloadRegionResult{FindImageRegion(Layout, Composite.PayloadRegion)};
-    if (!PayloadRegionResult)
-    {
-        return std::unexpected{PayloadRegionResult.error()};
-    }
-    const auto &StubRegion{*StubRegionResult};
-    const auto &PayloadRegion{*PayloadRegionResult};
-    if (auto Check{CheckImageRegionCapacity(
-            StubRegion, Stub.size(), 0)};
-        !Check)
-    {
-        return std::unexpected{Check.error()};
-    }
-    if (auto Check{CheckImageRegionCapacity(
-            PayloadRegion, PayloadSize, Layout.CachePadding)};
-        !Check)
-    {
-        return std::unexpected{Check.error()};
-    }
-    auto File{ReadFileBytes(Path, FileSize)};
-    if (!File)
-    {
-        return std::unexpected{File.error()};
-    }
-    if (Composite.StubBytes > File->size())
-    {
-        return std::unexpected{std::format(
-            "C5 stub {} 字节超过镜像文件 {} 字节",
-            Composite.StubBytes, FileSize)};
-    }
-    std::vector<std::uint8_t> Payload(
-        File->begin() + Composite.StubBytes, File->end());
-    auto &StubStorage{StorageForImageRegion(Context, StubRegion.kind)};
-    auto &PayloadStorage{StorageForImageRegion(Context, PayloadRegion.kind)};
-    if (&StubStorage == &PayloadStorage)
-    {
-        return std::unexpected{std::format(
-            "镜像布局 {} 的 C5 stub/payload region 映射到同一 storage",
-            Layout.name)};
-    }
-    StubStorage = std::move(Stub);
-    PayloadStorage = std::move(Payload);
-    Context.Out().Info(
-        "SoC 镜像拆分: MROM stub {} 字节 @0x{:x}, "
-        "Flash payload {} 字节 @0x{:x}",
-        StubStorage.size(), StubRegion.base,
-        PayloadStorage.size(), PayloadRegion.base);
-    return static_cast<std::size_t>(PayloadSize);
 }
 std::expected<std::size_t, std::string> LoadSOCImage(
     const std::filesystem::path &Path,
@@ -489,39 +323,6 @@ std::expected<std::size_t, std::string> LoadSOCImage(
                     ResetAddress,
                     EntryPolicy,
                     ExecutableRegions);
-            }
-        }
-    }
-    // C5 仅在布局声明 c5 + composite 时识别，size 必须与文件长度严格对应。
-    if (LayoutSupportsFormat(Layout, "c5") && Layout.composite)
-    {
-        const auto &Composite{*Layout.composite};
-        if (Composite.StubBytes != 0 &&
-            Composite.StubBytes <= FileSize &&
-            ysyx_26030103::FitsWithinCapacity(
-                Composite.SizeOffset,
-                sizeof(std::uint32_t),
-                Composite.StubBytes))
-        {
-            auto Stub{ReadFileBytes(Path, Composite.StubBytes)};
-            if (!Stub)
-            {
-                return std::unexpected{Stub.error()};
-            }
-            const auto PayloadSize{ysyx_26030103::LoadLittleEndian32(
-                *Stub,
-                Composite.SizeOffset,
-                ysyx_26030103::LoadPolicy::RequireFull)};
-            if (PayloadSize == FileSize - Composite.StubBytes)
-            {
-                return LoadSOCCompositeImage(
-                    Path,
-                    FileSize,
-                    Layout,
-                    Composite,
-                    std::move(*Stub),
-                    PayloadSize,
-                    Context);
             }
         }
     }

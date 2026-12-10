@@ -28,22 +28,7 @@ export enum class ImageEntryPolicy
 
 export struct ImageRawPlacement
 {
-    enum class Mode
-    {
-        Single,
-        Mirror,
-    };
-    Mode mode{Mode::Single};
-    std::vector<std::string_view> regions;
-};
-
-// C5 复合镜像：stub 放 StubRegion，payload 放 PayloadRegion。
-export struct ImageCompositeSpec
-{
-    std::size_t StubBytes{0};
-    std::size_t SizeOffset{0};
-    std::string_view StubRegion;
-    std::string_view PayloadRegion;
+    std::string_view region;
 };
 
 export struct ImageLayout
@@ -55,5 +40,4 @@ export struct ImageLayout
     std::size_t CachePadding;
     std::vector<std::string_view> formats;
     ImageRawPlacement RawPlacement;
-    std::optional<ImageCompositeSpec> composite;
 };

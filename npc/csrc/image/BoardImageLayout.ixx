@@ -16,6 +16,6 @@ export ImageLayout MakeBoardImageLayout()
         .EntryPolicy = ImageEntryPolicy::RequireResetAddress,
         .CachePadding = 0,
         .formats = {"elf", "raw"},
-        .RawPlacement = {ImageRawPlacement::Mode::Single, {"flash"}},
+        .RawPlacement = {"flash"},
     };
 }
