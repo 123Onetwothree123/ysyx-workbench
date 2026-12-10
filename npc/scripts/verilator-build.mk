@@ -7,7 +7,6 @@ endif
 
 # 固定 RV32E 配置模块，手写维护，不再由旧配置生成器产出。
 NPC_FIXED_CONFIG := $(NPC_CSRC_DIR)/NPCConfig.ixx
-NPC_BOARD_LAYOUT := $(NPC_CSRC_DIR)/image/BoardImageLayout.ixx
 
 NPC_BUILD_WRAPPER := $(abspath $(firstword $(MAKEFILE_LIST)))
 
@@ -34,11 +33,8 @@ STD_MODULE_OBJ := std_module.o
 
 NPC_IMPORT_HEADERS := $(shell grep -rhoP '(?<=import <)[^>]+' $(NPC_CSRC_DIR) --include='*.ixx' --include='*.cpp' 2>/dev/null | sort -u)
 
-# BoardImageLayout 依赖 ImageLayout。
 NPC_IXX_SRCS := \
   $(NPC_FIXED_CONFIG) \
-  $(NPC_CSRC_DIR)/image/ImageLayout.ixx \
-  $(NPC_BOARD_LAYOUT) \
   $(NPC_CSRC_DIR)/Platform.ixx \
   $(NPC_CSRC_DIR)/TargetTop.ixx \
   $(NPC_CSRC_DIR)/io/Output.ixx \
