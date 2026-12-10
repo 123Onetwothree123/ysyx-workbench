@@ -28,12 +28,24 @@ cachesim_dse: $(CACHESIM_BIN)
 	@echo "cachesim DSE 探索中..."
 	@$(CACHESIM_BIN) --dse itrace.txt
 
-.PHONY: verilog help reformat checkformat clean synth perf run-perf simtest
+.PHONY: verilog help reformat checkformat clean synth perf run-perf sim simtest
 
 # 与 run 完全相同的参数/运行流程，但打开性能计数器并生成 perf RTL。
 run-perf:
 	@$(MAKE) --no-print-directory run NPC_PERF=y \
 		file='$(file)' elf='$(elf)' diff='$(diff)' NPC_BATCH='$(NPC_BATCH)'
+
+# 2607 讲义 E4 要求的默认 sim 入口：保留 git_commit 追踪。
+# 无 file= 时只构建仿真器；带 file= 时构建后直接运行。
+sim:
+	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
+	@$(MAKE) --no-print-directory simtest
+	@if [ -n "$(file)" ]; then \
+		$(MAKE) --no-print-directory run file='$(file)' elf='$(elf)' diff='$(diff)'; \
+	else \
+		printf 'simulator built: %s\n' '$(BIN)'; \
+		printf 'run: make sim file=<bin> [elf=<elf>] [diff=<ref.so>]\n'; \
+	fi
 
 simtest: $(PERF_GENERATED) $(NPC_VERILOG_PREREQ) $(YSYXSOC_FULL_V) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVBOARD_AUTOBIND)
 	$(VERILATOR) $(VERILATOR_COMPILER) -MMD -cc $(VERILATOR_THREADS) $(VERILATOR_OUTPUT_SPLIT) \
