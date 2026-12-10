@@ -59,25 +59,19 @@ SDBCommandResult siCommand::execute(SDBCommandContext &context, std::string_view
     {
         if (dut.StepWithHaltPriority())
             break;
-        // si 的计数单位是架构边界，不是时钟周期。cache miss、
-        // MDU 和 AXI stall 可以经历任意多拍，都不应提前结束单步。
-        // 例外指令不会 debug_commit，但 trap 提交同样是一个精确的
-        // 架构边界。同拍的退休和 trap 只计一次，因为 C++ 无法在
-        // 一次 dut.step() 中间停下来。
+        // 单步按架构边界计数，stall不算，trap提交也算边界，与退休同拍只计一次
         const bool trapBoundary{static_cast<bool>(dut->debug_trap_valid)};
         if (dut->debug_commit || trapBoundary)
             ++completedBoundaries;
 
-        // 监视点只在架构状态边界重新求值，避免把流水线
-        // 中间周期误当成一条指令。
+        // 监视点只在架构边界求值，避免误判流水线中间态
         if (SDBCheckWatchpointsAtBoundary(
                 dut, context.GetSimulation(), EvaluationContext))
         {
             out.Info("因为监视点变化，程序停止");
             break;
         }
-        // 例外是调试器必须暴露的停止原因。即使用户请求
-        // si N (N > 1)，也不能在未通知用户的情况下继续执行 handler。
+        // trap必须立即停止，即使si N还没走完
         if (trapBoundary)
         {
             out.Info(
@@ -90,8 +84,7 @@ SDBCommandResult siCommand::execute(SDBCommandContext &context, std::string_view
     }
     if (Verilated::gotFinish() && !NPCTrap::HasHalted())
     {
-        // 先结算与 $finish 同拍或上一拍已寄存的 halt，只有确实没有
-        // custom halt 时才报告“请求结束但未触发陷阱”。
+        // 先结算与$finish同拍的halt，再决定是否报告未触发陷阱
         if (!dut.PollSimulationHalt())
         {
             out.Info(
