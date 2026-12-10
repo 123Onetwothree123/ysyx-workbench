@@ -16,28 +16,18 @@ struct Snapshot
 {
     DifftestCPUState regs;
     DifftestCSRState csr;
-    std::optional<DifftestFPState> fp;
 };
 struct SnapshotDiff
 {
     bool regsOk{true};
     bool csrOk{true};
-    bool fpOk{true};
-    [[nodiscard]] bool Ok() const { return regsOk && csrOk && fpOk; }
+    [[nodiscard]] bool Ok() const { return regsOk && csrOk; }
 };
 SnapshotDiff CompareSnapshots(const Snapshot &ref, const Snapshot &dut)
 {
     SnapshotDiff diff;
     diff.regsOk = ref.regs.CheckRegs(dut.regs);
     diff.csrOk = CheckCSR(ref.csr, dut.csr);
-    if (ref.fp.has_value() != dut.fp.has_value())
-    {
-        throw std::logic_error{"CompareSnapshots: REF 与 DUT 的浮点快照存在性不一致"};
-    }
-    if (ref.fp && dut.fp)
-    {
-        diff.fpOk = ref.fp->Check(*dut.fp);
-    }
     return diff;
 }
 // 快照报告各调用点的差异只有 DUTNextPC 是否刷新、是否补 trap tval、
@@ -65,11 +55,6 @@ void FillSnapshotReport(npc::difftest::DifftestReport &report,
         FillTrapTvalCSR(report, RefCSR, DUTCSR);
     report.RefCSR = std::move(RefCSR);
     report.DUTCSR = std::move(DUTCSR);
-    if (RefSnapshot.fp && DUTSnapshot.fp)
-    {
-        report.RefFP = MakeReportFPState(*RefSnapshot.fp);
-        report.DUTFP = MakeReportFPState(*DUTSnapshot.fp);
-    }
     FillRefInstruction(report, options.RefInstructionIsCurrent,
                        options.RefInstructionNote);
 }
@@ -105,12 +90,6 @@ static void DifftestStepImpl(DUT &dut)
         auto injectedCSR{DUTCSR};
         State().ref.REFRegcpy(&injectedState, DifftestCPUState::GetDirectionToRef());
         State().ref.REFCSRcpy(&injectedCSR, DifftestCPUState::GetDirectionToRef());
-        if (State().FPCompareEnabled)
-        {
-            auto injectedFP{DifftestFPState::ReadDUTState(dut)};
-            injectedFP.PrepareForREF();
-            State().ref.REFFPRegcpy(&injectedFP, DifftestCPUState::GetDirectionToRef());
-        }
         State().LastDUTCSR = DUTCSR;
         ++State().SkipCount;
         return;
@@ -121,21 +100,12 @@ static void DifftestStepImpl(DUT &dut)
     const auto REFCSR{ReadReferenceCSR()};
     const bool regsOk{REFState.CheckRegs(DUTState)};
     const bool csrOk{CheckCSR(REFCSR, DUTCSR)};
-    std::optional<DifftestFPState> REFFP;
-    std::optional<DifftestFPState> DUTFP;
-    bool fpOk{true};
-    if (State().FPCompareEnabled)
+    if (!regsOk || !csrOk)
     {
-        REFFP = ReadReferenceFPState();
-        DUTFP = DifftestFPState::ReadDUTState(dut);
-        fpOk = REFFP->Check(*DUTFP);
-    }
-    if (!regsOk || !csrOk || !fpOk)
-    {
-        const auto event{PostEvent(regsOk, csrOk, fpOk)};
+        const auto event{PostEvent(regsOk, csrOk)};
         auto report{MakeBaseReport(dut, event, false)};
-        const Snapshot RefSnapshot{REFState, REFCSR, REFFP};
-        const Snapshot DUTSnapshot{DUTState, DUTCSR, DUTFP};
+        const Snapshot RefSnapshot{REFState, REFCSR};
+        const Snapshot DUTSnapshot{DUTState, DUTCSR};
         FillSnapshotReport(report, RefSnapshot, DUTSnapshot,
                            {.SetDUTNextPC = true,
                             .RefInstructionIsCurrent = true});
@@ -195,18 +165,13 @@ void DifftestTrapStep(DUT &dut)
     }
 
     const auto target{dut.ReadTrapTarget()};
-    Snapshot refSnap{ReadReferenceState(), ReadReferenceCSR(), std::nullopt};
-    Snapshot dutSnap{ReadDUTStateAtPC(dut, target), ReadDUTTrapCSR(dut), std::nullopt};
-    if (State().FPCompareEnabled)
-    {
-        refSnap.fp = ReadReferenceFPState();
-        dutSnap.fp = DifftestFPState::ReadDUTState(dut);
-    }
+    Snapshot refSnap{ReadReferenceState(), ReadReferenceCSR()};
+    Snapshot dutSnap{ReadDUTStateAtPC(dut, target), ReadDUTTrapCSR(dut)};
     const auto diff{CompareSnapshots(refSnap, dutSnap)};
     if (!diff.Ok())
     {
         const auto event{npc::difftest::EventNameWithSuffix(
-            "trap-post", diff.csrOk, diff.fpOk)};
+            "trap-post", diff.csrOk)};
         auto report{MakeBaseReport(dut, event, true)};
         FillSnapshotReport(
             report, refSnap, dutSnap,
@@ -247,18 +212,13 @@ static bool DifftestFinalCheckImpl(DUT &dut)
         return false;
 
     dut.RefreshCachedArchitecturalState();
-    Snapshot refSnap{ReadReferenceState(), ReadReferenceCSR(), std::nullopt};
-    Snapshot dutSnap{DifftestCPUState::ReadDUTState(dut), State().LastDUTCSR, std::nullopt};
-    if (State().FPCompareEnabled)
-    {
-        refSnap.fp = ReadReferenceFPState();
-        dutSnap.fp = DifftestFPState::ReadDUTState(dut);
-    }
+    Snapshot refSnap{ReadReferenceState(), ReadReferenceCSR()};
+    Snapshot dutSnap{DifftestCPUState::ReadDUTState(dut), State().LastDUTCSR};
     const auto diff{CompareSnapshots(refSnap, dutSnap)};
     if (!diff.Ok())
     {
         const auto event{npc::difftest::EventNameWithSuffix(
-            "final", diff.csrOk, diff.fpOk)};
+            "final", diff.csrOk)};
         auto report{MakeBaseReport(dut, event, false)};
         FillSnapshotReport(
             report, refSnap, dutSnap,

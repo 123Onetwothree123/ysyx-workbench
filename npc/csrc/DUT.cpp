@@ -126,27 +126,12 @@ npc::CSR::CoreState ReadCoreCSR(const TargetTop &top, bool UseTrapView)
     return state;
 }
 
-// 旧 RTL 缺浮点/tval 端口时降级而不阻断构建。
-template <typename Top>
-inline constexpr bool HasFPDebugPorts = requires(const Top &top) {
-    top.debug_fpr_raddr;
-    top.debug_fpr_rdata;
-    top.debug_fpr_wen;
-    top.debug_fpr_waddr;
-    top.debug_fcsr;
-    top.debug_fp_valid;
-};
-
+// 旧 RTL 缺 tval 端口时降级而不阻断构建。
 template <typename Top>
 inline constexpr bool HasTrapTvalDebugPorts = requires(const Top &top) {
     top.debug_trap_tval;
 };
 
-template <typename Top>
-std::uint64_t DebugFPR(const Top &top)
-{
-    return static_cast<std::uint64_t>(top.debug_fpr_rdata);
-}
 template <typename Top>
 npc::XWord DebugPC(const Top &top) { return static_cast<npc::XWord>(top.debug_pc); }
 template <typename Top>
@@ -184,8 +169,6 @@ DUT::DUT(SimulationContext &Context) : context{Context}
     dut = std::make_unique<TargetTop>();
     heartbeat = std::getenv("NPC_HEARTBEAT") != nullptr;
     dut->debug_gpr_raddr = 0;
-    if constexpr (HasFPDebugPorts<TargetTop>)
-        dut->debug_fpr_raddr = 0;
     if constexpr (npc::HasITrace || npc::HasIRingBuf)
     {
         init_disasm();
@@ -245,20 +228,6 @@ npc::XWord DUT::ReadPhysicalGPR(std::uint32_t index)
     dut->eval();
     return DebugGPR(*dut);
 }
-std::uint64_t DUT::ReadPhysicalFPR(std::uint32_t index)
-{
-    if constexpr (HasFPDebugPorts<TargetTop>)
-    {
-        dut->debug_fpr_raddr = static_cast<CData>(index);
-        dut->eval();
-        return DebugFPR(*dut);
-    }
-    else
-    {
-        static_cast<void>(index);
-        return 0;
-    }
-}
 void DUT::final()
 {
     if (finalized)
@@ -273,8 +242,6 @@ void DUT::reset()
     dut->clock = 0;
     dut->reset = 1;
     dut->debug_gpr_raddr = 0;
-    if constexpr (HasFPDebugPorts<TargetTop>)
-        dut->debug_fpr_raddr = 0;
     // 同步复位需时钟沿；cpu_reset_chain 10 级，保持须明显超过 10 拍。
     for (std::size_t i{0}; i < npc::sim::ResetCycles; ++i)
     {
@@ -283,10 +250,6 @@ void DUT::reset()
     dut->reset = 0;
     cycle = 0;
     fault_count = 0;
-    if constexpr (HasFPDebugPorts<TargetTop>)
-    {
-        mirror.SetFCSR(static_cast<std::uint64_t>(dut->debug_fcsr));
-    }
     if constexpr (npc::HasSDB)
     {
         debug_memory_writes.clear();
@@ -306,17 +269,6 @@ void DUT::step()
         DifftestIsEnabled() && static_cast<bool>(dut->debug_gpr_wen)};
     const auto debug_gpr_write_address{
         static_cast<std::size_t>(dut->debug_gpr_waddr)};
-    // 浮点写口与 GPR 同沿；旧 RTL 无端口时不实例化。
-    constexpr bool HasFP{HasFPDebugPorts<TargetTop>};
-    bool debug_fpr_write{false};
-    std::size_t debug_fpr_write_address{0};
-    if constexpr (HasFP)
-    {
-        debug_fpr_write =
-            DifftestIsEnabled() && static_cast<bool>(dut->debug_fpr_wen);
-        debug_fpr_write_address =
-            static_cast<std::size_t>(dut->debug_fpr_waddr);
-    }
     if (tracer)
         tracer->Dump(cycle * 2);
     // pre-edge 事件沿前采样；只有 run-perf 构建才实例化 perf 端口读取。
@@ -351,22 +303,6 @@ void DUT::step()
         }
     }
     mirror.SetGPR(0, 0);
-    if constexpr (HasFP)
-    {
-        if (debug_fpr_write)
-        {
-            if (debug_fpr_write_address < 32)
-            {
-                // 同样回读物理 FPR；FLEN=32 时高半区为 0。
-                const auto debug_fpr_write_value{ReadPhysicalFPR(
-                    static_cast<std::uint32_t>(debug_fpr_write_address))};
-                mirror.SetFPR(
-                    static_cast<std::uint32_t>(debug_fpr_write_address),
-                    debug_fpr_write_value);
-            }
-        }
-        mirror.SetFCSR(static_cast<std::uint64_t>(dut->debug_fcsr));
-    }
     mirror.SetPC(DebugArchPC(*dut));
     if (dut->debug_commit)
     {
@@ -564,51 +500,6 @@ npc::XWord DUT::ReadCachedPC() const noexcept
 {
     return mirror.ReadCachedPC();
 }
-bool DUT::HasFPDebugState() const
-{
-    if constexpr (HasFPDebugPorts<TargetTop>)
-    {
-        return static_cast<bool>(dut->debug_fp_valid);
-    }
-    else
-    {
-        // 旧 RTL 无浮点调试口，告警后降级为整数/CSR 比对。
-        static bool warned{false};
-        if (!warned)
-        {
-            context.Out().Warn(
-                "DUT: 警告：当前 RTL 未导出 debug_fpr/fcsr/fp_valid 端口，"
-                "f0-f31/fcsr 不参与 DiffTest；请重新生成 ysyxSoCFull");
-            warned = true;
-        }
-        return false;
-    }
-}
-std::expected<std::uint64_t, std::string>
-DUT::ReadCachedFPR(std::uint32_t index) const
-{
-    if constexpr (HasFPDebugPorts<TargetTop>)
-    {
-        return mirror.ReadCachedFPR(index);
-    }
-    else
-    {
-        static_cast<void>(index);
-        return std::unexpected{
-            "当前 RTL 顶层未导出浮点调试端口（旧 RTL）"};
-    }
-}
-std::uint64_t DUT::ReadCachedFCSR() const noexcept
-{
-    if constexpr (HasFPDebugPorts<TargetTop>)
-    {
-        return mirror.ReadCachedFCSR();
-    }
-    else
-    {
-        return 0;
-    }
-}
 npc::XWord DUT::ReadRetirePC() const
 {
     return DebugPC(*dut);
@@ -670,21 +561,7 @@ void DUT::RefreshCachedArchitecturalState()
         return ReadPhysicalGPR(index);
     });
     dut->debug_gpr_raddr = 0;
-    if constexpr (HasFPDebugPorts<TargetTop>)
-    {
-        if (static_cast<bool>(dut->debug_fp_valid))
-        {
-            mirror.RefreshFPR([this](std::uint32_t index) {
-                return ReadPhysicalFPR(index);
-            });
-            dut->debug_fpr_raddr = 0;
-        }
-    }
     dut->eval();
-    if constexpr (HasFPDebugPorts<TargetTop>)
-    {
-        mirror.SetFCSR(static_cast<std::uint64_t>(dut->debug_fcsr));
-    }
     mirror.SetPC(DebugArchPC(*dut));
 }
 std::expected<std::uint64_t, std::string> DUT::ReadMemory(std::uint64_t addr, std::size_t size)

@@ -78,7 +78,6 @@ inline constexpr bool HasNvBoard{true};
 #else
 inline constexpr bool HasNvBoard{false};
 #endif
-inline constexpr unsigned FPULen{0};
 
 inline constexpr std::string_view PDK{"icsprout55"};
 inline constexpr std::string_view TraceFile{"waveform.vcd"};

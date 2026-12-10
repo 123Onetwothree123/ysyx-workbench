@@ -30,8 +30,6 @@ private:
 
     void Tick();
     [[nodiscard]] npc::XWord ReadPhysicalGPR(std::uint32_t index);
-    // 旧RTL无浮点调试口时返回0，调用方先查HasFPDebugPorts
-    [[nodiscard]] std::uint64_t ReadPhysicalFPR(std::uint32_t index);
 
 public:
     // 退休点与 trap 点共用同一组 CSR 字段；字段表见 npc.CSRSnapshot。
@@ -59,11 +57,6 @@ public:
     [[nodiscard]] std::expected<npc::XWord, std::string>
         ReadCachedGPR(std::uint32_t index) const;
     [[nodiscard]] npc::XWord ReadCachedPC() const noexcept;
-    // FLEN=32 时高 32 位为 0；旧 RTL 无端口时返回不可用。
-    [[nodiscard]] bool HasFPDebugState() const;
-    [[nodiscard]] std::expected<std::uint64_t, std::string>
-        ReadCachedFPR(std::uint32_t index) const;
-    [[nodiscard]] std::uint64_t ReadCachedFCSR() const noexcept;
     // 退休点与 mtrace 调试端口。
     [[nodiscard]] npc::XWord ReadRetirePC() const;
     [[nodiscard]] npc::XWord ReadNextPC() const;

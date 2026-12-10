@@ -35,11 +35,6 @@ inline constexpr ReportCSRField ReportCSRFields[]{
     {"mepc", &ReportCSRState::Mepc},
     {"mcause", &ReportCSRState::Mcause},
 };
-struct ReportFPState
-{
-    std::array<std::uint64_t, 32> FReg{};
-    std::uint64_t FCSR{};
-};
 struct ReportMemoryDump
 {
     std::string Label;
@@ -75,8 +70,6 @@ struct DifftestReport
     std::optional<ReportGPRState> DUTState;
     std::optional<ReportCSRState> RefCSR;
     std::optional<ReportCSRState> DUTCSR;
-    std::optional<ReportFPState> RefFP;
-    std::optional<ReportFPState> DUTFP;
     bool HasTrap{};
     std::uint32_t TrapCause{};
     std::uint64_t TrapEPC{};
@@ -93,16 +86,13 @@ struct DifftestReport
 {
     return std::format("0x{:08x}", Value);
 }
-// 后缀顺序固定为-csr、-fp，GPR差异只用基串表示
+// GPR 差异只用基串表示，CSR 差异追加 -csr。
 [[nodiscard]] inline std::string EventNameWithSuffix(std::string_view Base,
-                                                     bool CSROk,
-                                                     bool FPOk)
+                                                     bool CSROk)
 {
     std::string Event{Base};
     if (!CSROk)
         Event += "-csr";
-    if (!FPOk)
-        Event += "-fp";
     return Event;
 }
 [[nodiscard]] inline std::string_view TrapCauseName(std::uint32_t Cause)
@@ -318,42 +308,6 @@ struct DifftestReport
         {
             Add(Out, "  注：mtval 只在 trap 边界比较"
                      "（DUT 未导出 retire mtval 调试端口）");
-        }
-    }
-    if (Report.RefFP && Report.DUTFP)
-    {
-        std::vector<std::size_t> Differences;
-        for (std::size_t Index{0}; Index < 32; ++Index)
-        {
-            if (Report.RefFP->FReg[Index] != Report.DUTFP->FReg[Index])
-                Differences.push_back(Index);
-        }
-        if (Differences.empty())
-        {
-            Add(Out, "  差异 FPR：无");
-        }
-        else
-        {
-            Add(Out, std::format("  差异 FPR（{}/32）：", Differences.size()));
-            for (const auto Index : Differences)
-            {
-                Add(Out, std::format("    f{:<2} REF={}  DUT={}",
-                                     Index,
-                                     HexValue(Report.RefFP->FReg[Index]),
-                                     HexValue(Report.DUTFP->FReg[Index])));
-            }
-        }
-        if (Report.RefFP->FCSR != Report.DUTFP->FCSR)
-        {
-            Add(Out, std::format("  fcsr 差异：REF=0x{:02x}  DUT=0x{:02x}",
-                                 Report.RefFP->FCSR & 0xffU,
-                                 Report.DUTFP->FCSR & 0xffU));
-        }
-        else
-        {
-            Add(Out, std::format("  fcsr: REF=0x{:02x}  DUT=0x{:02x}",
-                                 Report.RefFP->FCSR & 0xffU,
-                                 Report.DUTFP->FCSR & 0xffU));
         }
     }
     if (Report.HasTrap)

@@ -83,58 +83,6 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
         return std::unexpected{CSRcpySymbol.error()};
     State().ref.REFCSRcpy = *CSRcpySymbol;
 
-    auto FPAbiVersion{TryLoadSymbol<REFDifftestFPAbiVersion>(
-        "difftest_fp_abi_version")};
-    auto FPStateSize{TryLoadSymbol<REFDifftestFPStateSize>(
-        "difftest_fp_state_size")};
-    auto FPRegcpy{TryLoadSymbol<REFDifftestFPRegcpy>(
-        "difftest_fp_regcpy")};
-    const unsigned FPSymbolCount{
-        static_cast<unsigned>(FPAbiVersion != nullptr) +
-        static_cast<unsigned>(FPStateSize != nullptr) +
-        static_cast<unsigned>(FPRegcpy != nullptr)};
-    if (FPSymbolCount != 0 && FPSymbolCount != 3)
-    {
-        return std::unexpected{
-            "DiffTest REF 只导出了部分浮点 ABI 符号"
-            "（difftest_fp_abi_version/state_size/regcpy 必须同时存在）"};
-    }
-    if (FPSymbolCount == 3)
-    {
-        if (const auto version{FPAbiVersion()}; version != 1U)
-        {
-            return std::unexpected{std::format(
-                "DiffTest REF 浮点 ABI 版本不匹配：REF={}，需要=1",
-                version)};
-        }
-        if (const auto size{FPStateSize()}; size != sizeof(DifftestFPState))
-        {
-            return std::unexpected{std::format(
-                "DiffTest REF 浮点状态大小不匹配：REF={}，DUT={}",
-                size,
-                sizeof(DifftestFPState))};
-        }
-        State().ref.REFFPRegcpy = FPRegcpy;
-        State().FPCompareEnabled = dut.HasFPDebugState();
-        if (State().FPCompareEnabled)
-        {
-            out.Info(
-                "DiffTest: 浮点状态 ABI ON（freg[32] + fcsr）");
-        }
-        else
-        {
-            out.Warn(
-                "DiffTest: 警告：REF 导出了浮点状态 ABI，但当前 DUT 未导出"
-                "浮点调试端口/未启用 F，f0-f31/fcsr 不参与比对；"
-                "仅整数与 CSR 比对继续");
-        }
-    }
-    else
-    {
-        out.Warn(
-            "DiffTest: 警告：REF 未导出可选浮点状态 ABI"
-            "（difftest_fp_*），f0-f31/fcsr 未比对，仅整数与 CSR 比对");
-    }
     auto SetPlatformSymbol{
         LoadSymbol<REFDifftestSetPlatform>("difftest_set_platform")};
     if (!SetPlatformSymbol)
@@ -257,12 +205,6 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
     State().ref.REFRegcpy(&DUTState, DifftestCPUState::GetDirectionToRef());
     State().LastDUTCSR = ReadDUTRetireCSR(dut);
     State().ref.REFCSRcpy(&State().LastDUTCSR, DifftestCPUState::GetDirectionToRef());
-    if (State().FPCompareEnabled)
-    {
-        auto DUTFP{DifftestFPState::ReadDUTState(dut)};
-        DUTFP.PrepareForREF();
-        State().ref.REFFPRegcpy(&DUTFP, DifftestCPUState::GetDirectionToRef());
-    }
     State().Enabled = true;
     State().Failed = false;
     State().SkipCount = 0;

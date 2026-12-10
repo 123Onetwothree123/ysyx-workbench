@@ -32,13 +32,6 @@ namespace npc::difftest::detail
         state.SetPC(pc);
         return state;
     }
-    DifftestFPState ReadReferenceFPState()
-    {
-        DifftestFPState state;
-        State().ref.REFFPRegcpy(&state, DifftestCPUState::GetDirectionToDUT());
-        state.NormalizeFromABI();
-        return state;
-    }
     DifftestCSRState ReadDUTRetireCSR(DUT &dut)
     {
         return dut.ReadRetireCSR();
@@ -128,20 +121,11 @@ namespace npc::difftest::detail
         }
         return result;
     }
-    npc::difftest::ReportFPState MakeReportFPState(
-        const DifftestFPState &state)
-    {
-        npc::difftest::ReportFPState result{};
-        for (std::size_t index{0}; index < result.FReg.size(); ++index)
-            result.FReg[index] = state.GetFReg(index);
-        result.FCSR = state.GetFCSR();
-        return result;
-    }
-    std::string PostEvent(bool regsOk, bool csrOk, bool fpOk)
+    std::string PostEvent(bool regsOk, bool csrOk)
     {
         // regsOk不参与命名，GPR差异由基串"retire-post"表示
         static_cast<void>(regsOk);
-        return npc::difftest::EventNameWithSuffix("retire-post", csrOk, fpOk);
+        return npc::difftest::EventNameWithSuffix("retire-post", csrOk);
     }
     void FillDUTInstruction(npc::difftest::DifftestReport &report,
                             DUT &dut,
