@@ -21,7 +21,6 @@ export import npc.sdb.SDBCommandResult;
 export import npc.sdb.SDBCommandUsage;
 export import npc.sdb.SDBCommandUtils;
 export import npc.sdb.RegisterName;
-export import npc.sdb.TablePrinter;
 export import npc.sdb.command.Watchpoint;
 export import npc.sdb.command.WatchpointPool;
 export import npc.trace.itrace;

@@ -27,12 +27,16 @@ endif
 # 真实功能开关；不再使用每个 Kconfig 选项对应的 NPC_* 开关。
 # 性能计数器由 NPC_PERF 控制，见 Makefile / run-perf。
 SDB ?= n
+WATCHPOINT ?= n
 NVBOARD ?= n
 DIFFTEST ?= n
 NVBOARD_NXDC ?= csrc/nvboard/gpio.nxdc
 FEATURE_CPPFLAGS :=
 ifeq ($(SDB),y)
 FEATURE_CPPFLAGS += -DNPC_ENABLE_SDB
+endif
+ifeq ($(WATCHPOINT),y)
+FEATURE_CPPFLAGS += -DNPC_ENABLE_WATCHPOINT
 endif
 ifeq ($(DIFFTEST),y)
 FEATURE_CPPFLAGS += -DNPC_ENABLE_DIFFTEST

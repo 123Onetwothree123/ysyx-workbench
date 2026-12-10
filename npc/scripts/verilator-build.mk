@@ -60,7 +60,6 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/sdb/SDBCommandUsage.ixx \
   $(NPC_CSRC_DIR)/sdb/EvaluationContext.ixx \
   $(NPC_CSRC_DIR)/sdb/RegisterName.ixx \
-  $(NPC_CSRC_DIR)/sdb/TablePrinter.ixx \
   $(NPC_CSRC_DIR)/trace/RecordInstruction.ixx \
   $(NPC_CSRC_DIR)/trace/FtraceEvent.ixx \
   $(NPC_CSRC_DIR)/trace/FtraceFrame.ixx \

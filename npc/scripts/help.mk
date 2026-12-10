@@ -36,6 +36,7 @@ help:
 	  '  diff=<ref.so>     DiffTest REF 动态库' \
 	  '  DIFFTEST=y        启用 DiffTest（也可直接用 make difftest）' \
 	  '  SDB=y             启用 SDB' \
+	  '  WATCHPOINT=y      启用监视点（需配合 SDB=y 使用）' \
 	  '  NVBOARD=y         启用 NVBoard' \
 	  '  PDK=<name>        Yosys 工艺库（固定 RV32E 构建默认 icsprout55）' \
 	  '  BUILD_THREADS=<n> 编译线程数（默认 nproc）' \

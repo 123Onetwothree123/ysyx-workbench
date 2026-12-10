@@ -65,7 +65,11 @@ inline constexpr bool HasITrace{true};
 inline constexpr bool HasITraceWriteFile{true};
 inline constexpr bool HasFTrace{false};
 inline constexpr bool HasIRingBuf{false};
+#ifdef NPC_ENABLE_WATCHPOINT
+inline constexpr bool HasWatchpoint{true};
+#else
 inline constexpr bool HasWatchpoint{false};
+#endif
 inline constexpr bool HasTraceVCD{false};
 inline constexpr bool HasTraceFST{false};
 #ifdef NPC_ENABLE_NVBOARD
