@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Generate npc.PerfSignals / npc.PerfTables C++ modules from perf JSON data.
 
-The JSON files only carry data.  All C++ expressions live in the hand-written
-npc.PerfTypes / npc.PerfBindings modules; this generator merely emits
-references to them.
+The JSON files only carry data.  Port signals become generic SampleField
+bindings; only special/derived sample expressions remain in the hand-written
+npc.PerfTypes / npc.PerfBindings modules.
 """
 from __future__ import annotations
 
@@ -312,7 +312,20 @@ def generate_tables(
     out.append("export import npc.PerfSignals;\n")
     out.append("export import npc.PerfTypes;\n\n")
     out.append("namespace npc\n{\n")
+    out.append(
+        "namespace perf\n"
+        "{\n"
+        "template <auto Member>\n"
+        "inline std::size_t SampleField(const PerfSignals &signals) noexcept\n"
+        "{\n"
+        "    return static_cast<std::size_t>(signals.*Member);\n"
+        "}\n"
+        "}\n\n"
+    )
 
+    port_signals = {
+        signal["name"] for signal in signals if signal["source"][0] == "port"
+    }
     out.append("export enum class CounterId : std::size_t\n{\n")
     for counter in counters:
         out.append(f"    {counter['id']},\n")
@@ -342,6 +355,12 @@ def generate_tables(
     out.append("export inline constexpr CounterDescriptor CounterDescriptors[]{\n")
     for counter in counters:
         sample = counter["sample"] if counter["sample"] else "nullptr"
+        if sample.startswith("npc::perf::Sample_"):
+            sample_key = sample[len("npc::perf::Sample_"):]
+            if sample_key in port_signals:
+                sample = (
+                    "&npc::perf::SampleField<&PerfSignals::" + sample_key + ">"
+                )
         event_bit = counter["event_bit"] if counter["event_bit"] else "0U"
         out.append(
             "    {.Enabled = " + counter["enabled"] + ",\n"
