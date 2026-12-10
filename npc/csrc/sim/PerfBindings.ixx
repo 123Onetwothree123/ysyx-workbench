@@ -1,9 +1,7 @@
-// 性能信号采样与配置使能绑定。
+// 性能信号采样绑定（手写静态表）。
 //
-// JSON 数据源只保存 key；所有 C++ 表达式集中在本次手写模块。新增信号时：
-//   1. 在 params/perf/signals.json 增加数据条目；
-//   2. 若为 port，无需改本文件；若为 special，补 ReadSpecial_<key>；
-//   3. 新 sample key 在本文件补 Sample_<key>。
+// 新增/删除信号时，直接修改：
+//   PerfSignals.ixx / PerfTables.ixx / 本文件。
 export module npc.PerfBindings;
 import std;
 import npc.NPCConfig;
