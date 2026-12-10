@@ -15,7 +15,7 @@ $(CACHESIM_BIN):
 .PHONY: cachesim
 cachesim: $(CACHESIM_BIN)
 	@rm -f itrace.txt
-	@$(MAKE) run file=$(file)
+	@$(MAKE) run ITRACE=y file=$(file)
 	@echo ""
 	@echo "cachesim 结果："
 	@$(CACHESIM_BIN) itrace.txt
@@ -23,7 +23,7 @@ cachesim: $(CACHESIM_BIN)
 .PHONY: cachesim_dse
 cachesim_dse: $(CACHESIM_BIN)
 	@rm -f itrace.txt
-	@$(MAKE) run file=$(file)
+	@$(MAKE) run ITRACE=y file=$(file)
 	@echo ""
 	@echo "cachesim DSE 探索中..."
 	@$(CACHESIM_BIN) --dse itrace.txt
@@ -71,16 +71,23 @@ simtest: $(NPC_VERILOG_PREREQ) $(YSYXSOC_FULL_V) $(CSRCS) $(VERILATOR_BUILD_WRAP
 		NPC_CSRC_DIR='$(abspath $(CSRC_DIR))' \
 		STDLIB_LIBCXX='$(STDLIB_LIBCXX)' \
 		default
-# TRACE 变化时强制重新生成 Verilator 模型。
-TRACE_STAMP := $(BUILD_DIR)/.trace_flags
-.PHONY: trace-stamp-force
-trace-stamp-force:
-$(TRACE_STAMP): trace-stamp-force
+# 功能开关变化时强制重新生成 Verilator 模型。
+FEATURE_STAMP := $(BUILD_DIR)/.feature_flags
+.PHONY: feature-stamp-force
+feature-stamp-force:
+$(FEATURE_STAMP): feature-stamp-force
 	@mkdir -p $(@D)
-	@printf '%s\n' '$(TRACE)' > $@.tmp
+	@printf '%s\n' \
+		'SDB=$(SDB)' \
+		'WATCHPOINT=$(WATCHPOINT)' \
+		'DIFFTEST=$(DIFFTEST)' \
+		'FTRACE=$(FTRACE)' \
+		'ITRACE=$(ITRACE)' \
+		'NVBOARD=$(NVBOARD)' \
+		'TRACE=$(TRACE)' > $@.tmp
 	@if test -f $@ && cmp -s $@.tmp $@; then rm -f $@.tmp; else mv -f $@.tmp $@; fi
 
-$(BIN): $(NPC_VERILOG_PREREQ) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVBOARD_AUTOBIND) $(YSYXSOC_FULL_V) $(TRACE_STAMP)
+$(BIN): $(NPC_VERILOG_PREREQ) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVBOARD_AUTOBIND) $(YSYXSOC_FULL_V) $(FEATURE_STAMP)
 	$(VERILATOR) $(VERILATOR_COMPILER) -MMD -cc $(VERILATOR_THREADS) $(VERILATOR_OUTPUT_SPLIT) \
 		$(VERILATOR_OPT_FLAG) $(VERILATOR_WARN_FLAGS) $(VERILATOR_X_ASSIGN) $(VERILATOR_X_INITIAL) $(VERILATOR_ASSERT) \
 		--timescale "1ns/1ns" --no-timing \

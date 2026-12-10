@@ -62,8 +62,13 @@ inline constexpr bool HasDiffTest{true};
 inline constexpr bool HasDiffTest{false};
 #endif
 inline constexpr bool HasMTrace{false};
+#ifdef NPC_ENABLE_ITRACE
 inline constexpr bool HasITrace{true};
 inline constexpr bool HasITraceWriteFile{true};
+#else
+inline constexpr bool HasITrace{false};
+inline constexpr bool HasITraceWriteFile{false};
+#endif
 #ifdef NPC_ENABLE_FTRACE
 inline constexpr bool HasFTrace{true};
 #else

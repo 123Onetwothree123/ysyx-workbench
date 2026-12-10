@@ -31,6 +31,7 @@ WATCHPOINT ?= n
 NVBOARD ?= n
 DIFFTEST ?= n
 FTRACE ?= n
+ITRACE ?= n
 TRACE ?= none
 NVBOARD_NXDC ?= csrc/nvboard/gpio.nxdc
 FEATURE_CPPFLAGS :=
@@ -45,6 +46,9 @@ FEATURE_CPPFLAGS += -DNPC_ENABLE_DIFFTEST
 endif
 ifeq ($(FTRACE),y)
 FEATURE_CPPFLAGS += -DNPC_ENABLE_FTRACE
+endif
+ifeq ($(ITRACE),y)
+FEATURE_CPPFLAGS += -DNPC_ENABLE_ITRACE
 endif
 ifneq ($(filter none vcd fst,$(TRACE)),$(TRACE))
 $(error TRACE 必须是 none/vcd/fst，当前为 '$(TRACE)')
