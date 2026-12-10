@@ -75,8 +75,6 @@ inline constexpr bool HasWatchpoint{true};
 #else
 inline constexpr bool HasWatchpoint{false};
 #endif
-inline constexpr bool HasTraceVCD{false};
-inline constexpr bool HasTraceFST{false};
 #ifdef NPC_ENABLE_NVBOARD
 inline constexpr bool HasNvBoard{true};
 #else
@@ -84,8 +82,6 @@ inline constexpr bool HasNvBoard{false};
 #endif
 
 inline constexpr std::string_view PDK{"icsprout55"};
-inline constexpr std::string_view TraceFile{"waveform.vcd"};
-inline constexpr std::size_t TraceDepth{0};
 inline constexpr std::size_t IRingBufSize{512};
 inline constexpr std::size_t WatchpointNum{32};
 inline constexpr std::size_t NvBoardUpdateInterval{100};

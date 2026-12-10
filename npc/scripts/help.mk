@@ -36,6 +36,7 @@ help:
 	  '  diff=<ref.so>     DiffTest REF 动态库' \
 	  '  DIFFTEST=y        启用 DiffTest（也可直接用 make difftest）' \
 	  '  FTRACE=y          启用 ftrace（需要 elf=<elf>）' \
+	  '  TRACE=none|vcd|fst 生成 VCD/FST 波形（默认 none）' \
 	  '  SDB=y             启用 SDB' \
 	  '  WATCHPOINT=y      启用监视点（需配合 SDB=y 使用）' \
 	  '  NVBOARD=y         启用 NVBoard' \

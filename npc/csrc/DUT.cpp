@@ -54,6 +54,13 @@ struct DUT::Tracer
 };
 namespace
 {
+#if defined(VM_TRACE_VCD) && VM_TRACE_VCD
+constexpr std::string_view kTraceFile{"waveform.vcd"};
+#elif defined(VM_TRACE_FST) && VM_TRACE_FST
+constexpr std::string_view kTraceFile{"waveform.fst"};
+#endif
+constexpr std::size_t kTraceDepth{99};
+
 // CSR 快照字段 -> RTL 调试端口。字段的名字/顺序由 npc::CSR::CoreFields
 // 唯一决定，这里只补端口映射；每行自带目标成员指针，下标对齐在编译期
 // 与 CoreFields 逐项核对，重排端口行会直接编译失败。
@@ -161,11 +168,11 @@ static_assert(npc::NvBoardUpdateInterval > 0,
               "NVBoard刷新周期必须是正整数");
 DUT::DUT(SimulationContext &Context) : context{Context}
 {
-    if constexpr (npc::HasTraceVCD || npc::HasTraceFST)
-    {
-        Verilated::traceEverOn(true);
-        tracer = std::make_unique<Tracer>();
-    }
+#if (defined(VM_TRACE_VCD) && VM_TRACE_VCD) || \
+    (defined(VM_TRACE_FST) && VM_TRACE_FST)
+    Verilated::traceEverOn(true);
+    tracer = std::make_unique<Tracer>();
+#endif
     dut = std::make_unique<TargetTop>();
     heartbeat = std::getenv("NPC_HEARTBEAT") != nullptr;
     dut->debug_gpr_raddr = 0;
@@ -175,24 +182,22 @@ DUT::DUT(SimulationContext &Context) : context{Context}
     }
 #if defined(VM_TRACE_VCD) && VM_TRACE_VCD
     tracer->vcd = std::make_unique<VerilatedVcdC>();
-    dut->trace(tracer->vcd.get(),
-               npc::TraceDepth == 0 ? 99 : static_cast<int>(npc::TraceDepth));
+    dut->trace(tracer->vcd.get(), static_cast<int>(kTraceDepth));
     {
-        auto parent{std::filesystem::path{npc::TraceFile}.parent_path()};
+        auto parent{std::filesystem::path{kTraceFile}.parent_path()};
         if (!parent.empty())
             std::filesystem::create_directories(parent);
     }
-    tracer->vcd->open(std::string{npc::TraceFile}.c_str());
+    tracer->vcd->open(std::string{kTraceFile}.c_str());
 #elif defined(VM_TRACE_FST) && VM_TRACE_FST
     tracer->fst = std::make_unique<VerilatedFstC>();
-    dut->trace(tracer->fst.get(),
-               npc::TraceDepth == 0 ? 99 : static_cast<int>(npc::TraceDepth));
+    dut->trace(tracer->fst.get(), static_cast<int>(kTraceDepth));
     {
-        auto parent{std::filesystem::path{npc::TraceFile}.parent_path()};
+        auto parent{std::filesystem::path{kTraceFile}.parent_path()};
         if (!parent.empty())
             std::filesystem::create_directories(parent);
     }
-    tracer->fst->open(std::string{npc::TraceFile}.c_str());
+    tracer->fst->open(std::string{kTraceFile}.c_str());
 #endif
 }
 DUT::~DUT()
