@@ -125,17 +125,6 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
             "DiffTest: 警告：REF 缺少 difftest_get_last_instruction，"
             "失败报告将不显示 REF 实际执行的指令（逐退休比对不受影响）");
     }
-    if (auto symbol{TryLoadSymbol<REFDifftestGetCSR>("difftest_get_csr")};
-        symbol != nullptr)
-    {
-        State().ref.REFGetCSR = symbol;
-    }
-    else
-    {
-        out.Warn(
-            "DiffTest: 警告：REF 缺少 difftest_get_csr，"
-            "失败报告将不显示 REF 侧 mtval/stval（逐退休比对不受影响）");
-    }
     if (dut.HasTrapTvalDebugState())
     {
         out.Info(

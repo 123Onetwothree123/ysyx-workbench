@@ -20,7 +20,6 @@ using REFDifftestCSRStateSize = std::size_t (*)();
 using REFDifftestCSRcpy = void (*)(void *dut, bool direction);
 using REFDifftestSetPlatform = void (*)(int ysyxsoc);
 using REFDifftestLastInstruction = void (*)(std::uint64_t *pc, std::uint64_t *inst);
-using REFDifftestGetCSR = bool (*)(std::uint32_t csr, std::uint64_t *value);
 
 // 与 NEMU REF 共享的 CSR ABI：字段名/顺序/大小由 npc::CSR::CoreState
 // 固定，这里只保留 DiffTest 侧的类型名，不复制成员声明。
@@ -43,7 +42,6 @@ struct REFTable
     REFDifftestCSRcpy REFCSRcpy{nullptr};
     REFDifftestSetPlatform REFSetPlatform{nullptr};
     REFDifftestLastInstruction REFLastInstruction{nullptr};
-    REFDifftestGetCSR REFGetCSR{nullptr};
 };
 
 struct DiffTestState
@@ -90,14 +88,9 @@ std::string DisassembleWord(std::uint64_t pc, std::uint32_t instruction);
 npc::difftest::ReportGPRState MakeReportGPRState(const DifftestCPUState &state);
 npc::difftest::ReportCSRState MakeReportCSRState(const DifftestCSRState &state);
 std::string PostEvent(bool regsOk, bool csrOk);
-void FillDUTInstruction(npc::difftest::DifftestReport &report, DUT &dut, bool trapEvent);
-void FillRefInstruction(npc::difftest::DifftestReport &report, bool current, std::string_view note);
+void FillDUTInstruction(npc::difftest::DifftestReport &report, DUT &dut);
+void FillRefInstruction(npc::difftest::DifftestReport &report);
 void FillTrapReport(npc::difftest::DifftestReport &report, DUT &dut);
-void FillTrapTvalCSR(npc::difftest::DifftestReport &report,
-                     npc::difftest::ReportCSRState &refCSR,
-                     npc::difftest::ReportCSRState &dutCSR);
-void AppendMemoryDump(npc::difftest::DifftestReport &report, DUT &dut,
-                      std::string_view label, npc::XWord address);
 npc::difftest::DifftestReport MakeBaseReport(DUT &dut, std::string_view event,
                                              bool trapEvent);
 void ReportMismatch(DUT &dut, std::string_view event, npc::XWord dutPC,

@@ -30,33 +30,16 @@ SnapshotDiff CompareSnapshots(const Snapshot &ref, const Snapshot &dut)
     diff.csrOk = CheckCSR(ref.csr, dut.csr);
     return diff;
 }
-// 快照报告各调用点的差异只有 DUTNextPC 是否刷新、是否补 trap tval、
-// REF 指令来源及备注，其余字段必须逐字一致。
-struct SnapshotReportOptions
-{
-    bool SetDUTNextPC{};
-    bool FillTrapTvalCSR{};
-    bool RefInstructionIsCurrent{};
-    std::string_view RefInstructionNote{};
-};
 void FillSnapshotReport(npc::difftest::DifftestReport &report,
                         const Snapshot &RefSnapshot,
-                        const Snapshot &DUTSnapshot,
-                        const SnapshotReportOptions &options)
+                        const Snapshot &DUTSnapshot)
 {
     report.RefPC = RefSnapshot.regs.GetPC();
     report.RefState = MakeReportGPRState(RefSnapshot.regs);
     report.DUTState = MakeReportGPRState(DUTSnapshot.regs);
-    if (options.SetDUTNextPC)
-        report.DUTNextPC = report.DUTState->PC;
-    auto RefCSR{MakeReportCSRState(RefSnapshot.csr)};
-    auto DUTCSR{MakeReportCSRState(DUTSnapshot.csr)};
-    if (options.FillTrapTvalCSR)
-        FillTrapTvalCSR(report, RefCSR, DUTCSR);
-    report.RefCSR = std::move(RefCSR);
-    report.DUTCSR = std::move(DUTCSR);
-    FillRefInstruction(report, options.RefInstructionIsCurrent,
-                       options.RefInstructionNote);
+    report.RefCSR = MakeReportCSRState(RefSnapshot.csr);
+    report.DUTCSR = MakeReportCSRState(DUTSnapshot.csr);
+    FillRefInstruction(report);
 }
 }
 static void DifftestStepImpl(DUT &dut)
@@ -74,7 +57,7 @@ static void DifftestStepImpl(DUT &dut)
     {
         auto report{MakeBaseReport(dut, "retire-pre", false)};
         report.RefPC = before.GetPC();
-        FillRefInstruction(report, false, "");
+        FillRefInstruction(report);
         ReportMismatch(dut, "retire-pre", retirePC, std::move(report));
         return;
     }
@@ -106,9 +89,7 @@ static void DifftestStepImpl(DUT &dut)
         auto report{MakeBaseReport(dut, event, false)};
         const Snapshot RefSnapshot{REFState, REFCSR};
         const Snapshot DUTSnapshot{DUTState, DUTCSR};
-        FillSnapshotReport(report, RefSnapshot, DUTSnapshot,
-                           {.SetDUTNextPC = true,
-                            .RefInstructionIsCurrent = true});
+        FillSnapshotReport(report, RefSnapshot, DUTSnapshot);
         ReportMismatch(dut, event, nextPC, std::move(report));
         return;
     }
@@ -132,7 +113,7 @@ void DifftestTrapStep(DUT &dut)
     {
         auto report{MakeBaseReport(dut, "trap-pre", true)};
         report.RefPC = before.GetPC();
-        FillRefInstruction(report, false, "");
+        FillRefInstruction(report);
         ReportMismatch(dut, "trap-pre", trapPC, std::move(report));
         return;
     }
@@ -148,8 +129,7 @@ void DifftestTrapStep(DUT &dut)
         {
             auto report{MakeBaseReport(dut, "trap-tval-unsupported", true)};
             report.RefPC = before.GetPC();
-            FillRefInstruction(report, false,
-                               "trap 注入被拒绝，这是上一条 REF 指令");
+            FillRefInstruction(report);
             ReportMismatch(dut, "trap-tval-unsupported", trapPC,
                            std::move(report));
             return;
@@ -173,10 +153,7 @@ void DifftestTrapStep(DUT &dut)
         const auto event{npc::difftest::EventNameWithSuffix(
             "trap-post", diff.csrOk)};
         auto report{MakeBaseReport(dut, event, true)};
-        FillSnapshotReport(
-            report, refSnap, dutSnap,
-            {.FillTrapTvalCSR = true,
-             .RefInstructionNote = "REF 本步仅注入 trap，未执行指令（显示上一条）"});
+        FillSnapshotReport(report, refSnap, dutSnap);
         ReportMismatch(dut, event, target, std::move(report));
         return;
     }
@@ -220,10 +197,7 @@ static bool DifftestFinalCheckImpl(DUT &dut)
         const auto event{npc::difftest::EventNameWithSuffix(
             "final", diff.csrOk)};
         auto report{MakeBaseReport(dut, event, false)};
-        FillSnapshotReport(
-            report, refSnap, dutSnap,
-            {.SetDUTNextPC = true,
-             .RefInstructionNote = "REF 最后执行的指令（最终检查未再执行）"});
+        FillSnapshotReport(report, refSnap, dutSnap);
         ReportMismatch(dut, event, dutSnap.regs.GetPC(), std::move(report));
         return false;
     }

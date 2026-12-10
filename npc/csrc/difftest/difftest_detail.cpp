@@ -127,9 +127,7 @@ namespace npc::difftest::detail
         static_cast<void>(regsOk);
         return npc::difftest::EventNameWithSuffix("retire-post", csrOk);
     }
-    void FillDUTInstruction(npc::difftest::DifftestReport &report,
-                            DUT &dut,
-                            bool trapEvent)
+    void FillDUTInstruction(npc::difftest::DifftestReport &report, DUT &dut)
     {
         report.HasDUTInstruction = true;
         report.DUTInstructionPC = dut.ReadRetirePC();
@@ -137,30 +135,18 @@ namespace npc::difftest::detail
             static_cast<std::uint32_t>(dut->debug_instructions);
         report.DUTAssembly =
             DisassembleWord(report.DUTInstructionPC, report.DUTInstruction);
-        report.DUTInstructionNote =
-            trapEvent ? "最近退休指令，不一定是触发 trap 的指令"
-                      : "本步退休指令";
     }
-    void FillRefInstruction(npc::difftest::DifftestReport &report,
-                            bool current,
-                            std::string_view note)
+    void FillRefInstruction(npc::difftest::DifftestReport &report)
     {
         if (State().ref.REFLastInstruction == nullptr)
-        {
-            report.RefInstructionNote =
-                "REF 缺少 difftest_get_last_instruction";
             return;
-        }
         std::uint64_t pc{0};
         std::uint64_t instruction{0};
         State().ref.REFLastInstruction(&pc, &instruction);
         report.HasRefInstruction = true;
-        report.RefInstructionIsCurrent = current;
         report.RefInstructionPC = pc;
         report.RefInstruction = static_cast<std::uint32_t>(instruction);
         report.RefAssembly = DisassembleWord(pc, report.RefInstruction);
-        if (!note.empty())
-            report.RefInstructionNote = std::string{note};
     }
     void FillTrapReport(npc::difftest::DifftestReport &report, DUT &dut)
     {
@@ -171,85 +157,6 @@ namespace npc::difftest::detail
         report.TrapTvalAvailable = dut.HasTrapTvalDebugState();
         if (report.TrapTvalAvailable)
             report.TrapTval = ReadTrapTval(dut);
-        if (const auto instruction{dut.ReadMemory(report.TrapEPC, 4)};
-            instruction)
-        {
-            report.HasTrapInstruction = true;
-            report.TrapInstructionPC = report.TrapEPC;
-            report.TrapInstruction =
-                static_cast<std::uint32_t>(*instruction);
-            report.TrapAssembly =
-                DisassembleWord(report.TrapInstructionPC,
-                                report.TrapInstruction);
-        }
-        if (State().ref.REFGetCSR != nullptr)
-        {
-            std::uint64_t value{0};
-            if (State().ref.REFGetCSR(0x343U, &value))
-            {
-                report.HasRefMtval = true;
-                report.RefMtval = value;
-            }
-            value = 0;
-            if (State().ref.REFGetCSR(0x143U, &value))
-            {
-                report.HasRefStval = true;
-                report.RefStval = value;
-            }
-        }
-    }
-    void FillTrapTvalCSR(npc::difftest::DifftestReport &report,
-                         npc::difftest::ReportCSRState &refCSR,
-                         npc::difftest::ReportCSRState &dutCSR)
-    {
-        if (!report.TrapTvalAvailable)
-            return;
-        dutCSR.HasMtval = true;
-        dutCSR.Mtval = report.TrapTval;
-        if (report.HasRefStval && report.RefStval == report.TrapTval)
-        {
-            refCSR.HasMtval = true;
-            refCSR.Mtval = report.RefStval;
-            refCSR.MtvalLabel = "stval";
-        }
-        else if (report.HasRefMtval)
-        {
-            refCSR.HasMtval = true;
-            refCSR.Mtval = report.RefMtval;
-            refCSR.MtvalLabel = "mtval";
-        }
-        else if (report.HasRefStval)
-        {
-            refCSR.HasMtval = true;
-            refCSR.Mtval = report.RefStval;
-            refCSR.MtvalLabel = "stval";
-        }
-    }
-    void AppendMemoryDump(npc::difftest::DifftestReport &report,
-                          DUT &dut,
-                          std::string_view label,
-                          npc::XWord address)
-    {
-        constexpr std::size_t wordBytes{4};
-        const auto base{static_cast<std::uint64_t>(address) &
-                        ~static_cast<std::uint64_t>(wordBytes - 1U)};
-        npc::difftest::ReportMemoryDump dump{};
-        dump.Label = std::string{label};
-        dump.Address = base;
-        dump.WordBytes = wordBytes;
-        for (std::size_t index{0}; index < dump.Words.size(); ++index)
-        {
-            const auto value{dut.ReadMemory(
-                base + index * wordBytes, wordBytes)};
-            if (!value)
-            {
-                if (dump.Count == 0)
-                    return;
-                break;
-            }
-            dump.Words[dump.Count++] = *value;
-        }
-        report.Memory.push_back(std::move(dump));
     }
     npc::difftest::DifftestReport MakeBaseReport(DUT &dut,
                                                  std::string_view event,
@@ -259,17 +166,9 @@ namespace npc::difftest::detail
         report.Event = std::string{event};
         report.Cycle = dut.GetCycle();
         report.DUTRetirePC = dut.ReadRetirePC();
-        report.HasDUTNextPC = true;
-        FillDUTInstruction(report, dut, trapEvent);
+        FillDUTInstruction(report, dut);
         if (trapEvent)
-        {
             FillTrapReport(report, dut);
-            report.DUTNextPC = report.TrapTarget;
-        }
-        else
-        {
-            report.DUTNextPC = dut.ReadNextPC();
-        }
         return report;
     }
     void ReportMismatch(DUT &dut,
@@ -279,19 +178,6 @@ namespace npc::difftest::detail
     {
         State().Failed = true;
         report.Event = std::string{event};
-        if (!report.HasTrap && report.HasDUTInstruction)
-            AppendMemoryDump(report, dut, "PC", report.DUTInstructionPC);
-        if (report.DUTState)
-        {
-            const auto sp{report.DUTState->GPR[2]};
-            const auto tp{report.DUTState->GPR[4]};
-            const auto pc{report.HasTrap ? report.TrapEPC
-                                         : report.DUTInstructionPC};
-            if (sp != pc)
-                AppendMemoryDump(report, dut, "SP", sp);
-            if (tp != pc && tp != sp)
-                AppendMemoryDump(report, dut, "TP", tp);
-        }
         const auto text{npc::difftest::FormatDifftestReport(report)};
         auto &out{dut.Context().Out()};
         out.WriteRaw(OutputLevel::Error, text);
