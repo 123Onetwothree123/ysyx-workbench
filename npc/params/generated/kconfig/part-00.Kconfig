@@ -1833,7 +1833,7 @@ menu "CPU 与平台"
     config BOARD_DIRECT_NPC
       bool "direct-NPC 单 RAM"
     config BOARD_YSYX_SOC
-      bool "ysyxSoC MROM + Flash"
+      bool "ysyxSoC Flash XIP（复位直接从 Flash 取指）"
   endchoice
   config BOARD_JSON
     string

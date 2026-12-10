@@ -1,6 +1,6 @@
 {
   "name": "ysyx-soc",
-  "description": "ysyxSoC MROM + Flash",
+  "description": "ysyxSoC Flash XIP（复位直接从 Flash 取指）",
   "mode": "soc",
   "reset": "$PMA_SOC_RESET_ADDR",
   "EntryPolicy": "require-reset",
@@ -9,12 +9,6 @@
     {"name": "mrom", "base": "$PMA_MROM_BASE", "size": "$PMA_MROM_SIZE", "kind": "rom"},
     {"name": "flash", "base": "$PMA_FLASH_BASE", "size": "$PMA_FLASH_SIZE", "kind": "flash"}
   ],
-  "formats": ["elf", "raw", "c5"],
-  "raw": {"mode": "mirror", "regions": ["mrom", "flash"]},
-  "composite": {
-    "StubBytes": 4096,
-    "SizeOffset": 4080,
-    "StubRegion": "mrom",
-    "PayloadRegion": "flash"
-  }
+  "formats": ["elf", "raw"],
+  "raw": {"mode": "single", "regions": ["flash"]}
 }

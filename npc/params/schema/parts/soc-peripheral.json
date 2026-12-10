@@ -5611,8 +5611,8 @@
       "choice_default": false,
       "choice_group": null,
       "choice_option": false,
-      "default": "PMA_MROM_BASE",
-      "default_value": "0x20000000",
+      "default": "PMA_FLASH_BASE",
+      "default_value": "0x30000000",
       "defaults": [
         {
           "condition": "!NPC_MODE_FPGA_ONLY",
@@ -5629,7 +5629,7 @@
             "value": "y"
           },
           "kind": "symbol",
-          "value": "PMA_MROM_BASE"
+          "value": "PMA_FLASH_BASE"
         }
       ],
       "depends_expr": {
@@ -5649,7 +5649,7 @@
       "derived_reason": null,
       "file": "npc/kconfig/Kconfig.soc",
       "file_order": 12,
-      "help": "必须落在可执行 PMA 区域；默认跟随 MROM 基地址。",
+      "help": "必须落在可执行 PMA 区域；默认跟随 Flash 基地址，复位后直接从 Flash XIP 执行。",
       "implies": [],
       "is_menuconfig": false,
       "kconfig_type": "hex",

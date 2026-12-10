@@ -23,7 +23,13 @@ constexpr std::size_t kSocStubSizeOffset{0xff0};
 namespace
 {
 // RV32 不允许把 64 位地址截断。
+// SoC 使用 Flash XIP 复位，ELF 的 PT_LOAD LMA 从 Flash 基地址展开；
+// direct-NPC 仍从自己的 RAM 基地址展开。
+#ifdef VRISCV32E_NPC
 constexpr npc::XWord kImageBase{npc::MBase};
+#else
+constexpr npc::XWord kImageBase{npc::SocFlashBase};
+#endif
 #ifndef VRISCV32E_NPC
 std::expected<std::vector<std::uint8_t>, std::string> ReadFileBytes(
     const std::filesystem::path &Path,
@@ -89,7 +95,7 @@ bool EntryInExecutableRegion(
     }
     return false;
 }
-// PT_LOAD 段展开为从 MBase 开始的连续镜像，使用 p_paddr。
+// PT_LOAD 段展开为从镜像基地址开始的连续镜像，使用 p_paddr。
 std::expected<std::size_t, std::string> LoadELFImage(
     const std::filesystem::path &Path,
     npc::elf::ELFFile &File,
@@ -227,7 +233,12 @@ std::expected<std::size_t, std::string> LoadELFImage(
                        static_cast<unsigned>(header.ProgramHeaderCount),
                        image.size());
     Context.Flash() = std::move(image);
+#ifndef VRISCV32E_NPC
+    // Flash XIP 复位后 MROM 不再参与启动，清掉旧内容避免误读。
+    Context.Mrom().clear();
+#else
     Context.Mrom() = Context.Flash();
+#endif
     return Context.Flash().size();
 }
 #ifndef VRISCV32E_NPC
@@ -660,7 +671,7 @@ std::expected<std::size_t, std::string> ImageLoader::LoadFromCLI(
         const std::vector<ImageRegion> ExecutableRegions{};
 #endif
         const auto padding{static_cast<std::uintmax_t>(CachePadding)};
-        // ELF 只按实际 PT_LOAD 范围校验；裸镜像/C5 在下面按目标窗口校验。
+        // ELF 只按实际 PT_LOAD 范围校验；裸镜像在下面按目标窗口校验。
         // 按 ELF 魔数选择加载路径，保留裸 .bin。
         {
             auto ELFResult{npc::elf::ELFFile::open(path)};

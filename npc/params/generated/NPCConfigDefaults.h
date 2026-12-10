@@ -84,10 +84,10 @@ inline constexpr long long NPCUBootKernelAddress()
 }
 
 // PMA_SOC_RESET_ADDR
-//   default PMA_MROM_BASE (tool fallback)
-inline constexpr long long PMASOCResetAddress(long long PMAMROMBase)
+//   default PMA_FLASH_BASE (tool fallback)
+inline constexpr long long PMASOCResetAddress(long long PMAFlashBase)
 {
-    return (PMAMROMBase);
+    return (PMAFlashBase);
 }
 
 // PMA_CLINT_BASE

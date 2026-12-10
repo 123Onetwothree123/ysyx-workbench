@@ -1150,6 +1150,8 @@ std::vector<std::string> validate_config(const Config& values,
         as_bool(values, "SOC_MEMORY_MAP_LINUX", false);
     const long long mrom_base =
         as_int(values, "PMA_MROM_BASE", defaults::PMAMROMBase());
+    const long long flash_base =
+        as_int(values, "PMA_FLASH_BASE", defaults::PMAFlashBase());
     const PmaRange pmaRanges[] = {
         {"CLINT", "PMA_CLINT_BASE", "PMA_CLINT_SIZE",
          defaults::PMACLINTBase(), defaults::PMACLINTSize(), false},
@@ -1217,7 +1219,7 @@ std::vector<std::string> validate_config(const Config& values,
       }
     }
     const long long resetAddr = as_int(
-        values, "PMA_SOC_RESET_ADDR", defaults::PMASOCResetAddress(mrom_base));
+        values, "PMA_SOC_RESET_ADDR", defaults::PMASOCResetAddress(flash_base));
     bool resetInExecutable = false;
     for (const auto &range : checkedPma) {
       if (range.executable &&

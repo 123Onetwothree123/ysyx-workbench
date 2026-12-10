@@ -81,7 +81,7 @@ void addPma(TypedFields &root, const Config &values)
     };
     add("soc_reset_addr", "PMA_SOC_RESET_ADDR",
         defaults::PMASOCResetAddress(
-            flatInt(values, "PMA_MROM_BASE", defaults::PMAMROMBase())));
+            flatInt(values, "PMA_FLASH_BASE", defaults::PMAFlashBase())));
     add("clint_base", "PMA_CLINT_BASE", defaults::PMACLINTBase());
     add("clint_size", "PMA_CLINT_SIZE", defaults::PMACLINTSize());
     add("sram_base", "PMA_SRAM_BASE", defaults::PMASRAMBase());

@@ -75,7 +75,7 @@ std::string renderModule(const std::map<std::string, std::string> &values,
         asInt(values, "PMA_FLASH_SIZE", defaults::PMAFlashSize());
     const long long pmaSocResetAddr =
         asInt(values, "PMA_SOC_RESET_ADDR",
-              defaults::PMASOCResetAddress(pmaMromBase));
+              defaults::PMASOCResetAddress(pmaFlashBase));
     out << "inline constexpr std::uint64_t SocMBase{0x" << std::hex
         << pmaMromBase << "ULL};\n";
     out << "inline constexpr std::uint64_t SocMSize{0x" << std::hex
@@ -131,7 +131,7 @@ std::string renderModule(const std::map<std::string, std::string> &values,
     pmaConst("PmaChipLinkMemSize", "PMA_CHIPLINK_MEM_SIZE",
              defaults::PMACHIPLINKMEMSize());
     pmaConst("PmaSocResetAddr", "PMA_SOC_RESET_ADDR",
-             defaults::PMASOCResetAddress(pmaMromBase));
+             defaults::PMASOCResetAddress(pmaFlashBase));
     out << "inline constexpr std::uint64_t NpcMBase{0x" << std::hex
         << NpcRAMBase << "ULL};\n";
     out << "inline constexpr std::uint64_t NpcMSize{0x" << std::hex << NpcRAMSize
@@ -253,6 +253,8 @@ std::string renderScalaDefaults(const std::map<std::string, std::string> &values
     const bool fpgaOnly = asBool(values, "NPC_MODE_FPGA_ONLY");
     const long long scalaMromBase =
         asInt(values, "PMA_MROM_BASE", defaults::PMAMROMBase());
+    const long long scalaFlashBase =
+        asInt(values, "PMA_FLASH_BASE", defaults::PMAFlashBase());
     emitField("CLINTBase", "PMA_CLINT_BASE", defaults::PMACLINTBase());
     emitField("CLINTSize", "PMA_CLINT_SIZE", defaults::PMACLINTSize());
     emitField("sramBase", "PMA_SRAM_BASE", defaults::PMASRAMBase());
@@ -271,7 +273,7 @@ std::string renderScalaDefaults(const std::map<std::string, std::string> &values
     emitField("VGASize", "PMA_VGA_SIZE", defaults::PMAVGASize());
     emitField("mromBase", "PMA_MROM_BASE", scalaMromBase);
     emitField("mromSize", "PMA_MROM_SIZE", defaults::PMAMROMSize());
-    emitField("flashBase", "PMA_FLASH_BASE", defaults::PMAFlashBase());
+    emitField("flashBase", "PMA_FLASH_BASE", scalaFlashBase);
     emitField("flashSize", "PMA_FLASH_SIZE", defaults::PMAFlashSize());
     emitField("psramBase", "PMA_PSRAM_BASE",
               defaults::PMAPSRAMBase(linuxMap, fpgaOnly));
@@ -289,7 +291,7 @@ std::string renderScalaDefaults(const std::map<std::string, std::string> &values
     emitField("chipLinkMemSize", "PMA_CHIPLINK_MEM_SIZE",
               defaults::PMACHIPLINKMEMSize());
     emitField("SOCResetAddress", "PMA_SOC_RESET_ADDR",
-              defaults::PMASOCResetAddress(scalaMromBase));
+              defaults::PMASOCResetAddress(scalaFlashBase));
     out << "    NpcRAMBase = NpcRamBase\n";
     out << "  )\n";
     const auto emitInt = [&](const char *name, const char *key,

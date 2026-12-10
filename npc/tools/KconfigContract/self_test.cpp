@@ -312,9 +312,9 @@ struct SelfTest {
                 defaults::PMASDRAMBase(1, 0) == 0x80000000LL);
     expect_true("default_pma_sdram_linux_size",
                 defaults::PMASDRAMSize(1, 0) == 0x08000000LL);
-    expect_true("default_pma_reset_follows_mrom",
-                defaults::PMASOCResetAddress(defaults::PMAMROMBase()) ==
-                    defaults::PMAMROMBase());
+    expect_true("default_pma_reset_follows_flash",
+                defaults::PMASOCResetAddress(defaults::PMAFlashBase()) ==
+                    defaults::PMAFlashBase());
   }
   int run() {
     test_default_tables();
