@@ -27,5 +27,4 @@ $(YSYXSOC_FULL_V): ysyxsoc-verilog-force
 	@echo "[ysyxSoC] (re)building ysyxSoC ..."
 	@$(MAKE) -C $(YSYXSOC_DIR) \
 		NPC_PERF='$(NPC_PERF)' \
-		$(YSYXSOC_FLASH_XIP_ENV) \
 		verilog

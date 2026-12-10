@@ -35,8 +35,7 @@ class APBSPI(
     val spiBase: Long = Config.spiBase,
     val spiSize: Long = Config.spiSize,
     val flashBase: Long = Config.flashBase,
-    val flashSize: Long = Config.flashSize,
-    val fastFlash: Boolean = Config.fastFlashXip
+    val flashSize: Long = Config.flashSize
 )(implicit p: Parameters)
     extends LazyModule {
   val node = APBSlaveNode(
@@ -195,31 +194,17 @@ class APBSPI(
     val RxReversed = Reverse(XIPRxData)
     val XIPResult =
       Cat(RxReversed(7, 0), RxReversed(15, 8), RxReversed(23, 16), RxReversed(31, 24))
-    if (fastFlash) {
-      // 仿真加速路径：spi_top_apb 的 FAST_FLASH 直接把 APB 读地址
-      // 送给 flash_cmd/DPI，不再逐位跑 SPI 时序。默认关闭，真实 XIP
-      // 路径仍走下面的 XIP 状态机。该模式只用于大批量 ACT 回归，
-      // SPI 控制寄存器语义不参与此模式。
-      mspi.io.in.paddr := apb.paddr
-      mspi.io.in.pwrite := apb.pwrite
-      mspi.io.in.pwdata := apb.pwdata
-      mspi.io.in.pstrb := apb.pstrb
-      mspi.io.in.pprot := apb.pprot
-      mspi.io.in.psel := apb.psel
-      mspi.io.in.penable := apb.penable
-    } else {
-      mspi.io.in.paddr := Mux(XIPActive, XIPPaddr, apb.paddr)
-      mspi.io.in.pwrite := Mux(XIPActive, XIPPwrite, apb.pwrite)
-      mspi.io.in.pwdata := Mux(XIPActive, XIPPwdata, apb.pwdata)
-      mspi.io.in.pstrb := Mux(XIPActive, "hF".U, apb.pstrb)
-      mspi.io.in.pprot := apb.pprot
-      mspi.io.in.psel := Mux(XIPActive, XIPPsel, apb.psel && IsSpiRegSpace)
-      mspi.io.in.penable := Mux(
-        XIPActive,
-        XIPPenable,
-        apb.penable && IsSpiRegSpace
-      )
-    }
+    mspi.io.in.paddr := Mux(XIPActive, XIPPaddr, apb.paddr)
+    mspi.io.in.pwrite := Mux(XIPActive, XIPPwrite, apb.pwrite)
+    mspi.io.in.pwdata := Mux(XIPActive, XIPPwdata, apb.pwdata)
+    mspi.io.in.pstrb := Mux(XIPActive, "hF".U, apb.pstrb)
+    mspi.io.in.pprot := apb.pprot
+    mspi.io.in.psel := Mux(XIPActive, XIPPsel, apb.psel && IsSpiRegSpace)
+    mspi.io.in.penable := Mux(
+      XIPActive,
+      XIPPenable,
+      apb.penable && IsSpiRegSpace
+    )
     val WriteError = IsFlashSpace && apb.psel && apb.pwrite
     val WriteErrorActive = RegInit(false.B)
     when(WriteError && !apb.penable) {
@@ -228,18 +213,12 @@ class APBSPI(
     when(apb.pready) {
       WriteErrorActive := false.B
     }
-    if (fastFlash) {
-      apb.pready := Mux(WriteErrorActive, true.B, mspi.io.in.pready)
-      apb.prdata := mspi.io.in.prdata
-      apb.pslverr := Mux(WriteErrorActive, true.B, mspi.io.in.pslverr)
-    } else {
-      apb.pready := Mux(
-        WriteErrorActive,
-        true.B,
-        Mux(XIPDoneReg, true.B, Mux(IsSpiRegSpace, mspi.io.in.pready, false.B))
-      )
-      apb.prdata := Mux(XIPDoneReg, XIPResult, mspi.io.in.prdata)
-      apb.pslverr := Mux(WriteErrorActive, true.B, mspi.io.in.pslverr)
-    }
+    apb.pready := Mux(
+      WriteErrorActive,
+      true.B,
+      Mux(XIPDoneReg, true.B, Mux(IsSpiRegSpace, mspi.io.in.pready, false.B))
+    )
+    apb.prdata := Mux(XIPDoneReg, XIPResult, mspi.io.in.prdata)
+    apb.pslverr := Mux(WriteErrorActive, true.B, mspi.io.in.pslverr)
   }
 }

@@ -71,13 +71,6 @@ VERILATOR_X_INITIAL := --x-initial fast
 VERILATOR_COVERAGE :=
 VERILATOR_OUTPUT_SPLIT :=
 
-# 仅用于大批量 ACT 回归的仿真加速；对应 Scala 侧同名环境变量。
-SOC_FLASH_XIP_FAST ?= 0
-ifneq ($(filter 1 y yes true on,$(SOC_FLASH_XIP_FAST)),)
-VERILATOR_FLASH_XIP_DEFINE = +define+FAST_FLASH
-YSYXSOC_FLASH_XIP_ENV = SOC_FLASH_XIP_FAST=1
-endif
-
 VERILATOR_GENERATED_MK = V$(SOC_TOPNAME).mk
 VERILATOR_BUILD_WRAPPER = $(abspath scripts/verilator-build.mk)
 ifeq ($(NVBOARD),y)

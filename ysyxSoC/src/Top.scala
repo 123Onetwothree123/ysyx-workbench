@@ -24,13 +24,6 @@ object Config {
 
   def linuxMemoryMap: Boolean = false
 
-  def fastFlashXip: Boolean =
-    sys.env.get("SOC_FLASH_XIP_FAST").exists { value =>
-      val normalized = value.trim.toLowerCase
-      normalized == "1" || normalized == "y" || normalized == "yes" ||
-        normalized == "true" || normalized == "on"
-    }
-
   def apbCpuFreqMhz: Int = 450
   def apbDeviceFreqMhz: Int = 100
   def apbDelayScale: Int = 64
