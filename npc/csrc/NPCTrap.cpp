@@ -60,8 +60,8 @@ void NPCTrap::PrintDicArchCounterStatistics(
     std::size_t retired_instructions)
 {
     auto &out{SimulationContext::Active().Out()};
-    // 文本行的分组、标签与格式由 npc.PerfCounterDescriptors 的单一
-    // descriptor 表生成，NPCTrap 只负责把行送到 Output。
+    // 固定计数器的文本格式由 npc.PerfCounterDescriptors 负责，
+    // NPCTrap 只负责把行送到 Output。
     const auto report{npc::FormatDicArchCounterStatistics(
         stats, total_cycles, retired_instructions)};
     for (const auto &line : report.lines)

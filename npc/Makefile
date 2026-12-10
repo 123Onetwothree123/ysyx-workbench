@@ -2,7 +2,7 @@ NPC_HOME := $(CURDIR)
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 BUILD_DIR = ./build
-# 总性能计数器开关：只有 run-perf / NPC_PERF=y 才生成并编译 perf。
+# 总性能计数器开关：只有 run-perf / NPC_PERF=y 才采样并打印性能统计。
 NPC_PERF ?= n
 ifeq ($(NPC_PERF),y)
 PERF_BUILD_SUFFIX := -perf

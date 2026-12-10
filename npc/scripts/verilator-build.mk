@@ -8,9 +8,6 @@ endif
 # 固定 RV32E 配置模块，手写维护，不再由旧配置生成器产出。
 NPC_FIXED_CONFIG := $(NPC_CSRC_DIR)/NPCConfig.ixx
 NPC_BOARD_LAYOUT := $(NPC_CSRC_DIR)/image/BoardImageLayout.ixx
-# 性能表由顶层 Makefile 在构建前生成；独立调用本 wrapper 时使用默认
-# 的 build/generated/perf 兼容路径。
-NPC_PERF_GEN_DIR ?= $(abspath $(NPC_CSRC_DIR)/../build/generated/perf)
 
 NPC_BUILD_WRAPPER := $(abspath $(firstword $(MAKEFILE_LIST)))
 
@@ -47,10 +44,6 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/io/Output.ixx \
   $(NPC_CSRC_DIR)/unicode.ixx \
   $(NPC_CSRC_DIR)/ScopeExit.ixx \
-  $(NPC_PERF_GEN_DIR)/PerfSignals.ixx \
-  $(NPC_CSRC_DIR)/sim/PerfTypes.ixx \
-  $(NPC_CSRC_DIR)/sim/PerfBindings.ixx \
-  $(NPC_PERF_GEN_DIR)/PerfTables.ixx \
   $(NPC_CSRC_DIR)/DicArchCounterStats.ixx \
   $(NPC_CSRC_DIR)/sim/PerfCounterDescriptors.ixx \
   $(NPC_CSRC_DIR)/NPCTrap.ixx \
