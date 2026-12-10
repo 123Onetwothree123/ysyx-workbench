@@ -13,6 +13,7 @@ import npc.CSRSnapshot;
 import Platform;
 import npc.Output;
 import npc.NPCConfig;
+import npc.PerfTables;
 import npc.trace.itrace;
 import npc.trace.disasm;
 import npc.trace.mtrace;
@@ -318,6 +319,13 @@ void DUT::step()
     }
     if (tracer)
         tracer->Dump(cycle * 2);
+    // pre-edge 事件沿前采样；只有 run-perf 构建才实例化 perf 端口读取。
+    // 端口映射由 npc.PerfTables 的 FillPerfSignalsPre 从 perf JSON 生成。
+    npc::PerfSignals perf_signals{};
+    if constexpr (npc::HasDicArchCounter)
+    {
+        npc::FillPerfSignalsPre(dut, perf_signals);
+    }
     dut->clock = 1;
     dut->eval();
     if (tracer)
@@ -360,16 +368,14 @@ void DUT::step()
         mirror.SetFCSR(static_cast<std::uint64_t>(dut->debug_fcsr));
     }
     mirror.SetPC(DebugArchPC(*dut));
-    const bool committed{static_cast<bool>(dut->debug_commit)};
-    if (committed)
+    if (dut->debug_commit)
     {
         ++instructions;
     }
     if constexpr (npc::HasDicArchCounter)
     {
-        perf.OnRetire(static_cast<std::uint32_t>(dut->debug_instructions),
-                      committed,
-                      static_cast<bool>(dut->debug_trap_valid));
+        npc::FillPerfSignalsPost(dut, perf_signals);
+        perf.Sample(perf_signals);
     }
     if constexpr (npc::HasITrace && !npc::HasITraceWriteFile)
     {
