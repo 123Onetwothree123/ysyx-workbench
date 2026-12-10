@@ -272,7 +272,7 @@ void DUT::step()
     if (tracer)
         tracer->Dump(cycle * 2);
     // pre-edge 事件沿前采样；只有 run-perf 构建才实例化 perf 端口读取。
-    // 端口映射由 npc.PerfTables 的 FillPerfSignalsPre 从 perf JSON 生成。
+    // 端口映射由 npc.PerfSignals 的单一信号表生成。
     npc::PerfSignals perf_signals{};
     if constexpr (npc::HasDicArchCounter)
     {

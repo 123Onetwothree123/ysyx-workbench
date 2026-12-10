@@ -1,8 +1,8 @@
 export module npc.DicArchCounterStats;
 import std;
 // CounterId 的顺序就是 DicArchCounterStats::Values 的存储顺序，也是
-// CounterDescriptors 的下标。两者由同一份 perf JSON 生成，不再维护独立的
-// 字段表和 descriptor 索引。
+// CounterDescriptors 的下标。两者由同一张 PerfTables 表生成，不再维护
+// 独立的字段表和 descriptor 索引。
 export import npc.PerfTables;
 export import npc.PerfTypes;
 

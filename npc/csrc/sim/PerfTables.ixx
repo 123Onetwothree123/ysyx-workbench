@@ -1,104 +1,132 @@
-// 固定性能计数器表（手写维护）。
-// 直接修改本文件；构建链不依赖 JSON/PerfGen。
+// 固定性能计数器表（手写维护，单一来源）。
+// CounterId 与 descriptor 表由同一张表生成；构建链不依赖 JSON/PerfGen。
 
 export module npc.PerfTables;
 
 import std;
-import npc.NPCConfig;
 import npc.PerfSignals;
 import npc.PerfTypes;
-import npc.PerfBindings;
 export import npc.PerfSignals;
 export import npc.PerfTypes;
 
 namespace npc
 {
+namespace perf
+{
+template <auto Member>
+inline std::size_t SampleField(const PerfSignals &signals) noexcept
+{
+    return static_cast<std::size_t>(signals.*Member);
+}
+inline std::size_t Sample_AluActive(const PerfSignals &s) noexcept
+{
+    return s.execution_active && s.alu_op ? 1U : 0U;
+}
+inline std::size_t Sample_MemActive(const PerfSignals &s) noexcept
+{
+    return s.execution_active && s.mem_op ? 1U : 0U;
+}
+inline std::size_t Sample_CSRActive(const PerfSignals &s) noexcept
+{
+    return s.execution_active && s.csr_op ? 1U : 0U;
+}
+inline std::size_t Sample_BranchActive(const PerfSignals &s) noexcept
+{
+    return s.execution_active && s.branch_op ? 1U : 0U;
+}
+}
+
+#define NPC_PERF_COUNTERS(X) \
+    X(InstructionFetch, SIGNAL, ifu_fetch, "instruction_fetch", Overview, "IFU交付指令响应(含后续可能冲刷的指令)") \
+    X(ExecutionComplete, SIGNAL, exu_done, "execution_complete", Overview, "EXU输出握手") \
+    X(LoadData, SIGNAL, lsu_load, "load_data", Overview, "LSU完成读操作(含故障完成)") \
+    X(StoreData, SIGNAL, lsu_store, "store_data", Overview, "LSU完成写操作(含故障完成)") \
+    X(ArithmeticOperation, EVENT, PerfEventALU, "arithmetic_operation", Overview, "ALU指令") \
+    X(MemoryAccessOperation, EVENT, PerfEventMEM, "memory_access_operation", Overview, "访存指令") \
+    X(ControlStatusRegisterOperation, EVENT, PerfEventCSR, "control_status_register_operation", Overview, "CSR指令") \
+    X(BranchOperation, EVENT, PerfEventBRANCH, "branch_operation", Overview, "分支/跳转指令") \
+    X(JALOperation, EVENT, PerfEventJAL, "jal_operation", Overview, "  其中 jal指令") \
+    X(JALROperation, EVENT, PerfEventJALR, "jalr_operation", Overview, "  其中 jalr指令") \
+    X(InstructionFetchStallPipeline, SIGNAL, ifu_stall_pipeline, "instruction_fetch_stall_pipeline", IFU, "响应有效但下游未接受") \
+    X(InstructionFetchStallAXI, SIGNAL, ifu_stall_axi, "instruction_fetch_stall_axi", IFU, "ICache refill AR/R状态合计") \
+    X(InstructionFetchStallAR, SIGNAL, ifu_stall_ar, "instruction_fetch_stall_ar", IFU, "  ICache refill处于AR请求状态(含握手拍)") \
+    X(InstructionFetchStallR, SIGNAL, ifu_stall_r, "instruction_fetch_stall_r", IFU, "  ICache refill处于R响应状态(含传输拍)") \
+    X(InstructionFetchStallRedirect, SIGNAL, ifu_stall_redirect, "instruction_fetch_stall_redirect", IFU, "控制流重定向事件") \
+    X(InstructionFetchStallIdle, SIGNAL, ifu_stall_idle, "instruction_fetch_stall_idle", IFU, "IFU空闲(无取指请求)") \
+    X(ExecutionActiveCycle, SIGNAL, execution_active, "execution_active_cycle", None, "") \
+    X(EXUStallLSU, SIGNAL, exu_stall_lsu, "exu_stall_lsu", EXU, "EXU下游/顺序等待") \
+    X(ArithmeticOperationActiveCycle, DERIVED, AluActive, "arithmetic_operation_active_cycle", None, "") \
+    X(MemoryAccessOperationActiveCycle, DERIVED, MemActive, "memory_access_operation_active_cycle", Ratio, "访存类指令在EXU输入端驻留摊销") \
+    X(ControlStatusRegisterOperationActiveCycle, DERIVED, CSRActive, "control_status_register_operation_active_cycle", None, "") \
+    X(BranchOperationActiveCycle, DERIVED, BranchActive, "branch_operation_active_cycle", None, "") \
+    X(LoadStoreUnitActiveCycle, SIGNAL, lsu_active, "load_store_unit_active_cycle", LSUFSM, "平均FSM占用") \
+    X(LoadStoreUnitLoadActiveCycle, SIGNAL, lsu_load_active, "load_store_unit_load_active_cycle", LSUFSM, "  读FSM占用") \
+    X(LoadStoreUnitStoreActiveCycle, SIGNAL, lsu_store_active, "load_store_unit_store_active_cycle", LSUFSM, "  写FSM占用") \
+    X(LSUStallReadAR, SIGNAL, lsu_stall_read_ar, "lsu_stall_read_ar", LSUState, "  LSU读请求状态") \
+    X(LSUStallReadR, SIGNAL, lsu_stall_read_r, "lsu_stall_read_r", LSUState, "  LSU读响应状态") \
+    X(LSUStallWriteRequest, SIGNAL, lsu_stall_write_req, "lsu_stall_write_req", LSUState, "  写缓冲无空位") \
+    X(LSUStallWriteB, SIGNAL, lsu_stall_write_b, "lsu_stall_write_b", LSUState, "  写响应在途(可后台重叠)") \
+    X(ICacheHit, SIGNAL, icache_hit, "icache_hit", ICache, "  命中") \
+    X(ICacheMiss, SIGNAL, icache_miss, "icache_miss", ICache, "  缺失") \
+    X(IDUStallRaw, SIGNAL, idu_stall_raw, "idu_stall_raw", IDU, "RAW阻塞合计") \
+    X(IDUStallRawLoadUse, SIGNAL, idu_stall_raw_loaduse, "idu_stall_raw_loaduse", IDU, "  load-use(等LSU数据,转发无法消除)") \
+    X(IDUStallRawALU, SIGNAL, idu_stall_raw_alu, "idu_stall_raw_alu", IDU, "  非load的未就绪依赖(其它写者)") \
+    X(EXUIdleNoInput, SIGNAL, exu_idle_noinput, "exu_idle_noinput", EXU, "EXU空转无输入(上游供给不足)") \
+    X(TrapCount, SIGNAL, trap_valid, "trap_count", Trap, "异常/中断提交") \
+    X(MemWaitSlot, SIGNAL, mem_waitslot, "mem_waitslot", EXU, "EX/MEM等待槽占用(5级拆分买到的访存重叠)") \
+    X(BTBHit, SIGNAL, btb_hit, "btb_hit", BranchPrediction, "BTB命中") \
+    X(BTBMiss, SIGNAL, btb_miss, "btb_miss", BranchPrediction, "BTB缺失") \
+    X(JALBTBHit, SIGNAL, jal_btb_hit, "jal_btb_hit", BranchPrediction, "  JAL-BTB命中") \
+    X(RASHit, SIGNAL, ras_hit, "ras_hit", BranchPrediction, "  RAS命中") \
+    X(BranchMispredict, SIGNAL, branch_mispredict, "branch_mispredict", BranchPrediction, "  分支/跳转误预测") \
+    X(AXIReadAddress, SIGNAL, axi_ar, "axi_ar", AXI, "AR") \
+    X(AXIWriteAddress, SIGNAL, axi_aw, "axi_aw", AXI, "AW") \
+    X(AXIReadData, SIGNAL, axi_r, "axi_r", AXI, "R") \
+    X(AXIWriteData, SIGNAL, axi_w, "axi_w", AXI, "W") \
+    X(AXIWriteResponse, SIGNAL, axi_b, "axi_b", AXI, "B") \
+    X(LoadOperation, SIGNAL, load_op, "load_op", InstructionMix, "load") \
+    X(StoreOperation, SIGNAL, store_op, "store_op", InstructionMix, "store") \
+    X(BranchTaken, SIGNAL, branch_taken, "branch_taken", BranchPrediction, "taken") \
+    X(BranchNotTaken, SIGNAL, branch_not_taken, "branch_not_taken", BranchPrediction, "not-taken") \
+    X(FenceOperation, SIGNAL, fence_op, "fence_op", InstructionMix, "fence") \
+    X(SystemOperation, SIGNAL, system_op, "system_op", InstructionMix, "system") \
+    X(ICacheRefill, SIGNAL, icache_refill, "icache_refill", CacheDetail, "ICache") \
+    X(TimerIRQ, SIGNAL, timer_irq, "timer_irq", Interrupt, "timer") \
+    X(ExternalIRQ, SIGNAL, external_irq, "external_irq", Interrupt, "external") \
+    X(InterruptTaken, SIGNAL, interrupt_taken, "interrupt_taken", Interrupt, "  实际进入中断") \
+    X(WriteBufferFull, SIGNAL, wbuf_full, "wbuf_full", WriteBuffer, "无空位") \
+    X(WriteBufferDrain, SIGNAL, wbuf_drain, "wbuf_drain", WriteBuffer, "排空") \
+    X(CSRRead, SIGNAL, csr_read, "csr_read", CSR, "CSR") \
+    X(CSRWrite, SIGNAL, csr_write, "csr_write", CSR, "CSR写") \
+    X(RASMiss, SIGNAL, ras_miss, "ras_miss", BranchPrediction, "  RAS缺失") \
+    X(RedirectBranch, SIGNAL, redirect_branch, "redirect_branch", BranchPrediction, "重定向branch") \
+    X(RedirectFenceI, SIGNAL, redirect_fence_i, "redirect_fence_i", BranchPrediction, "重定向fence.i") \
+    X(RedirectTrap, SIGNAL, redirect_trap, "redirect_trap", BranchPrediction, "重定向trap") \
+    X(RedirectMRET, SIGNAL, redirect_mret, "redirect_mret", BranchPrediction, "重定向mret") \
+    X(IllegalInstruction, SIGNAL, illegal_inst, "illegal_inst", InstructionMix, "  非法指令") \
+    X(AXIStallCycle, SIGNAL, axi_stall, "axi_stall_cycle", AXI, "stall") \
+    X(AXIError, SIGNAL, axi_error, "axi_error", AXI, "error") \
+    X(CSRIllegal, SIGNAL, csr_illegal, "csr_illegal", CSR, "CSR 非法") \
+    X(PLICClaim, SIGNAL, plic_claim, "plic_claim", Interrupt, "PLIC claim") \
+    X(PLICComplete, SIGNAL, plic_complete, "plic_complete", Interrupt, "PLIC_complete") \
+    X(FlushCycle, SIGNAL, flush_cycle, "flush_cycle", InstructionMix, "  流水线冲刷周期") \
+    X(UncachedAccess, SIGNAL, uncached_access, "uncached_access", CacheDetail, "  非缓存/MMIO完成访问") \
+    X(WriteBufferOccupancyCycle, SIGNAL, wbuf_count, "wbuf_occupancy_cycle", WriteBuffer, "  平均占用") \
+    X(ICacheLineFill, SIGNAL, icache_line_fill, "icache_line_fill", CacheDetail, "ICache行填充") \
+    X(InterruptPendingCycle, SIGNAL, irq_pending, "interrupt_pending_cycle", Interrupt, "  pending周期") \
+    X(InterruptLatencyCycle, LATENCY, 0, "interrupt_latency_cycle", Interrupt, "平均/最大 pending→trap 延迟") \
+    X(InterruptLatencyMax, LATENCY, 0, "interrupt_latency_max", Interrupt, "最大 pending→trap 延迟") \
+    X(InterruptLatencyCount, LATENCY, 0, "interrupt_latency_count", Interrupt, "pending→trap 延迟样本数") \
+    X(WFIInstruction, SIGNAL, wfi_inst, "wfi_inst", InstructionMix, "  WFI 指令(按NOP执行)") \
+    X(IssueOccupancyCycle, SIGNAL, issue_occupancy, "issue_occupancy_cycle", QueueBubble, "  EXU输入槽占用率") \
+    X(RetireOccupancyCycle, SIGNAL, retire_occupancy, "retire_occupancy_cycle", QueueBubble, "  EXU输出/退休槽占用率") \
+    X(BubbleCycle, SIGNAL, bubble_cycle, "bubble_cycle", QueueBubble, "  EXU输入气泡占比")
+
 export enum class CounterId : std::size_t
 {
-    InstructionFetch,
-    ExecutionComplete,
-    LoadData,
-    StoreData,
-    ArithmeticOperation,
-    MemoryAccessOperation,
-    ControlStatusRegisterOperation,
-    BranchOperation,
-    JALOperation,
-    JALROperation,
-    InstructionFetchStallPipeline,
-    InstructionFetchStallAXI,
-    InstructionFetchStallAR,
-    InstructionFetchStallR,
-    InstructionFetchStallRedirect,
-    InstructionFetchStallIdle,
-    ExecutionActiveCycle,
-    EXUStallLSU,
-    ArithmeticOperationActiveCycle,
-    MemoryAccessOperationActiveCycle,
-    ControlStatusRegisterOperationActiveCycle,
-    BranchOperationActiveCycle,
-    LoadStoreUnitActiveCycle,
-    LoadStoreUnitLoadActiveCycle,
-    LoadStoreUnitStoreActiveCycle,
-    LSUStallReadAR,
-    LSUStallReadR,
-    LSUStallWriteRequest,
-    LSUStallWriteB,
-    ICacheHit,
-    ICacheMiss,
-    IDUStallRaw,
-    IDUStallRawLoadUse,
-    IDUStallRawALU,
-    EXUIdleNoInput,
-    TrapCount,
-    MemWaitSlot,
-    BTBHit,
-    BTBMiss,
-    JALBTBHit,
-    RASHit,
-    BranchMispredict,
-    AXIReadAddress,
-    AXIWriteAddress,
-    AXIReadData,
-    AXIWriteData,
-    AXIWriteResponse,
-    LoadOperation,
-    StoreOperation,
-    BranchTaken,
-    BranchNotTaken,
-    FenceOperation,
-    SystemOperation,
-    ICacheRefill,
-    TimerIRQ,
-    ExternalIRQ,
-    InterruptTaken,
-    WriteBufferFull,
-    WriteBufferDrain,
-    CSRRead,
-    CSRWrite,
-    RASMiss,
-    RedirectBranch,
-    RedirectFenceI,
-    RedirectTrap,
-    RedirectMRET,
-    IllegalInstruction,
-    AXIStallCycle,
-    AXIError,
-    CSRIllegal,
-    PLICClaim,
-    PLICComplete,
-    FlushCycle,
-    UncachedAccess,
-    WriteBufferOccupancyCycle,
-    ICacheLineFill,
-    InterruptPendingCycle,
-    InterruptLatencyCycle,
-    InterruptLatencyMax,
-    InterruptLatencyCount,
-    WFIInstruction,
-    IssueOccupancyCycle,
-    RetireOccupancyCycle,
-    BubbleCycle,
+#define NPC_PERF_COUNTER_ID(Id, Kind, ...) Id,
+    NPC_PERF_COUNTERS(NPC_PERF_COUNTER_ID)
+#undef NPC_PERF_COUNTER_ID
     Count,
 };
 
@@ -116,596 +144,50 @@ export struct CounterDescriptor
     std::string_view PrintLabel;
 };
 
+#define NPC_PERF_DESCRIPTOR_SIGNAL(Counter, Member, CounterName, GroupToken, Label) \
+    {.SampleKind = CounterSampleKind::Signal, \
+     .Id = CounterId::Counter, \
+     .Sample = &npc::perf::SampleField<&PerfSignals::Member>, \
+     .EventBit = 0U, \
+     .Name = CounterName, \
+     .Group = PrintGroup::GroupToken, \
+     .PrintLabel = Label},
+#define NPC_PERF_DESCRIPTOR_DERIVED(Counter, SampleName, CounterName, GroupToken, Label) \
+    {.SampleKind = CounterSampleKind::Signal, \
+     .Id = CounterId::Counter, \
+     .Sample = &npc::perf::Sample_##SampleName, \
+     .EventBit = 0U, \
+     .Name = CounterName, \
+     .Group = PrintGroup::GroupToken, \
+     .PrintLabel = Label},
+#define NPC_PERF_DESCRIPTOR_EVENT(Counter, Event, CounterName, GroupToken, Label) \
+    {.SampleKind = CounterSampleKind::EventClassified, \
+     .Id = CounterId::Counter, \
+     .Sample = nullptr, \
+     .EventBit = Event, \
+     .Name = CounterName, \
+     .Group = PrintGroup::GroupToken, \
+     .PrintLabel = Label},
+#define NPC_PERF_DESCRIPTOR_LATENCY(Counter, Unused, CounterName, GroupToken, Label) \
+    {.SampleKind = CounterSampleKind::InterruptLatency, \
+     .Id = CounterId::Counter, \
+     .Sample = nullptr, \
+     .EventBit = 0U, \
+     .Name = CounterName, \
+     .Group = PrintGroup::GroupToken, \
+     .PrintLabel = Label},
+
 export inline constexpr CounterDescriptor CounterDescriptors[]{
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::InstructionFetch,
-     .Sample = npc::perf::Sample_ifu_fetch,
-     .EventBit = 0U,
-     .Name = "instruction_fetch",
-     .Group = PrintGroup::Overview,
-     .PrintLabel = "IFU交付指令响应(含后续可能冲刷的指令)"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::ExecutionComplete,
-     .Sample = npc::perf::Sample_exu_done,
-     .EventBit = 0U,
-     .Name = "execution_complete",
-     .Group = PrintGroup::Overview,
-     .PrintLabel = "EXU输出握手"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::LoadData,
-     .Sample = npc::perf::Sample_lsu_load,
-     .EventBit = 0U,
-     .Name = "load_data",
-     .Group = PrintGroup::Overview,
-     .PrintLabel = "LSU完成读操作(含故障完成)"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::StoreData,
-     .Sample = npc::perf::Sample_lsu_store,
-     .EventBit = 0U,
-     .Name = "store_data",
-     .Group = PrintGroup::Overview,
-     .PrintLabel = "LSU完成写操作(含故障完成)"},
-    {.SampleKind = CounterSampleKind::EventClassified,
-     .Id = CounterId::ArithmeticOperation,
-     .Sample = nullptr,
-     .EventBit = PerfEventALU,
-     .Name = "arithmetic_operation",
-     .Group = PrintGroup::Overview,
-     .PrintLabel = "ALU指令"},
-    {.SampleKind = CounterSampleKind::EventClassified,
-     .Id = CounterId::MemoryAccessOperation,
-     .Sample = nullptr,
-     .EventBit = PerfEventMEM,
-     .Name = "memory_access_operation",
-     .Group = PrintGroup::Overview,
-     .PrintLabel = "访存指令"},
-    {.SampleKind = CounterSampleKind::EventClassified,
-     .Id = CounterId::ControlStatusRegisterOperation,
-     .Sample = nullptr,
-     .EventBit = PerfEventCSR,
-     .Name = "control_status_register_operation",
-     .Group = PrintGroup::Overview,
-     .PrintLabel = "CSR指令"},
-    {.SampleKind = CounterSampleKind::EventClassified,
-     .Id = CounterId::BranchOperation,
-     .Sample = nullptr,
-     .EventBit = PerfEventBRANCH,
-     .Name = "branch_operation",
-     .Group = PrintGroup::Overview,
-     .PrintLabel = "分支/跳转指令"},
-    {.SampleKind = CounterSampleKind::EventClassified,
-     .Id = CounterId::JALOperation,
-     .Sample = nullptr,
-     .EventBit = PerfEventJAL,
-     .Name = "jal_operation",
-     .Group = PrintGroup::Overview,
-     .PrintLabel = "  其中 jal指令"},
-    {.SampleKind = CounterSampleKind::EventClassified,
-     .Id = CounterId::JALROperation,
-     .Sample = nullptr,
-     .EventBit = PerfEventJALR,
-     .Name = "jalr_operation",
-     .Group = PrintGroup::Overview,
-     .PrintLabel = "  其中 jalr指令"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::InstructionFetchStallPipeline,
-     .Sample = npc::perf::Sample_ifu_stall_pipeline,
-     .EventBit = 0U,
-     .Name = "instruction_fetch_stall_pipeline",
-     .Group = PrintGroup::IFU,
-     .PrintLabel = "响应有效但下游未接受"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::InstructionFetchStallAXI,
-     .Sample = npc::perf::Sample_ifu_stall_axi,
-     .EventBit = 0U,
-     .Name = "instruction_fetch_stall_axi",
-     .Group = PrintGroup::IFU,
-     .PrintLabel = "ICache refill AR/R状态合计"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::InstructionFetchStallAR,
-     .Sample = npc::perf::Sample_ifu_stall_ar,
-     .EventBit = 0U,
-     .Name = "instruction_fetch_stall_ar",
-     .Group = PrintGroup::IFU,
-     .PrintLabel = "  ICache refill处于AR请求状态(含握手拍)"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::InstructionFetchStallR,
-     .Sample = npc::perf::Sample_ifu_stall_r,
-     .EventBit = 0U,
-     .Name = "instruction_fetch_stall_r",
-     .Group = PrintGroup::IFU,
-     .PrintLabel = "  ICache refill处于R响应状态(含传输拍)"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::InstructionFetchStallRedirect,
-     .Sample = npc::perf::Sample_ifu_stall_redirect,
-     .EventBit = 0U,
-     .Name = "instruction_fetch_stall_redirect",
-     .Group = PrintGroup::IFU,
-     .PrintLabel = "控制流重定向事件"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::InstructionFetchStallIdle,
-     .Sample = npc::perf::Sample_ifu_stall_idle,
-     .EventBit = 0U,
-     .Name = "instruction_fetch_stall_idle",
-     .Group = PrintGroup::IFU,
-     .PrintLabel = "IFU空闲(无取指请求)"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::ExecutionActiveCycle,
-     .Sample = npc::perf::Sample_execution_active,
-     .EventBit = 0U,
-     .Name = "execution_active_cycle",
-     .Group = PrintGroup::None,
-     .PrintLabel = ""},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::EXUStallLSU,
-     .Sample = npc::perf::Sample_exu_stall_lsu,
-     .EventBit = 0U,
-     .Name = "exu_stall_lsu",
-     .Group = PrintGroup::EXU,
-     .PrintLabel = "EXU下游/顺序等待"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::ArithmeticOperationActiveCycle,
-     .Sample = npc::perf::Sample_AluActive,
-     .EventBit = 0U,
-     .Name = "arithmetic_operation_active_cycle",
-     .Group = PrintGroup::None,
-     .PrintLabel = ""},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::MemoryAccessOperationActiveCycle,
-     .Sample = npc::perf::Sample_MemActive,
-     .EventBit = 0U,
-     .Name = "memory_access_operation_active_cycle",
-     .Group = PrintGroup::Ratio,
-     .PrintLabel = "访存类指令在EXU输入端驻留摊销"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::ControlStatusRegisterOperationActiveCycle,
-     .Sample = npc::perf::Sample_CSRActive,
-     .EventBit = 0U,
-     .Name = "control_status_register_operation_active_cycle",
-     .Group = PrintGroup::None,
-     .PrintLabel = ""},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::BranchOperationActiveCycle,
-     .Sample = npc::perf::Sample_BranchActive,
-     .EventBit = 0U,
-     .Name = "branch_operation_active_cycle",
-     .Group = PrintGroup::None,
-     .PrintLabel = ""},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::LoadStoreUnitActiveCycle,
-     .Sample = npc::perf::Sample_lsu_active,
-     .EventBit = 0U,
-     .Name = "load_store_unit_active_cycle",
-     .Group = PrintGroup::LSUFSM,
-     .PrintLabel = "平均FSM占用"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::LoadStoreUnitLoadActiveCycle,
-     .Sample = npc::perf::Sample_lsu_load_active,
-     .EventBit = 0U,
-     .Name = "load_store_unit_load_active_cycle",
-     .Group = PrintGroup::LSUFSM,
-     .PrintLabel = "  读FSM占用"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::LoadStoreUnitStoreActiveCycle,
-     .Sample = npc::perf::Sample_lsu_store_active,
-     .EventBit = 0U,
-     .Name = "load_store_unit_store_active_cycle",
-     .Group = PrintGroup::LSUFSM,
-     .PrintLabel = "  写FSM占用"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::LSUStallReadAR,
-     .Sample = npc::perf::Sample_lsu_stall_read_ar,
-     .EventBit = 0U,
-     .Name = "lsu_stall_read_ar",
-     .Group = PrintGroup::LSUState,
-     .PrintLabel = "  LSU读请求状态"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::LSUStallReadR,
-     .Sample = npc::perf::Sample_lsu_stall_read_r,
-     .EventBit = 0U,
-     .Name = "lsu_stall_read_r",
-     .Group = PrintGroup::LSUState,
-     .PrintLabel = "  LSU读响应状态"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::LSUStallWriteRequest,
-     .Sample = npc::perf::Sample_lsu_stall_write_req,
-     .EventBit = 0U,
-     .Name = "lsu_stall_write_req",
-     .Group = PrintGroup::LSUState,
-     .PrintLabel = "  写缓冲无空位"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::LSUStallWriteB,
-     .Sample = npc::perf::Sample_lsu_stall_write_b,
-     .EventBit = 0U,
-     .Name = "lsu_stall_write_b",
-     .Group = PrintGroup::LSUState,
-     .PrintLabel = "  写响应在途(可后台重叠)"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::ICacheHit,
-     .Sample = npc::perf::Sample_icache_hit,
-     .EventBit = 0U,
-     .Name = "icache_hit",
-     .Group = PrintGroup::ICache,
-     .PrintLabel = "  命中"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::ICacheMiss,
-     .Sample = npc::perf::Sample_icache_miss,
-     .EventBit = 0U,
-     .Name = "icache_miss",
-     .Group = PrintGroup::ICache,
-     .PrintLabel = "  缺失"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::IDUStallRaw,
-     .Sample = npc::perf::Sample_idu_stall_raw,
-     .EventBit = 0U,
-     .Name = "idu_stall_raw",
-     .Group = PrintGroup::IDU,
-     .PrintLabel = "RAW阻塞合计"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::IDUStallRawLoadUse,
-     .Sample = npc::perf::Sample_idu_stall_raw_loaduse,
-     .EventBit = 0U,
-     .Name = "idu_stall_raw_loaduse",
-     .Group = PrintGroup::IDU,
-     .PrintLabel = "  load-use(等LSU数据,转发无法消除)"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::IDUStallRawALU,
-     .Sample = npc::perf::Sample_idu_stall_raw_alu,
-     .EventBit = 0U,
-     .Name = "idu_stall_raw_alu",
-     .Group = PrintGroup::IDU,
-     .PrintLabel = "  非load的未就绪依赖(其它写者)"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::EXUIdleNoInput,
-     .Sample = npc::perf::Sample_exu_idle_noinput,
-     .EventBit = 0U,
-     .Name = "exu_idle_noinput",
-     .Group = PrintGroup::EXU,
-     .PrintLabel = "EXU空转无输入(上游供给不足)"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::TrapCount,
-     .Sample = npc::perf::Sample_trap_valid,
-     .EventBit = 0U,
-     .Name = "trap_count",
-     .Group = PrintGroup::Trap,
-     .PrintLabel = "异常/中断提交"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::MemWaitSlot,
-     .Sample = npc::perf::Sample_mem_waitslot,
-     .EventBit = 0U,
-     .Name = "mem_waitslot",
-     .Group = PrintGroup::EXU,
-     .PrintLabel = "EX/MEM等待槽占用(5级拆分买到的访存重叠)"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::BTBHit,
-     .Sample = npc::perf::Sample_btb_hit,
-     .EventBit = 0U,
-     .Name = "btb_hit",
-     .Group = PrintGroup::BranchPrediction,
-     .PrintLabel = "BTB命中"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::BTBMiss,
-     .Sample = npc::perf::Sample_btb_miss,
-     .EventBit = 0U,
-     .Name = "btb_miss",
-     .Group = PrintGroup::BranchPrediction,
-     .PrintLabel = "BTB缺失"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::JALBTBHit,
-     .Sample = npc::perf::Sample_jal_btb_hit,
-     .EventBit = 0U,
-     .Name = "jal_btb_hit",
-     .Group = PrintGroup::BranchPrediction,
-     .PrintLabel = "  JAL-BTB命中"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::RASHit,
-     .Sample = npc::perf::Sample_ras_hit,
-     .EventBit = 0U,
-     .Name = "ras_hit",
-     .Group = PrintGroup::BranchPrediction,
-     .PrintLabel = "  RAS命中"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::BranchMispredict,
-     .Sample = npc::perf::Sample_branch_mispredict,
-     .EventBit = 0U,
-     .Name = "branch_mispredict",
-     .Group = PrintGroup::BranchPrediction,
-     .PrintLabel = "  分支/跳转误预测"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::AXIReadAddress,
-     .Sample = npc::perf::Sample_axi_ar,
-     .EventBit = 0U,
-     .Name = "axi_ar",
-     .Group = PrintGroup::AXI,
-     .PrintLabel = "AR"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::AXIWriteAddress,
-     .Sample = npc::perf::Sample_axi_aw,
-     .EventBit = 0U,
-     .Name = "axi_aw",
-     .Group = PrintGroup::AXI,
-     .PrintLabel = "AW"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::AXIReadData,
-     .Sample = npc::perf::Sample_axi_r,
-     .EventBit = 0U,
-     .Name = "axi_r",
-     .Group = PrintGroup::AXI,
-     .PrintLabel = "R"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::AXIWriteData,
-     .Sample = npc::perf::Sample_axi_w,
-     .EventBit = 0U,
-     .Name = "axi_w",
-     .Group = PrintGroup::AXI,
-     .PrintLabel = "W"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::AXIWriteResponse,
-     .Sample = npc::perf::Sample_axi_b,
-     .EventBit = 0U,
-     .Name = "axi_b",
-     .Group = PrintGroup::AXI,
-     .PrintLabel = "B"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::LoadOperation,
-     .Sample = npc::perf::Sample_load_op,
-     .EventBit = 0U,
-     .Name = "load_op",
-     .Group = PrintGroup::InstructionMix,
-     .PrintLabel = "load"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::StoreOperation,
-     .Sample = npc::perf::Sample_store_op,
-     .EventBit = 0U,
-     .Name = "store_op",
-     .Group = PrintGroup::InstructionMix,
-     .PrintLabel = "store"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::BranchTaken,
-     .Sample = npc::perf::Sample_branch_taken,
-     .EventBit = 0U,
-     .Name = "branch_taken",
-     .Group = PrintGroup::BranchPrediction,
-     .PrintLabel = "taken"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::BranchNotTaken,
-     .Sample = npc::perf::Sample_branch_not_taken,
-     .EventBit = 0U,
-     .Name = "branch_not_taken",
-     .Group = PrintGroup::BranchPrediction,
-     .PrintLabel = "not-taken"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::FenceOperation,
-     .Sample = npc::perf::Sample_fence_op,
-     .EventBit = 0U,
-     .Name = "fence_op",
-     .Group = PrintGroup::InstructionMix,
-     .PrintLabel = "fence"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::SystemOperation,
-     .Sample = npc::perf::Sample_system_op,
-     .EventBit = 0U,
-     .Name = "system_op",
-     .Group = PrintGroup::InstructionMix,
-     .PrintLabel = "system"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::ICacheRefill,
-     .Sample = npc::perf::Sample_icache_refill,
-     .EventBit = 0U,
-     .Name = "icache_refill",
-     .Group = PrintGroup::CacheDetail,
-     .PrintLabel = "ICache"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::TimerIRQ,
-     .Sample = npc::perf::Sample_timer_irq,
-     .EventBit = 0U,
-     .Name = "timer_irq",
-     .Group = PrintGroup::Interrupt,
-     .PrintLabel = "timer"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::ExternalIRQ,
-     .Sample = npc::perf::Sample_external_irq,
-     .EventBit = 0U,
-     .Name = "external_irq",
-     .Group = PrintGroup::Interrupt,
-     .PrintLabel = "external"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::InterruptTaken,
-     .Sample = npc::perf::Sample_interrupt_taken,
-     .EventBit = 0U,
-     .Name = "interrupt_taken",
-     .Group = PrintGroup::Interrupt,
-     .PrintLabel = "  实际进入中断"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::WriteBufferFull,
-     .Sample = npc::perf::Sample_wbuf_full,
-     .EventBit = 0U,
-     .Name = "wbuf_full",
-     .Group = PrintGroup::WriteBuffer,
-     .PrintLabel = "无空位"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::WriteBufferDrain,
-     .Sample = npc::perf::Sample_wbuf_drain,
-     .EventBit = 0U,
-     .Name = "wbuf_drain",
-     .Group = PrintGroup::WriteBuffer,
-     .PrintLabel = "排空"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::CSRRead,
-     .Sample = npc::perf::Sample_csr_read,
-     .EventBit = 0U,
-     .Name = "csr_read",
-     .Group = PrintGroup::CSR,
-     .PrintLabel = "CSR"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::CSRWrite,
-     .Sample = npc::perf::Sample_csr_write,
-     .EventBit = 0U,
-     .Name = "csr_write",
-     .Group = PrintGroup::CSR,
-     .PrintLabel = "CSR写"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::RASMiss,
-     .Sample = npc::perf::Sample_ras_miss,
-     .EventBit = 0U,
-     .Name = "ras_miss",
-     .Group = PrintGroup::BranchPrediction,
-     .PrintLabel = "  RAS缺失"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::RedirectBranch,
-     .Sample = npc::perf::Sample_redirect_branch,
-     .EventBit = 0U,
-     .Name = "redirect_branch",
-     .Group = PrintGroup::BranchPrediction,
-     .PrintLabel = "重定向branch"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::RedirectFenceI,
-     .Sample = npc::perf::Sample_redirect_fence_i,
-     .EventBit = 0U,
-     .Name = "redirect_fence_i",
-     .Group = PrintGroup::BranchPrediction,
-     .PrintLabel = "重定向fence.i"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::RedirectTrap,
-     .Sample = npc::perf::Sample_redirect_trap,
-     .EventBit = 0U,
-     .Name = "redirect_trap",
-     .Group = PrintGroup::BranchPrediction,
-     .PrintLabel = "重定向trap"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::RedirectMRET,
-     .Sample = npc::perf::Sample_redirect_mret,
-     .EventBit = 0U,
-     .Name = "redirect_mret",
-     .Group = PrintGroup::BranchPrediction,
-     .PrintLabel = "重定向mret"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::IllegalInstruction,
-     .Sample = npc::perf::Sample_illegal_inst,
-     .EventBit = 0U,
-     .Name = "illegal_inst",
-     .Group = PrintGroup::InstructionMix,
-     .PrintLabel = "  非法指令"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::AXIStallCycle,
-     .Sample = npc::perf::Sample_axi_stall,
-     .EventBit = 0U,
-     .Name = "axi_stall_cycle",
-     .Group = PrintGroup::AXI,
-     .PrintLabel = "stall"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::AXIError,
-     .Sample = npc::perf::Sample_axi_error,
-     .EventBit = 0U,
-     .Name = "axi_error",
-     .Group = PrintGroup::AXI,
-     .PrintLabel = "error"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::CSRIllegal,
-     .Sample = npc::perf::Sample_csr_illegal,
-     .EventBit = 0U,
-     .Name = "csr_illegal",
-     .Group = PrintGroup::CSR,
-     .PrintLabel = "CSR 非法"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::PLICClaim,
-     .Sample = npc::perf::Sample_plic_claim,
-     .EventBit = 0U,
-     .Name = "plic_claim",
-     .Group = PrintGroup::Interrupt,
-     .PrintLabel = "PLIC claim"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::PLICComplete,
-     .Sample = npc::perf::Sample_plic_complete,
-     .EventBit = 0U,
-     .Name = "plic_complete",
-     .Group = PrintGroup::Interrupt,
-     .PrintLabel = "PLIC_complete"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::FlushCycle,
-     .Sample = npc::perf::Sample_flush_cycle,
-     .EventBit = 0U,
-     .Name = "flush_cycle",
-     .Group = PrintGroup::InstructionMix,
-     .PrintLabel = "  流水线冲刷周期"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::UncachedAccess,
-     .Sample = npc::perf::Sample_uncached_access,
-     .EventBit = 0U,
-     .Name = "uncached_access",
-     .Group = PrintGroup::CacheDetail,
-     .PrintLabel = "  非缓存/MMIO完成访问"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::WriteBufferOccupancyCycle,
-     .Sample = npc::perf::Sample_wbuf_count,
-     .EventBit = 0U,
-     .Name = "wbuf_occupancy_cycle",
-     .Group = PrintGroup::WriteBuffer,
-     .PrintLabel = "  平均占用"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::ICacheLineFill,
-     .Sample = npc::perf::Sample_icache_line_fill,
-     .EventBit = 0U,
-     .Name = "icache_line_fill",
-     .Group = PrintGroup::CacheDetail,
-     .PrintLabel = "ICache行填充"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::InterruptPendingCycle,
-     .Sample = npc::perf::Sample_irq_pending,
-     .EventBit = 0U,
-     .Name = "interrupt_pending_cycle",
-     .Group = PrintGroup::Interrupt,
-     .PrintLabel = "  pending周期"},
-    {.SampleKind = CounterSampleKind::InterruptLatency,
-     .Id = CounterId::InterruptLatencyCycle,
-     .Sample = nullptr,
-     .EventBit = 0U,
-     .Name = "interrupt_latency_cycle",
-     .Group = PrintGroup::Interrupt,
-     .PrintLabel = "平均/最大 pending→trap 延迟"},
-    {.SampleKind = CounterSampleKind::InterruptLatency,
-     .Id = CounterId::InterruptLatencyMax,
-     .Sample = nullptr,
-     .EventBit = 0U,
-     .Name = "interrupt_latency_max",
-     .Group = PrintGroup::Interrupt,
-     .PrintLabel = "最大 pending→trap 延迟"},
-    {.SampleKind = CounterSampleKind::InterruptLatency,
-     .Id = CounterId::InterruptLatencyCount,
-     .Sample = nullptr,
-     .EventBit = 0U,
-     .Name = "interrupt_latency_count",
-     .Group = PrintGroup::Interrupt,
-     .PrintLabel = "pending→trap 延迟样本数"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::WFIInstruction,
-     .Sample = npc::perf::Sample_wfi_inst,
-     .EventBit = 0U,
-     .Name = "wfi_inst",
-     .Group = PrintGroup::InstructionMix,
-     .PrintLabel = "  WFI 指令(按NOP执行)"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::IssueOccupancyCycle,
-     .Sample = npc::perf::Sample_issue_occupancy,
-     .EventBit = 0U,
-     .Name = "issue_occupancy_cycle",
-     .Group = PrintGroup::QueueBubble,
-     .PrintLabel = "  EXU输入槽占用率"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::RetireOccupancyCycle,
-     .Sample = npc::perf::Sample_retire_occupancy,
-     .EventBit = 0U,
-     .Name = "retire_occupancy_cycle",
-     .Group = PrintGroup::QueueBubble,
-     .PrintLabel = "  EXU输出/退休槽占用率"},
-    {.SampleKind = CounterSampleKind::Signal,
-     .Id = CounterId::BubbleCycle,
-     .Sample = npc::perf::Sample_bubble_cycle,
-     .EventBit = 0U,
-     .Name = "bubble_cycle",
-     .Group = PrintGroup::QueueBubble,
-     .PrintLabel = "  EXU输入气泡占比"},
+#define NPC_PERF_COUNTER_ENTRY(Id, Kind, ...) NPC_PERF_DESCRIPTOR_##Kind(Id, __VA_ARGS__)
+    NPC_PERF_COUNTERS(NPC_PERF_COUNTER_ENTRY)
+#undef NPC_PERF_COUNTER_ENTRY
 };
+
+#undef NPC_PERF_DESCRIPTOR_SIGNAL
+#undef NPC_PERF_DESCRIPTOR_DERIVED
+#undef NPC_PERF_DESCRIPTOR_EVENT
+#undef NPC_PERF_DESCRIPTOR_LATENCY
+#undef NPC_PERF_COUNTERS
 
 export inline constexpr std::size_t CounterDescriptorCount{
     std::size(CounterDescriptors)};
@@ -731,91 +213,4 @@ export constexpr const CounterDescriptor &CounterDescriptorFor(
 {
     return CounterDescriptors[static_cast<std::size_t>(Id)];
 }
-
-export template <typename Top>
-void FillPerfSignalsPre(const Top &dut, PerfSignals &signals)
-{
-    signals.ifu_fetch = static_cast<bool>(dut->perf_ifu_fetch);
-    signals.exu_done = static_cast<bool>(dut->perf_exu_done);
-    signals.lsu_load = static_cast<bool>(dut->perf_lsu_load);
-    signals.lsu_store = static_cast<bool>(dut->perf_lsu_store);
-    signals.exu_event_kind = npc::perf::ReadSpecial_exu_event_kind(dut);
-    signals.ifu_stall_redirect = static_cast<bool>(dut->perf_ifu_stall_redirect);
-}
-
-export template <typename Top>
-void FillPerfSignalsPost(const Top &dut, PerfSignals &signals)
-{
-    signals.ifu_stall_pipeline = static_cast<bool>(dut->perf_ifu_stall_pipeline);
-    signals.ifu_stall_axi = static_cast<bool>(dut->perf_ifu_stall_axi);
-    signals.ifu_stall_ar = static_cast<bool>(dut->perf_ifu_stall_ar);
-    signals.ifu_stall_r = static_cast<bool>(dut->perf_ifu_stall_r);
-    signals.ifu_stall_idle = static_cast<bool>(dut->perf_ifu_stall_idle);
-    signals.execution_active = static_cast<bool>(dut->perf_execution_active);
-    signals.exu_stall_lsu = static_cast<bool>(dut->perf_exu_stall_lsu);
-    signals.mem_waitslot = static_cast<bool>(dut->perf_mem_waitslot);
-    signals.alu_op = static_cast<bool>(dut->perf_alu_op);
-    signals.mem_op = static_cast<bool>(dut->perf_mem_op);
-    signals.csr_op = static_cast<bool>(dut->perf_csr_op);
-    signals.branch_op = static_cast<bool>(dut->perf_branch_op);
-    signals.lsu_active = static_cast<bool>(dut->perf_lsu_active);
-    signals.lsu_load_active = static_cast<bool>(dut->perf_lsu_load_active);
-    signals.lsu_store_active = static_cast<bool>(dut->perf_lsu_store_active);
-    signals.lsu_stall_read_ar = static_cast<bool>(dut->perf_lsu_stall_read_ar);
-    signals.lsu_stall_read_r = static_cast<bool>(dut->perf_lsu_stall_read_r);
-    signals.lsu_stall_write_req = static_cast<bool>(dut->perf_lsu_stall_write_req);
-    signals.lsu_stall_write_b = static_cast<bool>(dut->perf_lsu_stall_write_b);
-    signals.icache_hit = static_cast<bool>(dut->perf_icache_hit);
-    signals.icache_miss = static_cast<bool>(dut->perf_icache_miss);
-    signals.idu_stall_raw = static_cast<bool>(dut->perf_idu_stall_raw);
-    signals.idu_stall_raw_loaduse = static_cast<bool>(dut->perf_idu_stall_raw_loaduse);
-    signals.idu_stall_raw_alu = static_cast<bool>(dut->perf_idu_stall_raw_alu);
-    signals.exu_idle_noinput = static_cast<bool>(dut->perf_exu_idle_noinput);
-    signals.trap_valid = static_cast<bool>(dut->debug_trap_valid);
-    signals.btb_hit = static_cast<bool>(dut->perf_btb_hit);
-    signals.btb_miss = static_cast<bool>(dut->perf_btb_miss);
-    signals.jal_btb_hit = static_cast<bool>(dut->perf_jal_btb_hit);
-    signals.ras_hit = static_cast<bool>(dut->perf_ras_hit);
-    signals.branch_mispredict = static_cast<bool>(dut->perf_branch_mispredict);
-    signals.axi_ar = static_cast<bool>(dut->perf_axi_ar);
-    signals.axi_aw = static_cast<bool>(dut->perf_axi_aw);
-    signals.axi_r = static_cast<bool>(dut->perf_axi_r);
-    signals.axi_w = static_cast<bool>(dut->perf_axi_w);
-    signals.axi_b = static_cast<bool>(dut->perf_axi_b);
-    signals.load_op = static_cast<bool>(dut->perf_load_op);
-    signals.store_op = static_cast<bool>(dut->perf_store_op);
-    signals.branch_taken = static_cast<bool>(dut->perf_branch_taken);
-    signals.branch_not_taken = static_cast<bool>(dut->perf_branch_not_taken);
-    signals.fence_op = static_cast<bool>(dut->perf_fence_op);
-    signals.system_op = static_cast<bool>(dut->perf_system_op);
-    signals.icache_refill = static_cast<bool>(dut->perf_icache_refill);
-    signals.timer_irq = static_cast<bool>(dut->perf_timer_irq);
-    signals.external_irq = static_cast<bool>(dut->perf_external_irq);
-    signals.interrupt_taken = static_cast<bool>(dut->perf_interrupt_taken);
-    signals.wbuf_full = static_cast<bool>(dut->perf_wbuf_full);
-    signals.wbuf_drain = static_cast<bool>(dut->perf_wbuf_drain);
-    signals.csr_read = static_cast<bool>(dut->perf_csr_read);
-    signals.csr_write = static_cast<bool>(dut->perf_csr_write);
-    signals.ras_miss = static_cast<bool>(dut->perf_ras_miss);
-    signals.redirect_branch = static_cast<bool>(dut->perf_redirect_branch);
-    signals.redirect_fence_i = static_cast<bool>(dut->perf_redirect_fence_i);
-    signals.redirect_trap = static_cast<bool>(dut->perf_redirect_trap);
-    signals.redirect_mret = static_cast<bool>(dut->perf_redirect_mret);
-    signals.illegal_inst = static_cast<bool>(dut->perf_illegal_inst);
-    signals.axi_stall = static_cast<bool>(dut->perf_axi_stall);
-    signals.axi_error = static_cast<bool>(dut->perf_axi_error);
-    signals.csr_illegal = static_cast<bool>(dut->perf_csr_illegal);
-    signals.plic_claim = static_cast<bool>(dut->perf_plic_claim);
-    signals.plic_complete = static_cast<bool>(dut->perf_plic_complete);
-    signals.flush_cycle = static_cast<bool>(dut->perf_flush_cycle);
-    signals.uncached_access = static_cast<bool>(dut->perf_uncached_access);
-    signals.wbuf_count = static_cast<unsigned>(dut->perf_wbuf_count);
-    signals.icache_line_fill = static_cast<bool>(dut->perf_icache_line_fill);
-    signals.irq_pending = static_cast<bool>(dut->perf_irq_pending);
-    signals.wfi_inst = static_cast<bool>(dut->perf_wfi_inst);
-    signals.issue_occupancy = static_cast<bool>(dut->perf_issue_occupancy);
-    signals.retire_occupancy = static_cast<bool>(dut->perf_retire_occupancy);
-    signals.bubble_cycle = static_cast<bool>(dut->perf_bubble_cycle);
-}
-
 }

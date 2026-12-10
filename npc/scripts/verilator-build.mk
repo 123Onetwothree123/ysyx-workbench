@@ -46,7 +46,6 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/ScopeExit.ixx \
   $(NPC_CSRC_DIR)/sim/PerfSignals.ixx \
   $(NPC_CSRC_DIR)/sim/PerfTypes.ixx \
-  $(NPC_CSRC_DIR)/sim/PerfBindings.ixx \
   $(NPC_CSRC_DIR)/sim/PerfTables.ixx \
   $(NPC_CSRC_DIR)/DicArchCounterStats.ixx \
   $(NPC_CSRC_DIR)/sim/PerfCounterDescriptors.ixx \
