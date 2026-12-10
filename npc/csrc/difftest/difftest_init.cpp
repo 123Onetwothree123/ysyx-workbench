@@ -212,7 +212,7 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
     {
         return std::unexpected{"DiffTest 镜像长度大于已加载内存"};
     }
-    // raw/ELF镜像同时写进Mrom()和Flash()，MROM只搬4KiB前缀；packed按各自长度搬
+    // Flash XIP 下 raw/ELF 只写 Flash；MROM 通常为空，仅兼容旧镜像。
     const bool sharedImage{mrom.size() == flash.size() &&
                            std::ranges::equal(mrom, flash)};
     const auto mromBytes{
@@ -237,14 +237,20 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
             flash.size(),
             static_cast<std::size_t>(npc::SocFlashSize))};
     }
-    State().ref.REFMemcpy(npc::SocMBase,
-              mrom.data(),
-              mromBytes,
-              DifftestCPUState::GetDirectionToRef());
-    State().ref.REFMemcpy(npc::SocFlashBase,
-              flash.data(),
-              flash.size(),
-              DifftestCPUState::GetDirectionToRef());
+    if (mromBytes != 0)
+    {
+        State().ref.REFMemcpy(npc::SocMBase,
+                  mrom.data(),
+                  mromBytes,
+                  DifftestCPUState::GetDirectionToRef());
+    }
+    if (!flash.empty())
+    {
+        State().ref.REFMemcpy(npc::SocFlashBase,
+                  flash.data(),
+                  flash.size(),
+                  DifftestCPUState::GetDirectionToRef());
+    }
 
     dut.RefreshCachedArchitecturalState();
     auto DUTState{DifftestCPUState::ReadDUTState(dut)};

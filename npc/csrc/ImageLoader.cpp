@@ -15,8 +15,8 @@ constexpr std::size_t kSocStubBytes{0x1000};
 constexpr std::size_t kSocStubSizeOffset{0xff0};
 namespace
 {
-// RV32 不允许把 64 位地址截断。
-constexpr npc::XWord kImageBase{npc::SocMBase};
+// Flash XIP 复位：ELF 的 PT_LOAD LMA 从 Flash 基地址开始展开。
+constexpr npc::XWord kImageBase{npc::SocFlashBase};
 std::expected<std::vector<std::uint8_t>, std::string> ReadFileBytes(
     const std::filesystem::path &Path,
     std::uintmax_t Bytes)
@@ -55,7 +55,7 @@ bool EntryInExecutableRegion(
     }
     return false;
 }
-// PT_LOAD 段展开为从 MBase 开始的连续镜像，使用 p_paddr。
+// PT_LOAD 段展开为从 Flash 基地址开始的连续镜像，使用 p_paddr。
 std::expected<std::size_t, std::string> LoadELFImage(
     const std::filesystem::path &Path,
     npc::elf::ELFFile &File,
@@ -184,7 +184,8 @@ std::expected<std::size_t, std::string> LoadELFImage(
                        static_cast<unsigned>(header.ProgramHeaderCount),
                        image.size());
     Context.Flash() = std::move(image);
-    Context.Mrom() = Context.Flash();
+    // Flash XIP 复位后 MROM 不再参与启动，清掉旧内容避免误读。
+    Context.Mrom().clear();
     return Context.Flash().size();
 }
 // SOC 布局按 region 名称查找目标；名称重复视为布局错误。
@@ -537,8 +538,6 @@ std::expected<std::size_t, std::string> LoadSOCImage(
 std::expected<std::size_t, std::string> ImageLoader::LoadFromCLI(
     const CLIOptions &Options, SimulationContext &Context)
 {
-    auto &flash{Context.Flash()};
-    auto &mrom{Context.Mrom()};
     auto &out{Context.Out()};
     const auto &ImageFile{Options.GetImageFile()};
     if (ImageFile)
@@ -564,7 +563,7 @@ std::expected<std::size_t, std::string> ImageLoader::LoadFromCLI(
         {
             return std::unexpected(std::format("无法获取镜像文件大小{}: {}", path.string(), error.message()));
         }
-        // 固定 ysyxSoC 板级布局：ELF/raw/C5 由 LoadSOCImage 分发。
+        // 固定 ysyxSoC 板级布局：Flash XIP 下由 LoadSOCImage 加载 ELF/raw。
         return LoadSOCImage(path, FileSize, MakeBoardImageLayout(), Context);
     }
     return std::unexpected("没有指定镜像文件");

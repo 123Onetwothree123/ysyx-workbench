@@ -13,7 +13,8 @@ inline constexpr std::uint32_t SocMBase{0x20000000ULL};
 inline constexpr std::uint32_t SocMSize{0x1000ULL};
 inline constexpr std::uint32_t SocFlashBase{0x30000000ULL};
 inline constexpr std::uint32_t SocFlashSize{0x10000000ULL};
-inline constexpr std::uint32_t SocResetPC{0x20000000ULL};
+// Flash XIP 复位：CPU 直接从 Flash 基地址取指，MROM 不再承担启动。
+inline constexpr std::uint32_t SocResetPC{SocFlashBase};
 inline constexpr std::uint32_t PmaCLINTBase{0x2000000ULL};
 inline constexpr std::uint32_t PmaCLINTSize{0x10000ULL};
 inline constexpr std::uint32_t PmaSramBase{0xf000000ULL};
@@ -40,7 +41,7 @@ inline constexpr std::uint32_t PmaChipLinkMmioBase{0x40000000ULL};
 inline constexpr std::uint32_t PmaChipLinkMmioSize{0x40000000ULL};
 inline constexpr std::uint32_t PmaChipLinkMemBase{0xc0000000ULL};
 inline constexpr std::uint32_t PmaChipLinkMemSize{0x40000000ULL};
-inline constexpr std::uint32_t PmaSocResetAddr{0x20000000ULL};
+inline constexpr std::uint32_t PmaSocResetAddr{SocResetPC};
 inline constexpr std::uint32_t MBase{SocMBase};
 inline constexpr std::uint32_t MSize{SocMSize};
 inline constexpr std::uint32_t ResetPC{SocResetPC};
