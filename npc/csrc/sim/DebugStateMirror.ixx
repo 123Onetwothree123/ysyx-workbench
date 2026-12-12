@@ -4,7 +4,7 @@ import std;
 import npc.NPCConfig;
 export namespace npc
 {
-// GPR 共 32 个；越界文案由所有读取入口共用，保证诊断一致。
+// GPR 使用 32 槽 ABI；RV32E 物理上只有 x0-x15，x16-x31 固定为 0。
 [[nodiscard]] std::expected<void, std::string>
     CheckGPRIndex(std::uint32_t index);
 

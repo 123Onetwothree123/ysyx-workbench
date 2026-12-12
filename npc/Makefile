@@ -19,6 +19,8 @@ YSYXSOC_PERIP_INCDIRS = \
 	$(YSYXSOC_PERIP_DIR)/uart16550/rtl \
 	$(YSYXSOC_PERIP_DIR)/spi/rtl
 YSYXSOC_FULL_V=$(YSYXSOC_DIR)/build/ysyxSoCFull.v
+# ysyxSoCFull.v 只实例化外设黑盒，外设 RTL 需要单独加入 Verilator 源列表。
+YSYXSOC_PERIP_VSRCS=$(shell find $(YSYXSOC_PERIP_DIR) -type f -name '*.v' | sort)
 #仿照Verilog版本的makefile
 # ../Makefile is included near the end of this file, after make has already
 # expanded target names.  Give the local build its canonical default here so
@@ -32,7 +34,7 @@ RTL_BUILD_DIR = $(BUILD_DIR)/rtl$(PERF_BUILD_SUFFIX)
 OBJ_DIR = $(BUILD_DIR)/obj$(PERF_BUILD_SUFFIX)
 BIN = $(BUILD_DIR)/$(SOC_TOPNAME)$(PERF_BUILD_SUFFIX)
 LEGACY_BIN = $(BUILD_DIR)/$(TOPNAME)$(PERF_BUILD_SUFFIX)
-VSRCS = $(YSYXSOC_FULL_V) $(RTL_BUILD_DIR)/RISCV.sv
+VSRCS = $(YSYXSOC_FULL_V) $(RTL_BUILD_DIR)/RISCV.sv $(YSYXSOC_PERIP_VSRCS)
 VINCDIRS = $(YSYXSOC_PERIP_INCDIRS)
 VM_PREFIX = $(OBJ_DIR)/V$(SOC_TOPNAME)
 

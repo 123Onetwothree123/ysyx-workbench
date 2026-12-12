@@ -6,7 +6,7 @@ verilog:
 	$(call git_commit, "generate verilog")
 	mkdir -p $(RTL_BUILD_DIR)
 	env NPC_PERF='$(NPC_PERF)' \
-		mill -i runMain Elaborate --target-dir $(RTL_BUILD_DIR)
+		mill -i runMain RISCV.Elaborate --target-dir $(RTL_BUILD_DIR)
 
 reformat:
 	mill -i __.reformat
