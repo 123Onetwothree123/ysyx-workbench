@@ -6,7 +6,6 @@ class CSRIO extends Bundle {
   val WriteEnable = Input(Bool())
   val WriteData = Input(UInt(32.W))
   val ReadData = Output(UInt(32.W))
-  val Illegal = Output(Bool())
   val TrapRequest = Input(Bool())
   val TrapPC = Input(UInt(32.W))
   val TrapCause = Input(UInt(32.W))
@@ -67,20 +66,6 @@ class CSR extends Module {
       (io.Address === CSRAddressMap.marchid) -> marchid.io.ReadData
     )
   )
-  val Implemented =
-    io.Address === CSRAddressMap.mstatus ||
-      io.Address === CSRAddressMap.mtvec ||
-      io.Address === CSRAddressMap.mepc ||
-      io.Address === CSRAddressMap.mcause ||
-      io.Address === CSRAddressMap.mtval ||
-      io.Address === CSRAddressMap.mcycle ||
-      io.Address === CSRAddressMap.mcycleh ||
-      io.Address === CSRAddressMap.mvendorid ||
-      io.Address === CSRAddressMap.marchid
-  val ReadOnly =
-    io.Address === CSRAddressMap.mvendorid ||
-      io.Address === CSRAddressMap.marchid
-  io.Illegal := !Implemented || (io.WriteEnable && ReadOnly)
   io.TrapTarget := Cat(mtvec.io.ReadData(31, 2), 0.U(2.W))
   io.MretTarget := mepc.io.ReadData
   io.mstatus := mstatus.io.ReadData
