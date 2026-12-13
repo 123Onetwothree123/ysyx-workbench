@@ -17,106 +17,42 @@
 
 static inline word_t mstatus_warl(word_t value)
 {
-  return value & (word_t)MSTATUS_WRITABLE_MASK;
+  const word_t interrupt_bits = value & (word_t)0x88u;
+  /* The reference follows the DUT's explicit M-only WARL model. */
+  return interrupt_bits | (word_t)0x1800u;
 }
 
-static inline word_t mstatus_on_trap(word_t old, word_t privilege)
+static inline word_t mstatus_on_trap(word_t old)
 {
   const word_t mie = BITS(old, 3, 3);
-  /* MPP 记录进入异常前的特权级；MPIE 记录旧的 MIE。 */
-  word_t next = old & ~(word_t)(MSTATUS_MPP_MASK | MSTATUS_MPIE | MSTATUS_MIE);
-  next |= ((privilege & 3u) << MSTATUS_MPP_SHIFT) | (mie ? MSTATUS_MPIE : 0u);
-  return mstatus_warl(next);
-}
-
-static inline word_t sstatus_on_trap(word_t old, word_t privilege)
-{
-  const word_t sie = BITS(old, 1, 1);
-  /* SPP 记录陷入 S 模式前的特权级；SPIE 记录旧的 SIE。 */
-  word_t next = old & ~(word_t)(MSTATUS_SPP | MSTATUS_SPIE | MSTATUS_SIE);
-  next |= ((privilege == RISCV_PRIV_S) ? MSTATUS_SPP : 0u) |
-          (sie ? MSTATUS_SPIE : 0u);
-  return mstatus_warl(next);
-}
-
-static word_t trap_vector(word_t vector, word_t cause)
-{
-  const word_t base = vector & ~(word_t)3u;
-  const bool vectored_interrupt = (vector & 3u) == 1u && BITS(cause, 31, 31);
-  return vectored_interrupt ? base + ((cause & 0x7fffffffu) << 2) : base;
+  /* Match the DUT: MPP=3, MPIE=old.MIE, MIE=0; WPRI bits stay zero. */
+  return mstatus_warl((word_t)(3u << 11) | (mie << 7));
 }
 
 word_t isa_raise_intr(word_t NO, vaddr_t epc)
 {
+  /* TODO: Trigger an interrupt/exception with ``NO''.
+   * Then return the address of the interrupt/exception vector.
+   */
+  // return 0;
 #ifdef CONFIG_ETRACE
-  Log("etrace触发异常了, cause=%d, epc=" FMT_WORD ", mtvec=" FMT_WORD ", stvec=" FMT_WORD,
-      NO, epc, cpu.mtvec, cpu.stvec);
+  Log("etrace触发异常了, mcause=%d, mepc=" FMT_WORD ", mtvec=" FMT_WORD, NO, epc, cpu.mtvec);
 #endif
-
-  const bool from_su = cpu.privilege <= RISCV_PRIV_S;
-  const bool is_interrupt = BITS(NO, 31, 31);
-  const word_t cause = NO & 0x7fffffffu;
-  const word_t delegation = is_interrupt ? cpu.mideleg : cpu.medeleg;
-  const bool delegated = from_su && cause < 32u &&
-                         ((delegation >> cause) & 1u) != 0;
-
-  if (delegated) {
-    // S 模式异常：现场写入 scause/sepc/stval，并进入 stvec。
-    if (BITS(NO, 31, 31)) {
-      isa_trap_tval = 0;
-    }
-    cpu.sepc = epc & ~(word_t)3u;
-    cpu.scause = NO;
-    cpu.stval = isa_trap_tval;
-    cpu.mstatus = sstatus_on_trap(cpu.mstatus, cpu.privilege);
-    cpu.privilege = RISCV_PRIV_S;
-    return trap_vector(cpu.stvec, NO);
-  }
-
-  // M 模式异常：现场写入 mcause/mepc/mtval，并进入 mtvec。
+  /* The core implements IALIGN=32, so mepc[1:0] are WARL zero. */
   if (BITS(NO, 31, 31)) {
     isa_trap_tval = 0;
   }
   cpu.mepc = epc & ~(word_t)3u;
   cpu.mcause = NO;
   cpu.mtval = isa_trap_tval;
-  cpu.mstatus = mstatus_on_trap(cpu.mstatus, cpu.privilege);
-  cpu.privilege = RISCV_PRIV_M;
-  return trap_vector(cpu.mtvec, NO);
+  cpu.mstatus = mstatus_on_trap(cpu.mstatus);
+
+  const word_t base = cpu.mtvec & ~(word_t)3u;
+  const bool vectored_interrupt = (cpu.mtvec & 3u) == 1u && BITS(NO, 31, 31);
+  return vectored_interrupt ? base + ((NO & 0x7fffffffu) << 2) : base;
 }
 
 word_t isa_query_intr()
 {
-  // 时钟设备只提供一根 INTR 引脚，映射为 S 模式时钟中断挂起位。
-  if (cpu.INTR) {
-    cpu.INTR = false;
-    cpu.mip |= (1u << 5); // STIP
-  }
-
-  // S 模式中断：SSIP/STIP/SEIP，必须同时满足委托、使能和全局开中断。
-  const word_t s_pending = (1u << 1) | (1u << 5) | (1u << 9);
-  if (cpu.privilege <= RISCV_PRIV_S && (cpu.mstatus & MSTATUS_SIE)) {
-    const word_t enabled = cpu.mip & cpu.mie & cpu.mideleg & s_pending;
-    for (int bit = 1; bit <= 9; bit += 4) {
-      if (enabled & (1u << bit)) {
-        cpu.mip &= ~(1u << bit);
-        return 0x80000000u | (word_t)bit;
-      }
-    }
-  }
-
-  // M 模式中断：MSIP/MTIP/MEIP。
-  const word_t m_pending = (1u << 3) | (1u << 7) | (1u << 11);
-  if (cpu.privilege == RISCV_PRIV_M && (cpu.mstatus & MSTATUS_MIE)) {
-    const word_t enabled = cpu.mip & cpu.mie & m_pending;
-    for (int bit = 3; bit <= 11; bit += 4) {
-      if (enabled & (1u << bit)) {
-        cpu.mip &= ~(1u << bit);
-        return 0x80000000u | (word_t)bit;
-      }
-    }
-  }
-
-  // 关中断期间保持挂起，等开中断后再响应。
   return INTR_EMPTY;
 }

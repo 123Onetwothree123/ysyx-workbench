@@ -12,10 +12,10 @@ class mstatus extends Module {
   val MieBit = 3
   val MpieBit = 7
   val MppShift = 11
-  val WriteMask = 0x007e19aa.U(32.W)
+  val WriteMask = 0x00001888.U(32.W)
   val TrapMask = 0x00001888.U(32.W)
   val Register = RegInit(0x00001800.U(32.W))
-  val WriteValue = io.WriteData & WriteMask
+  val WriteValue = (io.WriteData & WriteMask) | (3.U(2.W) << MppShift)
   val TrapValue =
     (Register & ~TrapMask) |
       (Register(MieBit).asUInt << MpieBit) |
@@ -23,7 +23,8 @@ class mstatus extends Module {
   val MretValue =
     (Register & ~TrapMask) |
       (Register(MpieBit).asUInt << MieBit) |
-      (1.U << MpieBit)
+      (1.U << MpieBit) |
+      (3.U(2.W) << MppShift)
   when(io.TrapRequest) {
     Register := TrapValue
   }.elsewhen(io.MretRequest) {
