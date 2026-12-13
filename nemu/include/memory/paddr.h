@@ -50,12 +50,12 @@ static inline bool in_pmem_range(paddr_t addr, size_t len)
 }
 
 // 哎哟，他妈的上个学期还只会C++，不会C，现在看paddr.h和c，这写的什么代码，我都没不好意思看，现在又不敢乱动，现在还要在这里补充重新适配difftest的代码
-// MROM的地址0x20000000，4KiB（SoC 复位入口，REF 需与 RTL 一致）
-#define MROM_BASE 0x20000000u
-#define MROM_SIZE 0x1000u
 // SRAM的地址0x0f000000，32KB（与 ysyxSoC AXI4RAM 一致）
 #define SRAM_BASE 0x0f000000u
 #define SRAM_SIZE 0x8000u
+// MROM的地址0x20000000，4KiB（SoC 复位入口之一）
+#define MROM_BASE 0x20000000u
+#define MROM_SIZE 0x1000u
 // flash
 #define FLASH_BASE 0x30000000u
 #define FLASH_SIZE 0x10000000u
@@ -65,6 +65,15 @@ static inline bool in_pmem_range(paddr_t addr, size_t len)
 // SDRAM(适配ysyxsoc镜像)
 #define SDRAM_BASE 0xa0000000u
 #define SDRAM_SIZE 0x2000000u
+static inline bool in_mrom(paddr_t addr)
+{
+  return addr - MROM_BASE < MROM_SIZE;
+}
+static inline bool in_mrom_range(paddr_t addr, size_t len)
+{
+  paddr_t offset = addr - MROM_BASE;
+  return len > 0 && offset < MROM_SIZE && len <= MROM_SIZE - offset;
+}
 static inline bool in_sdram(paddr_t addr)
 {
   return addr - SDRAM_BASE < SDRAM_SIZE;
@@ -82,15 +91,6 @@ static inline bool in_flash_range(paddr_t addr, size_t len)
 {
   paddr_t offset = addr - FLASH_BASE;
   return len > 0 && offset < FLASH_SIZE && len <= FLASH_SIZE - offset;
-}
-static inline bool in_mrom(paddr_t addr)
-{
-  return addr - MROM_BASE < MROM_SIZE;
-}
-static inline bool in_mrom_range(paddr_t addr, size_t len)
-{
-  paddr_t offset = addr - MROM_BASE;
-  return len > 0 && offset < MROM_SIZE && len <= MROM_SIZE - offset;
 }
 static inline bool in_psram(paddr_t addr)
 {

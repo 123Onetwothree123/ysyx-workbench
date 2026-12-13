@@ -24,9 +24,6 @@
 #define PTE_U 0x010u
 #define PTE_A 0x040u
 #define PTE_D 0x080u
-#define PTE_N ((word_t)1 << 63)
-#define PTE_PBMT_MASK ((word_t)3 << 61)
-#define PTE_RESERVED_MASK ((word_t)0x7fu << 54)
 
 static word_t page_fault_cause(int type) {
   if (type == MEM_TYPE_IFETCH) return 12;
@@ -34,57 +31,17 @@ static word_t page_fault_cause(int type) {
   return 15;
 }
 
-static word_t access_fault_cause(int type) {
-  if (type == MEM_TYPE_IFETCH) return 1;
-  if (type == MEM_TYPE_READ) return 5;
-  return 7;
-}
-
 static void raise_page_fault(vaddr_t vaddr, int type) {
   isa_raise_mem_exception(page_fault_cause(type), vaddr);
-}
-
-static void raise_access_fault(vaddr_t VirtualAddress, int AccessType) {
-  isa_raise_mem_exception(access_fault_cause(AccessType), VirtualAddress);
-}
-
-static word_t pte_read(paddr_t PteAddress, int PteSize, vaddr_t VirtualAddress, int AccessType) {
-  if (!isa_pmp_check(PteAddress, PteSize, MEM_TYPE_READ) ||
-      !paddr_is_backed(PteAddress, PteSize)) {
-    raise_access_fault(VirtualAddress, AccessType);
-  }
-  return paddr_read(PteAddress, PteSize);
-}
-
-static word_t effective_priv(int AccessType) {
-  word_t EffectivePrivilege = cpu.privilege;
-  if (EffectivePrivilege == RISCV_PRIV_M && (cpu.mstatus & MSTATUS_MPRV) &&
-      AccessType != MEM_TYPE_IFETCH) {
-    EffectivePrivilege = (cpu.mstatus & MSTATUS_MPP_MASK) >> MSTATUS_MPP_SHIFT;
-  }
-  return EffectivePrivilege;
 }
 
 int isa_mmu_check(vaddr_t vaddr, int len, int type) {
   (void)vaddr;
   (void)len;
 
-#ifdef CONFIG_RV64
-  const word_t mode = BITS(cpu.satp, 63, 60);
-  // 只实现 Bare/Sv39/Sv48；遇到未实现的 Sv57 等模式必须明确报错，
-  // 不能悄悄按 Bare 继续执行。
-  if (mode != 0 && mode != 8 && mode != 9) {
-    panic("不支持的 RV64 satp.MODE=%u（仅支持 Bare/Sv39/Sv48）", (unsigned)mode);
-  }
-  if (mode == 0) {
-    return MMU_DIRECT;
-  }
-#else
-  // Sv32：satp.MODE 位于 bit31，1 表示分页开启。
   if (BITS(cpu.satp, 31, 31) == 0) {
     return MMU_DIRECT;
   }
-#endif
 
   // S/U 模式按 satp 分页；M 模式默认直接访问物理地址，
   // 只有 MPRV=1 的数据访问才按 MPP 指定的特权级转换。
@@ -99,168 +56,72 @@ int isa_mmu_check(vaddr_t vaddr, int len, int type) {
   return MMU_DIRECT;
 }
 
-static void check_leaf_permissions(word_t Pte, vaddr_t VirtualAddress, int AccessType) {
-  const word_t EffectivePrivilege = effective_priv(AccessType);
-
-  if (EffectivePrivilege == RISCV_PRIV_U && (Pte & PTE_U) == 0) {
-    raise_page_fault(VirtualAddress, AccessType);
-  }
-  if (EffectivePrivilege == RISCV_PRIV_S && (Pte & PTE_U)) {
-    if (AccessType == MEM_TYPE_IFETCH || (cpu.mstatus & MSTATUS_SUM) == 0) {
-      raise_page_fault(VirtualAddress, AccessType);
-    }
-  }
-
-  if (AccessType == MEM_TYPE_IFETCH && (Pte & PTE_X) == 0) {
-    raise_page_fault(VirtualAddress, AccessType);
-  } else if (AccessType == MEM_TYPE_READ && (Pte & PTE_R) == 0 &&
-             !((cpu.mstatus & MSTATUS_MXR) && (Pte & PTE_X))) {
-    raise_page_fault(VirtualAddress, AccessType);
-  } else if (AccessType == MEM_TYPE_WRITE && (Pte & PTE_W) == 0) {
-    raise_page_fault(VirtualAddress, AccessType);
-  }
-
-  if ((Pte & PTE_A) == 0) {
-    raise_page_fault(VirtualAddress, AccessType);
-  }
-  if (AccessType == MEM_TYPE_WRITE && (Pte & PTE_D) == 0) {
-    raise_page_fault(VirtualAddress, AccessType);
-  }
-}
-
-#ifdef CONFIG_RV64
-static paddr_t isa_mmu_translate_rv64(vaddr_t vaddr, int type, word_t mode) {
-  const int levels = (mode == 8) ? 3 : 4;
-  const int va_bits = 12 + 9 * levels;
-
-  const sword_t canonical = (sword_t)vaddr >> (va_bits - 1);
-  if (canonical != 0 && canonical != -1) {
-    raise_page_fault(vaddr, type);
-  }
-
-  paddr_t table = (paddr_t)(BITS(cpu.satp, 43, 0) << 12);
-  word_t pte = 0;
-  int level;
-
-  for (level = levels - 1; level >= 0; level--) {
-    const word_t vpn = BITS(vaddr, 12 + 9 * level + 8, 12 + 9 * level);
-    pte = pte_read(table + vpn * 8, 8, vaddr, type);
-
-    if ((pte & PTE_V) == 0) {
-      raise_page_fault(vaddr, type);
-    }
-    if ((pte & (PTE_R | PTE_W | PTE_X)) == 0) {
-      if ((pte & (PTE_D | PTE_A | PTE_U | PTE_N | PTE_PBMT_MASK)) != 0 ||
-          (pte & PTE_RESERVED_MASK) != 0 || level == 0) {
-        raise_page_fault(vaddr, type);
-      }
-      table = (paddr_t)(BITS(pte, 53, 10) << 12);
-      continue;
-    }
-    break;
-  }
-
-  if ((pte & PTE_RESERVED_MASK) != 0) {
-    raise_page_fault(vaddr, type);
-  }
-  const bool pbmte = (cpu.Menvcfg & MENVCFG_PBMTE) != 0;
-  if ((pte & PTE_PBMT_MASK) != 0 && !pbmte) {
-    raise_page_fault(vaddr, type);
-  }
-  if ((pte & PTE_W) && (pte & PTE_R) == 0) {
-    raise_page_fault(vaddr, type);
-  }
-
-  word_t ppn = BITS(pte, 53, 10);
-  word_t offset_mask;
-  if (pte & PTE_N) {
-    if (level != 0 || (ppn & 0xfu) != 0x8u) {
-      raise_page_fault(vaddr, type);
-    }
-    ppn &= ~(word_t)0xfu;
-    offset_mask = 0xffffu;
-  } else {
-    if (level > 0 && BITS(ppn, 9 * level - 1, 0) != 0) {
-      raise_page_fault(vaddr, type);
-    }
-    offset_mask = (word_t)(((uint64_t)1 << (12 + 9 * level)) - 1);
-  }
-
-  check_leaf_permissions(pte, vaddr, type);
-  return (paddr_t)((ppn << 12) | (vaddr & offset_mask));
-}
-#else
-static paddr_t isa_mmu_translate_sv32(vaddr_t vaddr, int type) {
-  paddr_t table = (paddr_t)BITS(cpu.satp, 21, 0) << 12;
-  word_t pte = 0;
-  int level;
-
-  for (level = 1; level >= 0; level--) {
-    const word_t vpn = (level == 1) ? BITS(vaddr, 31, 22) : BITS(vaddr, 21, 12);
-    pte = pte_read(table + vpn * 4, 4, vaddr, type);
-
-    if ((pte & PTE_V) == 0) {
-      raise_page_fault(vaddr, type);
-    }
-    if ((pte & (PTE_R | PTE_W | PTE_X)) == 0) {
-      if ((pte & (PTE_D | PTE_A | PTE_U)) != 0 || level == 0) {
-        raise_page_fault(vaddr, type);
-      }
-      table = (paddr_t)BITS(pte, 31, 10) << 12;
-      continue;
-    }
-    break;
-  }
-
-  if ((pte & PTE_W) && (pte & PTE_R) == 0) {
-    raise_page_fault(vaddr, type);
-  }
-
-  const word_t ppn = BITS(pte, 31, 10);
-  if (level == 1 && (ppn & 0x3ffu) != 0) {
-    raise_page_fault(vaddr, type);
-  }
-
-  check_leaf_permissions(pte, vaddr, type);
-  const word_t offset_mask = (word_t)(((uint64_t)1 << (12 + 9 * level)) - 1);
-  return ((paddr_t)ppn << 12) | (vaddr & offset_mask);
-}
-#endif
-
 paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
-  (void)len;
-#ifdef CONFIG_RV64
-  return isa_mmu_translate_rv64(vaddr, type, BITS(cpu.satp, 63, 60));
-#else
-  return isa_mmu_translate_sv32(vaddr, type);
-#endif
+  // return MEM_RET_FAIL;
+  // Sv32：虚拟地址划分为 vpn[1] | vpn[0] | offset，satp.PPN 指向第一级页表
+  uint32_t vpn1 = BITS(vaddr, 31, 22);
+  uint32_t vpn0 = BITS(vaddr, 21, 12);
+  uint32_t offset = BITS(vaddr, 11, 0);
+
+  paddr_t pgdir = (paddr_t)BITS(cpu.satp, 21, 0) << 12;
+  word_t pte1 = paddr_read(pgdir + vpn1 * 4, 4);
+  if ((pte1 & PTE_V) == 0 || (pte1 & (PTE_R | PTE_W | PTE_X)) != 0) {
+    raise_page_fault(vaddr, type);
+  }
+  paddr_t pgtbl = (paddr_t)BITS(pte1, 31, 10) << 12;
+  word_t pte0 = paddr_read(pgtbl + vpn0 * 4, 4);
+  if ((pte0 & PTE_V) == 0 || (pte0 & (PTE_R | PTE_X)) == 0) {
+    raise_page_fault(vaddr, type);
+  }
+
+  // MPRV 只影响 M 模式下的 load/store，不影响取指。
+  word_t priv = cpu.privilege;
+  if (priv == RISCV_PRIV_M && (cpu.mstatus & MSTATUS_MPRV) &&
+      type != MEM_TYPE_IFETCH) {
+    priv = (cpu.mstatus & MSTATUS_MPP_MASK) >> MSTATUS_MPP_SHIFT;
+  }
+
+  if (priv == RISCV_PRIV_U && (pte0 & PTE_U) == 0) {
+    raise_page_fault(vaddr, type);
+  }
+  if (priv == RISCV_PRIV_S && (pte0 & PTE_U)) {
+    // S 模式默认不能访问 U 页；数据访问需要 SUM=1，取指则始终禁止。
+    if (type == MEM_TYPE_IFETCH || (cpu.mstatus & MSTATUS_SUM) == 0) {
+      raise_page_fault(vaddr, type);
+    }
+  }
+  if (type == MEM_TYPE_IFETCH && (pte0 & PTE_X) == 0) {
+    raise_page_fault(vaddr, type);
+  } else if (type == MEM_TYPE_READ &&
+             (pte0 & PTE_R) == 0 &&
+             !((cpu.mstatus & MSTATUS_MXR) && (pte0 & PTE_X))) {
+    raise_page_fault(vaddr, type);
+  } else if (type == MEM_TYPE_WRITE && (pte0 & PTE_W) == 0) {
+    raise_page_fault(vaddr, type);
+  }
+
+  // A/D 位：AM 填表时可以直接置 1；这里再兜底更新一次。
+  word_t new_pte = pte0 | PTE_A;
+  if (type == MEM_TYPE_WRITE) {
+    new_pte |= PTE_D;
+  }
+  if (new_pte != pte0) {
+    paddr_write(pgtbl + vpn0 * 4, 4, new_pte);
+  }
+
+  paddr_t pa = (paddr_t)(BITS(pte0, 31, 10) << 12) | offset;
+  // 内核地址是恒等映射；用户虚拟地址（如 0x40000000）映射到任意物理页，
+  // 不能再断言 pa == vaddr。
+  if (vaddr >= 0x80000000u) {
+    assert(pa == vaddr);
+  }
+  return pa;
 }
 
 bool isa_pmp_check(paddr_t paddr, int len, int type) {
   if (len <= 0) {
     return true;
   }
-
-#ifdef CONFIG_RV64
-  /*
-   * RV64 NEMU 同时作为无 PMP 配置（例如 NPC 的 HAS_PMP=n）的参考模型使用。
-   * 所有表项都关闭时视为 PMP 未实现，直接放行；一旦软件写入了有效表项，
-   * 再按标准匹配规则检查。这样既保留 PMP 语义，又不会在复位后把 S/U
-   * 模式的第一次取指误判成 access fault。RV32 继续使用原有语义。
-   */
-  bool pmp_programmed = false;
-  for (int i = 0; i < 16; i++) {
-    const word_t cfg = (cpu.pmpcfg[PMP_CFG_REG_INDEX(i)] >>
-                        PMP_CFG_ENTRY_SHIFT(i)) & 0xffu;
-    if ((cfg & 0x18u) != 0) {
-      pmp_programmed = true;
-      break;
-    }
-  }
-  if (!pmp_programmed) {
-    return true;
-  }
-#endif
 
   bool m_mode = false;
   if (cpu.privilege == RISCV_PRIV_M) {
@@ -274,11 +135,10 @@ bool isa_pmp_check(paddr_t paddr, int len, int type) {
     }
   }
 
-  const uint64_t start = (uint64_t)paddr;
-  const uint64_t end = start + (uint64_t)len;
+  const uint64_t start = (uint32_t)paddr;
+  const uint64_t end = start + (uint32_t)len;
   for (int i = 0; i < 16; i++) {
-    const word_t cfg = (cpu.pmpcfg[PMP_CFG_REG_INDEX(i)] >>
-                        PMP_CFG_ENTRY_SHIFT(i)) & 0xffu;
+    const word_t cfg = (cpu.pmpcfg[i / 4] >> ((i % 4) * 8)) & 0xffu;
     const word_t a = cfg & 0x18u;
     if (a == 0) {
       continue;
@@ -289,34 +149,29 @@ bool isa_pmp_check(paddr_t paddr, int len, int type) {
     }
 
     uint64_t base = 0, size = 0;
-    const uint64_t raw = (uint64_t)cpu.pmpaddr[i] & (uint64_t)PMP_ADDR_MASK;
     if (a == 0x08u) { // TOR
-      const uint64_t previous = (i == 0) ? 0 :
-          (((uint64_t)cpu.pmpaddr[i - 1] & (uint64_t)PMP_ADDR_MASK) &
-           ~(uint64_t)PMP_TOR_LOW_MASK) << 2;
-      const uint64_t upper = (raw & ~(uint64_t)PMP_TOR_LOW_MASK) << 2;
-      if (upper <= previous) {
+      const uint64_t lower = (i == 0) ? 0 : ((uint64_t)cpu.pmpaddr[i - 1] << 2);
+      const uint64_t upper = (uint64_t)cpu.pmpaddr[i] << 2;
+      if (upper <= lower) {
         continue;
       }
-      base = previous;
-      size = upper - previous;
+      base = lower;
+      size = upper - lower;
     } else if (a == 0x10u) { // NA4
-      base = raw << 2;
+      base = (uint64_t)cpu.pmpaddr[i] << 2;
       size = 4;
     } else { // NAPOT
-      const uint64_t pmpaddr = raw | (uint64_t)PMP_NAPOT_READ_ONES;
+      const uint32_t addr = cpu.pmpaddr[i];
       int trailing_ones = 0;
-      const int addr_bits = PMP_ADDR_BITS;
-      while (trailing_ones < addr_bits &&
-             (pmpaddr & (1ull << trailing_ones))) {
+      while (trailing_ones < 32 && (addr & (1u << trailing_ones))) {
         trailing_ones++;
       }
-      if (trailing_ones >= addr_bits) {
+      if (trailing_ones == 32) {
         base = 0;
-        size = 1ull << (addr_bits + 3);
+        size = 1ull << 35;
       } else {
         const uint64_t unit = 1ull << trailing_ones;
-        base = (pmpaddr & ~(unit - 1)) << 2;
+        base = ((uint64_t)(addr & ~(uint32_t)(unit - 1))) << 2;
         size = 1ull << (trailing_ones + 3);
       }
     }

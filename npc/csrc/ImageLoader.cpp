@@ -9,11 +9,24 @@ import npc.elf.ELFFile;
 
 namespace
 {
-// RV32E 固定 ysyxSoC：Flash XIP 复位，ELF/raw 都只加载到 Flash。
+// RV32E 固定 ysyxSoC：复位从 Flash 取指，同时允许 ELF 段填充 MROM。
 constexpr npc::XWord kImageBase{npc::SocFlashBase};
 constexpr std::uintmax_t kImageCapacity{npc::SocFlashSize};
+constexpr npc::XWord kMromBase{npc::SocMBase};
+constexpr std::uintmax_t kMromCapacity{npc::SocMSize};
 
-// PT_LOAD 段展开为从 Flash 基地址开始的连续镜像，使用 p_paddr。
+bool InWindow(npc::XWord Address, std::uintmax_t Size,
+              npc::XWord Base, std::uintmax_t Capacity)
+{
+    if (Address < Base)
+    {
+        return false;
+    }
+    const auto Offset{static_cast<std::uintmax_t>(Address - Base)};
+    return Offset <= Capacity && Size <= Capacity - Offset;
+}
+
+// PT_LOAD 段按 p_paddr 分别落入 Flash 或 MROM。
 std::expected<std::size_t, std::string> LoadELFImage(
     const std::filesystem::path &Path,
     npc::elf::ELFFile &File,
@@ -45,51 +58,69 @@ std::expected<std::size_t, std::string> LoadELFImage(
         return std::unexpected{SegmentsResult.error()};
     }
     const auto &segments{*SegmentsResult};
-    npc::XWord ImageEnd{kImageBase};
-    const auto hasLoadSegment{[&](const npc::elf::ELFImageSegment &Segment) {
+
+    npc::XWord FlashEnd{kImageBase};
+    npc::XWord MromEnd{kMromBase};
+    bool HasFlash{false};
+    bool HasMrom{false};
+
+    for (std::size_t Index{0}; Index < segments.size(); ++Index)
+    {
+        const auto &Segment{segments[Index]};
         if (Segment.Type != PT_LOAD)
         {
-            return true;
+            continue;
         }
         if (Segment.FileSize > Segment.MemorySize)
         {
-            return false;
+            return std::unexpected{std::format(
+                "ELF 程序头 {} 非法（p_filesz > p_memsz）", Index)};
         }
         if (Segment.MemorySize == 0)
         {
-            return true;
+            continue;
         }
         const auto paddr{Segment.PhysicalAddress};
-        const auto memsz{static_cast<npc::XWord>(Segment.MemorySize)};
-        if (paddr < kImageBase ||
-            paddr > std::numeric_limits<npc::XWord>::max() - memsz)
+        const auto memsz{Segment.MemorySize};
+        if (InWindow(paddr, memsz, kImageBase, kImageCapacity))
         {
-            return false;
+            HasFlash = true;
+            FlashEnd = std::max(
+                FlashEnd, static_cast<npc::XWord>(paddr + memsz));
+            continue;
         }
-        ImageEnd = std::max(ImageEnd, paddr + memsz);
-        return true;
-    }};
-    for (std::size_t Index{0}; Index < segments.size(); ++Index)
-    {
-        if (!hasLoadSegment(segments[Index]))
+        if (InWindow(paddr, memsz, kMromBase, kMromCapacity))
         {
-            return std::unexpected{std::format(
-                "ELF 程序头 {} 非法（p_filesz/p_memsz/p_paddr 越界）", Index)};
+            HasMrom = true;
+            MromEnd = std::max(
+                MromEnd, static_cast<npc::XWord>(paddr + memsz));
+            continue;
         }
+        return std::unexpected{std::format(
+            "ELF 程序头 {} 的地址 [{:#x}, {:#x}) 不在 Flash/MROM 窗口内",
+            Index,
+            static_cast<std::uintmax_t>(paddr),
+            static_cast<std::uintmax_t>(paddr) + memsz)};
     }
-    if (!ysyx_26030103::ImageFitsWindow(
-            static_cast<std::uintmax_t>(ImageEnd - kImageBase),
-            0,
-            kImageCapacity))
+
+    if (header.Entry != static_cast<std::uint64_t>(npc::ResetPC))
     {
         return std::unexpected{std::format(
-            "ELF 镜像末端 0x{:x} 超出 Flash 窗口 [{:#x}, {:#x})",
-            ImageEnd,
-            kImageBase,
-            kImageBase + kImageCapacity)};
+            "ELF 入口 0x{:x} 与仿真复位 PC 0x{:x} 不一致",
+            static_cast<std::uint64_t>(header.Entry),
+            static_cast<std::uintmax_t>(npc::ResetPC))};
     }
-    std::vector<std::uint8_t> image(
-        static_cast<std::size_t>(ImageEnd - kImageBase), 0);
+    if (!HasFlash)
+    {
+        return std::unexpected{
+            "ELF 没有 Flash 段，复位入口 0x30000000 无指令"};
+    }
+
+    std::vector<std::uint8_t> flashImage(
+        static_cast<std::size_t>(FlashEnd - kImageBase), 0);
+    std::vector<std::uint8_t> mromImage(
+        static_cast<std::size_t>(MromEnd - kMromBase), 0);
+
     for (std::size_t Index{0}; Index < segments.size(); ++Index)
     {
         const auto &Segment{segments[Index]};
@@ -105,11 +136,25 @@ std::expected<std::size_t, std::string> LoadELFImage(
             return std::unexpected{std::format(
                 "ELF 段 {} 的文件范围超出镜像大小", Index)};
         }
-        const auto destination{static_cast<std::size_t>(
-            static_cast<npc::XWord>(Segment.PhysicalAddress) - kImageBase)};
+        const auto paddr{Segment.PhysicalAddress};
+        const auto memsz{Segment.MemorySize};
+        std::vector<std::uint8_t> *Image{nullptr};
+        npc::XWord Base{0};
+        if (InWindow(paddr, memsz, kImageBase, kImageCapacity))
+        {
+            Image = &flashImage;
+            Base = kImageBase;
+        }
+        else
+        {
+            Image = &mromImage;
+            Base = kMromBase;
+        }
+        const auto destination{
+            static_cast<std::size_t>(paddr - Base)};
         auto ReadResult{File.read_at(
             Segment.Offset,
-            image.data() + destination,
+            Image->data() + destination,
             static_cast<std::size_t>(Segment.FileSize),
             std::format("ELF 段 {}", Index))};
         if (!ReadResult)
@@ -117,20 +162,15 @@ std::expected<std::size_t, std::string> LoadELFImage(
             return std::unexpected{ReadResult.error()};
         }
     }
-    if (header.Entry != static_cast<std::uint64_t>(npc::ResetPC))
-    {
-        return std::unexpected{std::format(
-            "ELF 入口 0x{:x} 与仿真复位 PC 0x{:x} 不一致",
-            static_cast<std::uint64_t>(header.Entry),
-            static_cast<std::uintmax_t>(npc::ResetPC))};
-    }
-    Context.Out().Info("ELF 镜像加载完成: {}，{} 个程序头，镜像 {} 字节",
-                       Path.string(),
-                       static_cast<unsigned>(header.ProgramHeaderCount),
-                       image.size());
-    Context.Flash() = std::move(image);
-    // Flash XIP 复位后 MROM 不再参与启动，清掉旧内容避免误读。
-    Context.Mrom().clear();
+
+    Context.Flash() = std::move(flashImage);
+    Context.Mrom() = std::move(mromImage);
+    Context.Out().Info(
+        "ELF 镜像加载完成: {}，{} 个程序头，Flash {} 字节，MROM {} 字节",
+        Path.string(),
+        static_cast<unsigned>(header.ProgramHeaderCount),
+        Context.Flash().size(),
+        Context.Mrom().size());
     return Context.Flash().size();
 }
 

@@ -33,27 +33,6 @@ uint64_t g_nr_guest_inst = 0;
 static uint64_t g_timer = 0; // unit: us
 static bool g_print_step = false;
 
-/*
- * 最近一条进入执行阶段的指令。isa_exec_once() 会保留原始 s->pc 和已取
- * 到的 s->isa.inst，因此即使该指令触发同步异常，诊断报告仍能指出 REF
- * 实际看到了哪条指令。该数据只服务 DiffTest 失败报告，正常比对路径仍
- * 只读 difftest_regcpy()/difftest_csrcpy() 的固定 ABI。
- */
-static uint64_t g_difftest_last_pc = 0;
-static uint64_t g_difftest_last_inst = 0;
-
-__EXPORT void difftest_get_last_instruction(uint64_t *pc, uint64_t *inst)
-{
-  if (pc != NULL)
-  {
-    *pc = g_difftest_last_pc;
-  }
-  if (inst != NULL)
-  {
-    *inst = g_difftest_last_inst;
-  }
-}
-
 void device_update();
 
 void set_watchpoint(const char *expr);
@@ -88,46 +67,33 @@ static void exec_once(Decode *s, vaddr_t pc)
   s->pc = pc;
   s->snpc = pc;
   isa_exec_once(s);
-#ifdef CONFIG_ISA_riscv
-  // 该诊断 ABI 记录真实的指令编码：RVC 下可能是 16 位（高位为 0），
-  // 也可能是 32 位；其它 ISA 保持 0，不影响它们原有的 DiffTest 行为。
-  g_difftest_last_pc = (uint64_t)s->pc;
-  g_difftest_last_inst = (uint64_t)s->isa.inst;
-#endif
   cpu.pc = s->dnpc;
 #ifdef CONFIG_ITRACE
-  /*
-   * ITRACE_COND 为假时不要反汇编。否则即便只跟踪一个小 PC 窗口，
-   * 每条指令仍会调用 capstone，xv6 这种长启动会被拖慢一个数量级。
-   */
-  if (ITRACE_COND)
-  {
-    char *p = s->logbuf;
-    p += snprintf(p, sizeof(s->logbuf), FMT_WORD ":", s->pc);
-    int ilen = s->snpc - s->pc;
-    int i;
-    uint8_t *inst = (uint8_t *)&s->isa.inst;
+  char *p = s->logbuf;
+  p += snprintf(p, sizeof(s->logbuf), FMT_WORD ":", s->pc);
+  int ilen = s->snpc - s->pc;
+  int i;
+  uint8_t *inst = (uint8_t *)&s->isa.inst;
 #ifdef CONFIG_ISA_x86
-    for (i = 0; i < ilen; i++)
-    {
+  for (i = 0; i < ilen; i++)
+  {
 #else
-    for (i = ilen - 1; i >= 0; i--)
-    {
+  for (i = ilen - 1; i >= 0; i--)
+  {
 #endif
-      p += snprintf(p, 4, " %02x", inst[i]);
-    }
-    int ilen_max = MUXDEF(CONFIG_ISA_x86, 8, 4);
-    int space_len = ilen_max - ilen;
-    if (space_len < 0)
-      space_len = 0;
-    space_len = space_len * 3 + 1;
-    memset(p, ' ', space_len);
-    p += space_len;
-
-    void disassemble(char *str, int size, uint64_t pc, uint8_t *code, int nbyte);
-    disassemble(p, s->logbuf + sizeof(s->logbuf) - p,
-                MUXDEF(CONFIG_ISA_x86, s->snpc, s->pc), (uint8_t *)&s->isa.inst, ilen);
+    p += snprintf(p, 4, " %02x", inst[i]);
   }
+  int ilen_max = MUXDEF(CONFIG_ISA_x86, 8, 4);
+  int space_len = ilen_max - ilen;
+  if (space_len < 0)
+    space_len = 0;
+  space_len = space_len * 3 + 1;
+  memset(p, ' ', space_len);
+  p += space_len;
+
+  void disassemble(char *str, int size, uint64_t pc, uint8_t *code, int nbyte);
+  disassemble(p, s->logbuf + sizeof(s->logbuf) - p,
+              MUXDEF(CONFIG_ISA_x86, s->snpc, s->pc), (uint8_t *)&s->isa.inst, ilen);
 #endif
 }
 static void execute(uint64_t n)
@@ -137,13 +103,6 @@ static void execute(uint64_t n)
   {
     exec_once(&s, cpu.pc);
     g_nr_guest_inst++;
-#ifndef CONFIG_TARGET_AM
-    if (sdb_breakpoint_hit(cpu.pc))
-    {
-      printf("断点命中：pc = " FMT_WORD "\n", cpu.pc);
-      nemu_state.state = NEMU_STOP;
-    }
-#endif
     trace_and_difftest(&s, cpu.pc);
     if (nemu_state.state != NEMU_RUNNING)
       break;

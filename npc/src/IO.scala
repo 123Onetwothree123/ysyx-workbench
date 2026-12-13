@@ -10,8 +10,8 @@ class RISCVIO extends Bundle
 {
   val interrupt = Input(Bool())
   val UARTIRQ   = Input(Bool())
-  val master    = new AXI4IO
-  val slave     = Flipped(new AXI4IO)
+  val master    = new AXIIO
+  val slave     = Flipped(new AXIIO)
   val trap      = new TrapIO
   val debug     = new DebugIO
   val perf      = new PerfIO

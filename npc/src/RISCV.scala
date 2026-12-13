@@ -2,32 +2,37 @@ package RISCV
 import chisel3._
 class RISCV extends Module {
   val io = IO(new RISCVIO)
-  io.master.awvalid := false.B
-  io.master.awid := 0.U(4.W)
-  io.master.awaddr := 0.U(32.W)
-  io.master.awlen := 0.U(8.W)
-  io.master.awsize := 0.U(3.W)
-  io.master.awburst := 0.U(2.W)
-  io.master.awlock := false.B
-  io.master.awcache := 0.U(4.W)
-  io.master.awprot := 0.U(3.W)
-  io.master.awqos := 0.U(4.W)
-  io.master.wvalid := false.B
-  io.master.wdata := 0.U(32.W)
-  io.master.wstrb := 0.U(4.W)
-  io.master.wlast := false.B
-  io.master.bready := false.B
-  io.master.arvalid := false.B
-  io.master.arid := 0.U(4.W)
-  io.master.araddr := 0.U(32.W)
-  io.master.arlen := 0.U(8.W)
-  io.master.arsize := 0.U(3.W)
-  io.master.arburst := 0.U(2.W)
-  io.master.arlock := false.B
-  io.master.arcache := 0.U(4.W)
-  io.master.arprot := 0.U(3.W)
-  io.master.arqos := 0.U(4.W)
-  io.master.rready := false.B
+  val BusMaster = Module(new AXIMaster)
+  val BusArbiter = Module(new AXIArbiter)
+  val CSR = Module(new CSR)
+
+  CSR.io.Address := 0.U(12.W)
+  CSR.io.WriteEnable := false.B
+  CSR.io.WriteData := 0.U(32.W)
+  CSR.io.TrapRequest := false.B
+  CSR.io.TrapPC := 0.U(32.W)
+  CSR.io.TrapCause := 0.U(32.W)
+  CSR.io.TrapTval := 0.U(32.W)
+  CSR.io.MretRequest := false.B
+
+  BusArbiter.io.IFUReadRequest.valid := false.B
+  BusArbiter.io.IFUReadRequest.bits := 0.U.asTypeOf(new AXIReadRequest)
+  BusArbiter.io.IFUReadResponse.ready := false.B
+
+  BusArbiter.io.LSUReadRequest.valid := false.B
+  BusArbiter.io.LSUReadRequest.bits := 0.U.asTypeOf(new AXIReadRequest)
+  BusArbiter.io.LSUReadResponse.ready := false.B
+
+  BusMaster.io.ReadRequest <> BusArbiter.io.ReadRequest
+  BusArbiter.io.ReadResponse <> BusMaster.io.ReadResponse
+
+  BusMaster.io.LSUWriteAddress.valid := false.B
+  BusMaster.io.LSUWriteAddress.bits := 0.U.asTypeOf(new AXIWriteAddress)
+  BusMaster.io.LSUWriteData.valid := false.B
+  BusMaster.io.LSUWriteData.bits := 0.U.asTypeOf(new AXIWriteData)
+  BusMaster.io.LSUWriteResponse.ready := false.B
+
+  io.master <> BusMaster.io.Master
   io.slave.awready := false.B
   io.slave.wready := false.B
   io.slave.bvalid := false.B
@@ -64,10 +69,10 @@ class RISCV extends Module {
   io.debug.TrapTarget := 0.U(32.W)
   io.debug.TrapCause := 0.U(32.W)
   io.debug.TrapTval := 0.U(32.W)
-  io.debug.CSRMstatus := 0.U(32.W)
-  io.debug.CSRMtvec := 0.U(32.W)
-  io.debug.CSRMepc := 0.U(32.W)
-  io.debug.CSRMcause := 0.U(32.W)
+  io.debug.CSRMstatus := CSR.io.mstatus
+  io.debug.CSRMtvec := CSR.io.mtvec
+  io.debug.CSRMepc := CSR.io.mepc
+  io.debug.CSRMcause := CSR.io.mcause
   io.debug.TrapMstatus := 0.U(32.W)
   io.debug.TrapMtvec := 0.U(32.W)
   io.debug.TrapMepc := 0.U(32.W)

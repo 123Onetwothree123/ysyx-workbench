@@ -127,15 +127,6 @@ endmenu
 menu "Testing and Debugging"
 
 
-config SDB
-  bool "Simple debugger and batch mode (required by native builds)"
-  default y
-  help
-    NEMU 的 SDB（表达式、断点、单步、`--batch`）与 monitor/设备
-    轮询代码一起编译。本树没有关闭 SDB 的构建路径，因此该选项
-    必须为 y；关闭后编译会明确报错，而不是生成缺少批处理能力的
-    NEMU。批处理/CI 等非交互调用依赖 `--batch`。
-
 config TRACE
   bool "Enable tracer"
   default y
@@ -169,7 +160,7 @@ config WATCHPOINT
     When disabled, improves performance by skipping watchpoint checks.
 #IRINGBUF和IRINGBUF_SIZE也是我自己写的
 config IRINGBUF
-  depends on TARGET_NATIVE_ELF && ENGINE_INTERPRETER
+  depends on TRACE && TARGET_NATIVE_ELF && ENGINE_INTERPRETER
   bool "Enable instruction ring buffer"
   default y
   help
@@ -239,7 +230,6 @@ choice
   default DIFFTEST_REF_QEMU
   depends on DIFFTEST
 config DIFFTEST_REF_QEMU
-  depends on ISA_x86
   bool "QEMU, communicate with socket"
 if ISA_riscv
 config DIFFTEST_REF_SPIKE

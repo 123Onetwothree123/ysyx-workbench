@@ -1095,19 +1095,6 @@ bool CheckElfHeader(const ELF_Ehdr *ElfHeader)
         printf("CheckElfHeader失败：e_ident中的版本非法，实际=%d\n", ElfHeader->e_ident[EI_VERSION]);
         return false;
     }
-#ifdef CONFIG_ISA_riscv
-    // RV32/RV64 的 ELF 都必须声明 RISC-V；否则可能是误加载了宿主机的 x86 ELF。
-    if (ElfHeader->e_machine != EM_RISCV)
-    {
-        printf("CheckElfHeader失败：e_machine=%u 不是 RISC-V\n", ElfHeader->e_machine);
-        return false;
-    }
-    if (ElfHeader->e_ident[EI_DATA] != ELFDATA2LSB)
-    {
-        printf("CheckElfHeader失败：RISC-V 参考模型只支持小端 ELF\n");
-        return false;
-    }
-#endif
     if (ElfHeader->e_version != EV_CURRENT)
     {
         printf("CheckElfHeader失败：ELF头版本非法，实际=%u\n", ElfHeader->e_version);
@@ -1192,12 +1179,8 @@ bool FilterElfFunctionSymbolTable(const ELF_Sym *ElfSymbolTable, size_t SymbolCo
     printf("过滤后函数符号数量 = %zu\n", CountOfFunction);
     if (CountOfFunction == 0)
     {
-        // 汇编程序可以完全没有 STT_FUNC 符号。此时 ELF 本身仍然有效，
-        // readelf 应继续工作，只是 ftrace 无法把地址解析成函数名。
-        printf("FilterElfFunctionSymbolTable：没有函数符号，ftrace 将只显示地址\n");
-        *FunctionSymbolTable = NULL;
-        *FunctionCount = 0;
-        return true;
+        printf("FilterElfFunctionSymbolTable失败：没有找到可用的函数符号\n");
+        return false;
     }
     FunctionTable = (ElfFunctionSymbol *)malloc(sizeof(ElfFunctionSymbol) * CountOfFunction);
     if (FunctionTable == NULL)
@@ -1654,22 +1637,6 @@ void PrintElfFileHeader(void)
     printf("  %s%*s %lu (bytes into file)\n", Labels[10], (int)(Width - LabelWidths[10] + 1), "", (unsigned long)GlobalElfHeader.e_phoff);
     printf("  %s%*s %lu (bytes into file)\n", Labels[11], (int)(Width - LabelWidths[11] + 1), "", (unsigned long)GlobalElfHeader.e_shoff);
     printf("  %s%*s 0x%x\n", Labels[12], (int)(Width - LabelWidths[12] + 1), "", GlobalElfHeader.e_flags);
-    if (GlobalElfHeader.e_machine == EM_RISCV)
-    {
-        // RISC-V e_flags：bit0=RVC，bit[2:1]=浮点调用约定，bit3=RVE。
-        const unsigned flags = GlobalElfHeader.e_flags;
-        const char *float_abi = "soft-float";
-        switch ((flags >> 1) & 3u)
-        {
-        case 1: float_abi = "single-float"; break;
-        case 2: float_abi = "double-float"; break;
-        case 3: float_abi = "quad-float"; break;
-        default: break;
-        }
-        printf("  RISC-V ABI：%s%s%s\n", float_abi,
-               (flags & 1u) ? " + RVC" : "",
-               (flags & 8u) ? " + RVE" : "");
-    }
     printf("  %s%*s %u (bytes)\n", Labels[13], (int)(Width - LabelWidths[13] + 1), "", GlobalElfHeader.e_ehsize);
     printf("  %s%*s %u (bytes)\n", Labels[14], (int)(Width - LabelWidths[14] + 1), "", GlobalElfHeader.e_phentsize);
     printf("  %s%*s %u\n", Labels[15], (int)(Width - LabelWidths[15] + 1), "", GlobalElfHeader.e_phnum);

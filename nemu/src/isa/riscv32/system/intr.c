@@ -15,8 +15,10 @@
 
 #include <isa.h>
 
-/* mstatus 的公共 WARL 收敛逻辑位于 isa-def.h，CSR 路径共用。 */
-#define mstatus_warl(value) riscv_mstatus_warl(value)
+static inline word_t mstatus_warl(word_t value)
+{
+  return value & (word_t)MSTATUS_WRITABLE_MASK;
+}
 
 static inline word_t mstatus_on_trap(word_t old, word_t privilege)
 {
@@ -40,31 +42,30 @@ static inline word_t sstatus_on_trap(word_t old, word_t privilege)
 static word_t trap_vector(word_t vector, word_t cause)
 {
   const word_t base = vector & ~(word_t)3u;
-  const bool vectored_interrupt =
-      (vector & 3u) == 1u && (cause & RISCV_INTR_MASK) != 0;
-  return vectored_interrupt ? base + ((cause & RISCV_CAUSE_MASK) << 2) : base;
+  const bool vectored_interrupt = (vector & 3u) == 1u && BITS(cause, 31, 31);
+  return vectored_interrupt ? base + ((cause & 0x7fffffffu) << 2) : base;
 }
 
 word_t isa_raise_intr(word_t NO, vaddr_t epc)
 {
 #ifdef CONFIG_ETRACE
-  Log("etrace触发异常了, cause=%" PRIu64 ", epc=" FMT_WORD ", mtvec=" FMT_WORD ", stvec=" FMT_WORD,
-      (uint64_t)NO, epc, cpu.mtvec, cpu.stvec);
+  Log("etrace触发异常了, cause=%d, epc=" FMT_WORD ", mtvec=" FMT_WORD ", stvec=" FMT_WORD,
+      NO, epc, cpu.mtvec, cpu.stvec);
 #endif
 
   const bool from_su = cpu.privilege <= RISCV_PRIV_S;
-  const bool is_interrupt = (NO & RISCV_INTR_MASK) != 0;
-  const word_t cause = NO & RISCV_CAUSE_MASK;
+  const bool is_interrupt = BITS(NO, 31, 31);
+  const word_t cause = NO & 0x7fffffffu;
   const word_t delegation = is_interrupt ? cpu.mideleg : cpu.medeleg;
   const bool delegated = from_su && cause < 32u &&
                          ((delegation >> cause) & 1u) != 0;
 
   if (delegated) {
     // S 模式异常：现场写入 scause/sepc/stval，并进入 stvec。
-    if (is_interrupt) {
+    if (BITS(NO, 31, 31)) {
       isa_trap_tval = 0;
     }
-    cpu.sepc = epc & ~(word_t)RISCV_EPC_ALIGN_MASK;
+    cpu.sepc = epc & ~(word_t)3u;
     cpu.scause = NO;
     cpu.stval = isa_trap_tval;
     cpu.mstatus = sstatus_on_trap(cpu.mstatus, cpu.privilege);
@@ -73,10 +74,10 @@ word_t isa_raise_intr(word_t NO, vaddr_t epc)
   }
 
   // M 模式异常：现场写入 mcause/mepc/mtval，并进入 mtvec。
-  if (is_interrupt) {
+  if (BITS(NO, 31, 31)) {
     isa_trap_tval = 0;
   }
-  cpu.mepc = epc & ~(word_t)RISCV_EPC_ALIGN_MASK;
+  cpu.mepc = epc & ~(word_t)3u;
   cpu.mcause = NO;
   cpu.mtval = isa_trap_tval;
   cpu.mstatus = mstatus_on_trap(cpu.mstatus, cpu.privilege);
@@ -99,24 +100,19 @@ word_t isa_query_intr()
     for (int bit = 1; bit <= 9; bit += 4) {
       if (enabled & (1u << bit)) {
         cpu.mip &= ~(1u << bit);
-        return RISCV_INTR_MASK | (word_t)bit;
+        return 0x80000000u | (word_t)bit;
       }
     }
   }
 
   // M 模式中断：MSIP/MTIP/MEIP。
-  //
-  // 特权规范规定：当前特权级低于 M 时，M 模式中断总是全局使能，
-  // 不受 mstatus.MIE 控制；只有当前就在 M 模式时才要求 MIE=1。
-  // 若这里错误地要求 MIE=1，低特权级软件将无法收到 M 模式中断。
   const word_t m_pending = (1u << 3) | (1u << 7) | (1u << 11);
-  if (cpu.privilege < RISCV_PRIV_M ||
-      (cpu.privilege == RISCV_PRIV_M && (cpu.mstatus & MSTATUS_MIE))) {
+  if (cpu.privilege == RISCV_PRIV_M && (cpu.mstatus & MSTATUS_MIE)) {
     const word_t enabled = cpu.mip & cpu.mie & m_pending;
     for (int bit = 3; bit <= 11; bit += 4) {
       if (enabled & (1u << bit)) {
         cpu.mip &= ~(1u << bit);
-        return RISCV_INTR_MASK | (word_t)bit;
+        return 0x80000000u | (word_t)bit;
       }
     }
   }

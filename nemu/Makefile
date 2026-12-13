@@ -47,8 +47,7 @@ CFLAGS_BUILD += $(call remove_quote,$(CONFIG_CC_OPT))
 CFLAGS_BUILD += $(if $(CONFIG_CC_LTO),-flto,)
 CFLAGS_BUILD += $(if $(CONFIG_CC_DEBUG),-Og -ggdb3,)
 CFLAGS_BUILD += $(if $(CONFIG_CC_ASAN),-fsanitize=address,)
-# 条件表达式可能包含括号/空格，必须作为一个 shell 参数传给编译器。
-CFLAGS_TRACE += "-DITRACE_COND=$(if $(CONFIG_ITRACE_COND),$(call remove_quote,$(CONFIG_ITRACE_COND)),true)"
+CFLAGS_TRACE += -DITRACE_COND=$(if $(CONFIG_ITRACE_COND),$(call remove_quote,$(CONFIG_ITRACE_COND)),true)
 CFLAGS  += $(CFLAGS_BUILD) $(CFLAGS_TRACE) -D__GUEST_ISA__=$(GUEST_ISA)
 CFLAGS  += $(if $(CONFIG_MTRACE),-DCONFIG_MTRACE,)
 CFLAGS  += $(if $(CONFIG_BTRACE),-DCONFIG_BTRACE,)
@@ -65,8 +64,3 @@ else
 # Include rules to build NEMU
 include $(NEMU_HOME)/scripts/native.mk
 endif
-
-# Berkeley SoftFloat 是逐文件引入的第三方代码，上游只要求
-# -Werror-implicit-function-declaration。关闭其 -Wall 警告，避免把
-# 上游为多格式共用代码保留的未用变量当成 NEMU 自身的构建错误。
-$(OBJ_DIR)/tools/softfloat/%.o: CFLAGS += -w
