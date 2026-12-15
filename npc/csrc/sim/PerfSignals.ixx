@@ -38,11 +38,6 @@ export module npc.PerfSignals;
     X(idu_stall_raw_alu, bool, perf_idu_stall_raw_alu) \
     X(exu_idle_noinput, bool, perf_exu_idle_noinput) \
     X(trap_valid, bool, debug_trap_valid) \
-    X(btb_hit, bool, perf_btb_hit) \
-    X(btb_miss, bool, perf_btb_miss) \
-    X(jal_btb_hit, bool, perf_jal_btb_hit) \
-    X(ras_hit, bool, perf_ras_hit) \
-    X(branch_mispredict, bool, perf_branch_mispredict) \
     X(axi_ar, bool, perf_axi_ar) \
     X(axi_aw, bool, perf_axi_aw) \
     X(axi_r, bool, perf_axi_r) \
@@ -62,7 +57,6 @@ export module npc.PerfSignals;
     X(wbuf_drain, bool, perf_wbuf_drain) \
     X(csr_read, bool, perf_csr_read) \
     X(csr_write, bool, perf_csr_write) \
-    X(ras_miss, bool, perf_ras_miss) \
     X(redirect_branch, bool, perf_redirect_branch) \
     X(redirect_fence_i, bool, perf_redirect_fence_i) \
     X(redirect_trap, bool, perf_redirect_trap) \

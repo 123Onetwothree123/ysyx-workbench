@@ -103,11 +103,6 @@ class RISCV(idBits: Int) extends BlackBox {
     val io_perf_mem_waitslot          = Output(Bool())
     // 完整 DIC 架构计数器事件 ABI：与 npc/src/IO.scala
     // 同名、同宽，full-SoC 不再只导出早期的一小部分事件。
-    val io_perf_btb_hit = Output(Bool())
-    val io_perf_btb_miss = Output(Bool())
-    val io_perf_jal_btb_hit = Output(Bool())
-    val io_perf_ras_hit = Output(Bool())
-    val io_perf_branch_mispredict = Output(Bool())
     val io_perf_axi_ar = Output(Bool())
     val io_perf_axi_aw = Output(Bool())
     val io_perf_axi_r = Output(Bool())
@@ -127,7 +122,6 @@ class RISCV(idBits: Int) extends BlackBox {
     val io_perf_wbuf_drain = Output(Bool())
     val io_perf_csr_read = Output(Bool())
     val io_perf_csr_write = Output(Bool())
-    val io_perf_ras_miss = Output(Bool())
     val io_perf_redirect_branch = Output(Bool())
     val io_perf_redirect_fence_i = Output(Bool())
     val io_perf_redirect_trap = Output(Bool())
@@ -320,16 +314,6 @@ class CPU(idBits: Int)(implicit p: Parameters) extends LazyModule {
     val perf_exu_idle_noinput = IO(Output(Bool()))
     perf_exu_idle_noinput := cpu.io.io_perf_exu_idle_noinput
     // 完整 DIC 架构计数器事件 ABI，逐口直连 NPC 顶层，不在 SoC 层寄存。
-    val perf_btb_hit = IO(Output(Bool()))
-    perf_btb_hit := cpu.io.io_perf_btb_hit
-    val perf_btb_miss = IO(Output(Bool()))
-    perf_btb_miss := cpu.io.io_perf_btb_miss
-    val perf_jal_btb_hit = IO(Output(Bool()))
-    perf_jal_btb_hit := cpu.io.io_perf_jal_btb_hit
-    val perf_ras_hit = IO(Output(Bool()))
-    perf_ras_hit := cpu.io.io_perf_ras_hit
-    val perf_branch_mispredict = IO(Output(Bool()))
-    perf_branch_mispredict := cpu.io.io_perf_branch_mispredict
     val perf_axi_ar = IO(Output(Bool()))
     perf_axi_ar := cpu.io.io_perf_axi_ar
     val perf_axi_aw = IO(Output(Bool()))
@@ -368,8 +352,6 @@ class CPU(idBits: Int)(implicit p: Parameters) extends LazyModule {
     perf_csr_read := cpu.io.io_perf_csr_read
     val perf_csr_write = IO(Output(Bool()))
     perf_csr_write := cpu.io.io_perf_csr_write
-    val perf_ras_miss = IO(Output(Bool()))
-    perf_ras_miss := cpu.io.io_perf_ras_miss
     val perf_redirect_branch = IO(Output(Bool()))
     perf_redirect_branch := cpu.io.io_perf_redirect_branch
     val perf_redirect_fence_i = IO(Output(Bool()))

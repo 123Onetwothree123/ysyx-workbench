@@ -32,7 +32,7 @@ struct Builder
             report.lines.emplace_back(title);
     }
     // 单字段或多字段共用一行，字段值以 " / " 分隔。多字段行沿用基线的
-    // 合并标签（例如 "BTB命中/缺失"），单字段行使用 descriptor 的标签。
+    // 合并标签（例如 "AR/AW/R/W/B"），单字段行使用 descriptor 的标签。
     template <typename... Members>
     void Counters(std::string_view LineLabel, Members... MemberList)
     {
@@ -183,15 +183,10 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
     b.Line(std::format(
         "{}: {} 次", b.Label(CounterId::TrapCount), b.Value(CounterId::TrapCount)));
     b.Blank();
-    b.Group(PrintGroup::BranchPrediction);
-    b.Counters("  BTB命中/缺失", CounterId::BTBHit, CounterId::BTBMiss);
-    b.Counters(b.Label(CounterId::JALBTBHit), CounterId::JALBTBHit);
-    b.Counters(b.Label(CounterId::RASHit), CounterId::RASHit);
-    b.Counters(b.Label(CounterId::BranchMispredict), CounterId::BranchMispredict);
+    b.Group(PrintGroup::ControlFlow);
     b.Counters(
         "  条件分支 taken/not-taken", CounterId::BranchTaken,
         CounterId::BranchNotTaken);
-    b.Counters(b.Label(CounterId::RASMiss), CounterId::RASMiss);
     b.Counters(
         "  重定向 branch/fence.i/trap/mret", CounterId::RedirectBranch,
         CounterId::RedirectFenceI, CounterId::RedirectTrap,

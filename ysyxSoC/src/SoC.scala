@@ -279,16 +279,6 @@ class ysyxSoCASIC(implicit p: Parameters) extends LazyModule {
     val perf_exu_idle_noinput = IO(Output(Bool()))
     perf_exu_idle_noinput := cpu.module.perf_exu_idle_noinput
     // 完整 DIC 架构计数器事件 ABI，逐口直连 CPU 黑盒。
-    val perf_btb_hit = IO(Output(Bool()))
-    perf_btb_hit := cpu.module.perf_btb_hit
-    val perf_btb_miss = IO(Output(Bool()))
-    perf_btb_miss := cpu.module.perf_btb_miss
-    val perf_jal_btb_hit = IO(Output(Bool()))
-    perf_jal_btb_hit := cpu.module.perf_jal_btb_hit
-    val perf_ras_hit = IO(Output(Bool()))
-    perf_ras_hit := cpu.module.perf_ras_hit
-    val perf_branch_mispredict = IO(Output(Bool()))
-    perf_branch_mispredict := cpu.module.perf_branch_mispredict
     val perf_axi_ar = IO(Output(Bool()))
     perf_axi_ar := cpu.module.perf_axi_ar
     val perf_axi_aw = IO(Output(Bool()))
@@ -327,8 +317,6 @@ class ysyxSoCASIC(implicit p: Parameters) extends LazyModule {
     perf_csr_read := cpu.module.perf_csr_read
     val perf_csr_write = IO(Output(Bool()))
     perf_csr_write := cpu.module.perf_csr_write
-    val perf_ras_miss = IO(Output(Bool()))
-    perf_ras_miss := cpu.module.perf_ras_miss
     val perf_redirect_branch = IO(Output(Bool()))
     perf_redirect_branch := cpu.module.perf_redirect_branch
     val perf_redirect_fence_i = IO(Output(Bool()))
@@ -628,16 +616,6 @@ class ysyxSoCFull(implicit p: Parameters) extends LazyModule {
     val perf_exu_idle_noinput = IO(Output(Bool()))
     perf_exu_idle_noinput := masic.perf_exu_idle_noinput
     // 完整 DIC 架构计数器事件 ABI，逐口直连 ASIC 包装层。
-    val perf_btb_hit = IO(Output(Bool()))
-    perf_btb_hit := masic.perf_btb_hit
-    val perf_btb_miss = IO(Output(Bool()))
-    perf_btb_miss := masic.perf_btb_miss
-    val perf_jal_btb_hit = IO(Output(Bool()))
-    perf_jal_btb_hit := masic.perf_jal_btb_hit
-    val perf_ras_hit = IO(Output(Bool()))
-    perf_ras_hit := masic.perf_ras_hit
-    val perf_branch_mispredict = IO(Output(Bool()))
-    perf_branch_mispredict := masic.perf_branch_mispredict
     val perf_axi_ar = IO(Output(Bool()))
     perf_axi_ar := masic.perf_axi_ar
     val perf_axi_aw = IO(Output(Bool()))
@@ -676,8 +654,6 @@ class ysyxSoCFull(implicit p: Parameters) extends LazyModule {
     perf_csr_read := masic.perf_csr_read
     val perf_csr_write = IO(Output(Bool()))
     perf_csr_write := masic.perf_csr_write
-    val perf_ras_miss = IO(Output(Bool()))
-    perf_ras_miss := masic.perf_ras_miss
     val perf_redirect_branch = IO(Output(Bool()))
     perf_redirect_branch := masic.perf_redirect_branch
     val perf_redirect_fence_i = IO(Output(Bool()))

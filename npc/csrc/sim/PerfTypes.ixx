@@ -25,7 +25,7 @@ export enum class PrintGroup : std::uint8_t
     EXU,
     IDU,
     Trap,
-    BranchPrediction,
+    ControlFlow,
     AXI,
     InstructionMix,
     CacheDetail,
@@ -52,8 +52,8 @@ export constexpr std::string_view PrintGroupTitle(PrintGroup group) noexcept
         return "EXU流水状态(各项可重叠):";
     case PrintGroup::IDU:
         return "IDU数据冒险阻塞分析:";
-    case PrintGroup::BranchPrediction:
-        return "分支预测:";
+    case PrintGroup::ControlFlow:
+        return "控制流:";
     case PrintGroup::AXI:
         return "AXI:";
     case PrintGroup::InstructionMix:

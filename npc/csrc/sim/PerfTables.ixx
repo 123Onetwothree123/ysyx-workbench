@@ -74,11 +74,6 @@ inline std::size_t Sample_BranchActive(const PerfSignals &s) noexcept
     X(EXUIdleNoInput, SIGNAL, exu_idle_noinput, "exu_idle_noinput", EXU, "EXU空转无输入(上游供给不足)") \
     X(TrapCount, SIGNAL, trap_valid, "trap_count", Trap, "异常/中断提交") \
     X(MemWaitSlot, SIGNAL, mem_waitslot, "mem_waitslot", EXU, "EX/MEM等待槽占用(5级拆分买到的访存重叠)") \
-    X(BTBHit, SIGNAL, btb_hit, "btb_hit", BranchPrediction, "BTB命中") \
-    X(BTBMiss, SIGNAL, btb_miss, "btb_miss", BranchPrediction, "BTB缺失") \
-    X(JALBTBHit, SIGNAL, jal_btb_hit, "jal_btb_hit", BranchPrediction, "  JAL-BTB命中") \
-    X(RASHit, SIGNAL, ras_hit, "ras_hit", BranchPrediction, "  RAS命中") \
-    X(BranchMispredict, SIGNAL, branch_mispredict, "branch_mispredict", BranchPrediction, "  分支/跳转误预测") \
     X(AXIReadAddress, SIGNAL, axi_ar, "axi_ar", AXI, "AR") \
     X(AXIWriteAddress, SIGNAL, axi_aw, "axi_aw", AXI, "AW") \
     X(AXIReadData, SIGNAL, axi_r, "axi_r", AXI, "R") \
@@ -86,8 +81,8 @@ inline std::size_t Sample_BranchActive(const PerfSignals &s) noexcept
     X(AXIWriteResponse, SIGNAL, axi_b, "axi_b", AXI, "B") \
     X(LoadOperation, SIGNAL, load_op, "load_op", InstructionMix, "load") \
     X(StoreOperation, SIGNAL, store_op, "store_op", InstructionMix, "store") \
-    X(BranchTaken, SIGNAL, branch_taken, "branch_taken", BranchPrediction, "taken") \
-    X(BranchNotTaken, SIGNAL, branch_not_taken, "branch_not_taken", BranchPrediction, "not-taken") \
+    X(BranchTaken, SIGNAL, branch_taken, "branch_taken", ControlFlow, "taken") \
+    X(BranchNotTaken, SIGNAL, branch_not_taken, "branch_not_taken", ControlFlow, "not-taken") \
     X(FenceOperation, SIGNAL, fence_op, "fence_op", InstructionMix, "fence") \
     X(SystemOperation, SIGNAL, system_op, "system_op", InstructionMix, "system") \
     X(ICacheRefill, SIGNAL, icache_refill, "icache_refill", CacheDetail, "ICache") \
@@ -98,11 +93,10 @@ inline std::size_t Sample_BranchActive(const PerfSignals &s) noexcept
     X(WriteBufferDrain, SIGNAL, wbuf_drain, "wbuf_drain", WriteBuffer, "排空") \
     X(CSRRead, SIGNAL, csr_read, "csr_read", CSR, "CSR") \
     X(CSRWrite, SIGNAL, csr_write, "csr_write", CSR, "CSR写") \
-    X(RASMiss, SIGNAL, ras_miss, "ras_miss", BranchPrediction, "  RAS缺失") \
-    X(RedirectBranch, SIGNAL, redirect_branch, "redirect_branch", BranchPrediction, "重定向branch") \
-    X(RedirectFenceI, SIGNAL, redirect_fence_i, "redirect_fence_i", BranchPrediction, "重定向fence.i") \
-    X(RedirectTrap, SIGNAL, redirect_trap, "redirect_trap", BranchPrediction, "重定向trap") \
-    X(RedirectMRET, SIGNAL, redirect_mret, "redirect_mret", BranchPrediction, "重定向mret") \
+    X(RedirectBranch, SIGNAL, redirect_branch, "redirect_branch", ControlFlow, "重定向branch") \
+    X(RedirectFenceI, SIGNAL, redirect_fence_i, "redirect_fence_i", ControlFlow, "重定向fence.i") \
+    X(RedirectTrap, SIGNAL, redirect_trap, "redirect_trap", ControlFlow, "重定向trap") \
+    X(RedirectMRET, SIGNAL, redirect_mret, "redirect_mret", ControlFlow, "重定向mret") \
     X(IllegalInstruction, SIGNAL, illegal_inst, "illegal_inst", InstructionMix, "  非法指令") \
     X(AXIStallCycle, SIGNAL, axi_stall, "axi_stall_cycle", AXI, "stall") \
     X(AXIError, SIGNAL, axi_error, "axi_error", AXI, "error") \
