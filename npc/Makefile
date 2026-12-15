@@ -39,7 +39,7 @@ VINCDIRS = $(YSYXSOC_PERIP_INCDIRS)
 VM_PREFIX = $(OBJ_DIR)/V$(SOC_TOPNAME)
 
 CSRC_DIR=./csrc
-CSRCS=$(shell find $(CSRC_DIR) -path "$(CSRC_DIR)/tools/cachesim" -prune -o -path "$(CSRC_DIR)/tools/branchsim" -prune -o -name "*.cpp" -print 2>/dev/null)
+CSRCS=$(shell find $(CSRC_DIR) -path "$(CSRC_DIR)/tools/cachesim" -prune -o -name "*.cpp" -print 2>/dev/null)
 
 # 完整 SoC 按固定 RV32E 参数生成。
 

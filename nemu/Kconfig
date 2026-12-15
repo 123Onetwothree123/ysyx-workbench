@@ -212,7 +212,7 @@ config BTRACE
   bool "Enable Branch Trace"
   default y
   help
-    Open Branch trace functional to generate btrace for branchsim.
+    Open Branch trace functional to generate btrace.
     Output file: build/btrace.txt
 
 config DIFFTEST
