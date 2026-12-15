@@ -76,7 +76,9 @@ class ICache(
   val ResponseIndexReg = RegInit(0.U(IndexWidth.W))
   val ResponseOffsetReg = RegInit(0.U(WordOffsetBits.W))
   val LastCount = (BeatsPerBlock - 1).U(BeatCountBits.W)
-  io.FetchReady := (StateReg === StateIdle) && !ResponseValidReg && !io.kill && !io.flush
+  io.FetchReady := (StateReg === StateIdle) &&
+    (!ResponseValidReg || io.ResponseReady) &&
+    !io.kill && !io.flush
   io.ResponseValid := ResponseValidReg
   io.ResponseAddress := ResponseAddressReg
   io.ResponseFault := ResponseFaultReg
@@ -110,6 +112,8 @@ class ICache(
     ResponseValidReg := false.B
     ResponseFaultReg := false.B
     ResponseCodeReg := 0.U
+  }.elsewhen(FetchAccept) {
+    ResponseValidReg := FetchHit
   }.elsewhen(ResponseValidReg && io.ResponseReady) {
     ResponseValidReg := false.B
   }
@@ -136,7 +140,6 @@ class ICache(
         ResponseFaultReg := false.B
         ResponseCodeReg := 0.U
         when(FetchHit) {
-          ResponseValidReg := true.B
           io.PerfHit := true.B
         }.otherwise {
           ValidReg(FetchIndex) := false.B
