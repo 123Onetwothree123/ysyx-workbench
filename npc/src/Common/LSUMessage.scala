@@ -8,6 +8,7 @@ class LSUMessage extends Bundle {
   val WritebackSelect = UInt(2.W)
   val ALUResult = UInt(32.W)
   val LoadData = UInt(32.W)
+  // MEM读出的CSR旧值，WB在WritebackSelect=CSR时写回
   val CSRReadData = UInt(32.W)
   val NextPC = UInt(32.W)
   val ExceptionValid = Bool()//trap用

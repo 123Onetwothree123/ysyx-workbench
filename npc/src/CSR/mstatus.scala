@@ -9,22 +9,23 @@ class mstatus extends Module {
     val MretRequest = Input(Bool())
     val ReadData = Output(UInt(32.W))
   })
-  val MieBit = 3
-  val MpieBit = 7
-  val MppShift = 11
+  val MIEBit = 3
+  val MPIEBit = 7
+  val MPPShift = 11
   val WriteMask = 0x00001888.U(32.W)
   val TrapMask = 0x00001888.U(32.W)
   val Register = RegInit(0x00001800.U(32.W))
-  val WriteValue = (io.WriteData & WriteMask) | (3.U(2.W) << MppShift)
+  val WriteValue =
+    (io.WriteData & WriteMask) | (3.U(2.W) << MPPShift) // 强制MPP=3
   val TrapValue =
-    (Register & ~TrapMask) |
-      (Register(MieBit).asUInt << MpieBit) |
-      (3.U(2.W) << MppShift)
+    (Register & ~TrapMask) | // 清掉MIE MPIE MPP
+      (Register(MIEBit).asUInt << MPIEBit) | // 把现在的MIE搬到MIPE上去
+      (3.U(2.W) << MPPShift) // 跟之前一样也是强制MPP=3
   val MretValue =
     (Register & ~TrapMask) |
-      (Register(MpieBit).asUInt << MieBit) |
-      (1.U << MpieBit) |
-      (3.U(2.W) << MppShift)
+      (Register(MPIEBit).asUInt << MIEBit) |
+      (1.U << MPIEBit) | //强制改成MPIE为1
+      (3.U(2.W) << MPPShift)
   when(io.TrapRequest) {
     Register := TrapValue
   }.elsewhen(io.MretRequest) {

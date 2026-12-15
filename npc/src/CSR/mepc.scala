@@ -10,12 +10,12 @@ class mepc extends Module {
     val ReadData = Output(UInt(32.W))
   })
   // C扩展我现在砍掉了，所以低两位都改成0
-  def Align(value: UInt): UInt = Cat(value(31, 2), 0.U(2.W))
+  def align(value: UInt): UInt = Cat(value(31, 2), 0.U(2.W))
   val Register = RegInit(0.U(32.W))
   when(io.TrapRequest) {
-    Register := Align(io.TrapPC)
+    Register := align(io.TrapPC)
   }.elsewhen(io.WriteEnable) {
-    Register := Align(io.WriteData)
+    Register := align(io.WriteData)
   }
   io.ReadData := Register
 }
