@@ -43,7 +43,7 @@ class IFU(
   IFUOutBits.instruction := Mux(
     SyntheticValid,
     "h00000013".U,
-    io.ResponseAddress
+    io.ResponseData
   )
   // 也是AI给的防御编程的建议，本来是直接只看RF的，但是AI建议直接强制非对齐恒定为1
   IFUOutBits.ExceptionValid := Mux(SyntheticValid, true.B, io.ResponseFault)
