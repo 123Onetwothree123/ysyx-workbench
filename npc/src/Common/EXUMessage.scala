@@ -23,5 +23,6 @@ class EXUMessage extends Bundle {
   val StoreData = UInt(32.W)
   val ExceptionValid = Bool()
   val ExceptionCause = UInt(4.W)
+  val TrapTval = UInt(32.W)
   val AccessFaultResponse = UInt(2.W)
 }

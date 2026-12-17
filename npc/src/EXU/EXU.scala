@@ -100,6 +100,27 @@ class EXU extends Module {
     io.in.bits.ExceptionCause,
     EXUExceptionCause
   )
+  val TrapTval = Mux(
+    !ExceptionValid,
+    0.U(32.W),
+    Mux(
+      ControlFlowMisaligned,
+      ControlFlowTarget,
+      Mux(
+        ExceptionCause === 0.U(4.W) || ExceptionCause === 1.U(4.W),
+        io.in.bits.ProgramCounter,
+        Mux(
+          ExceptionCause === 2.U(4.W),
+          io.in.bits.instruction,
+          Mux(
+            ExceptionCause === 4.U(4.W) || ExceptionCause === 6.U(4.W),
+            ALUResultRaw,
+            0.U(32.W)
+          )
+        )
+      )
+    )
+  )
   val NextPC = Mux(
     BranchTaken,
     ProgramCounterPlusImmediate,
@@ -159,6 +180,7 @@ class EXU extends Module {
   io.out.bits.StoreData := ForwardedRs2
   io.out.bits.ExceptionValid := ExceptionValid
   io.out.bits.ExceptionCause := ExceptionCause
+  io.out.bits.TrapTval := TrapTval
   io.out.bits.AccessFaultResponse := io.in.bits.AccessFaultResponse
   io.EXURedirectValid :=
     OutputValid && !ExceptionValid && (ControlFlowRedirect || FenceIEvent)
