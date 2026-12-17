@@ -24,6 +24,22 @@ class ForwardingUnitIO extends Bundle {
 }
 class ForwardingUnit extends Module {
   val io = IO(new ForwardingUnitIO)
-  io.Rs1ForwardData := DontCare
-  io.Rs2ForwardData := DontCare
+  val EXMEMRs1Hit =
+    io.EXMEMValid && io.EXMEMRegisterWrite && io.EXMEMRd =/= 0.U && io.EXMEMRd === io.Rs1 && !io.CSRImmediate
+  val MEMWBRs1Hit =
+    io.MEMWBValid && io.MEMWBRegisterWrite && io.MEMWBRd =/= 0.U && io.MEMWBRd === io.Rs1 && !io.CSRImmediate
+  val EXMEMRs2Hit =
+    io.EXMEMValid && io.EXMEMRegisterWrite && io.EXMEMRd =/= 0.U && io.EXMEMRd === io.Rs2
+  val MEMWBRs2Hit =
+    io.MEMWBValid && io.MEMWBRegisterWrite && io.MEMWBRd =/= 0.U && io.MEMWBRd === io.Rs2
+  io.Rs1ForwardData := Mux(
+    EXMEMRs1Hit,
+    io.EXMEMForwardData,
+    Mux(MEMWBRs1Hit, io.MEMWBForwardData, io.Rs1Data)
+  )
+  io.Rs2ForwardData := Mux(
+    EXMEMRs2Hit,
+    io.EXMEMForwardData,
+    Mux(MEMWBRs2Hit, io.MEMWBForwardData, io.Rs2Data)
+  )
 }
