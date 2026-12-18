@@ -78,32 +78,39 @@ class LSU extends Module {
   val MretOutputState = StateRegister === LSUState.MretOutput
   val TrapOutputState = StateRegister === LSUState.TrapOutput
   io.out.valid := DirectPathValid || MemoryOutputState || MretOutputState
+  val ProgramCounterPlusFour =
+    (io.in.bits.ProgramCounter + 4.U)(31, 0)
+  val DirectWritebackData =
+    MuxLookup(io.in.bits.WritebackSelect, io.in.bits.ALUResult)(
+      Seq(
+        WritebackSelect.ALUResult -> io.in.bits.ALUResult,
+        WritebackSelect.LoadData -> 0.U(32.W),
+        WritebackSelect.CSRReadData -> Mux(io.in.bits.IsCSR, io.CSRReadData, 0.U(32.W)),
+        WritebackSelect.ProgramCounterPlusFour -> ProgramCounterPlusFour
+      )
+    )
   val DirectOutput = Wire(new LSUMessage)
   DirectOutput.ProgramCounter := io.in.bits.ProgramCounter
   DirectOutput.instruction := io.in.bits.instruction
   DirectOutput.Rd := io.in.bits.Rd
   DirectOutput.RegisterWrite := io.in.bits.RegisterWrite
-  DirectOutput.WritebackSelect := io.in.bits.WritebackSelect
-  DirectOutput.ALUResult := io.in.bits.ALUResult
-  DirectOutput.LoadData := 0.U(32.W)
-  DirectOutput.CSRReadData := Mux(io.in.bits.IsCSR, io.CSRReadData, 0.U(32.W))
+  DirectOutput.WritebackData := DirectWritebackData
   DirectOutput.NextPC := io.in.bits.NextPC
   DirectOutput.ExceptionValid := io.in.bits.ExceptionValid
   DirectOutput.ExceptionCause := io.in.bits.ExceptionCause
   DirectOutput.AccessFaultResponse := io.in.bits.AccessFaultResponse
+  val HeldWritebackData =
+    Mux(
+      MemoryOutputState && !InstructionMessageRegister.MemoryWrite,
+      MemoryAccessFormatterModule.io.LoadData,
+      InstructionMessageRegister.ALUResult
+    )
   val HeldOutput = Wire(new LSUMessage)
   HeldOutput.ProgramCounter := InstructionMessageRegister.ProgramCounter
   HeldOutput.instruction := InstructionMessageRegister.instruction
   HeldOutput.Rd := InstructionMessageRegister.Rd
   HeldOutput.RegisterWrite := InstructionMessageRegister.RegisterWrite
-  HeldOutput.WritebackSelect := InstructionMessageRegister.WritebackSelect
-  HeldOutput.ALUResult := InstructionMessageRegister.ALUResult
-  HeldOutput.LoadData := Mux(
-    MemoryOutputState && !InstructionMessageRegister.MemoryWrite,
-    MemoryAccessFormatterModule.io.LoadData,
-    0.U(32.W)
-  )
-  HeldOutput.CSRReadData := 0.U(32.W)
+  HeldOutput.WritebackData := HeldWritebackData
   HeldOutput.NextPC := Mux(
     MretOutputState,
     io.CSRMretTarget,
