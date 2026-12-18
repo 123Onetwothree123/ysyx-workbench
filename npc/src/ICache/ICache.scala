@@ -51,21 +51,13 @@ class ICache(
     if (IndexBits > 0)
       io.FetchAddress(IndexBits + BlockSizeLog2 - 1, BlockSizeLog2)
     else 0.U(IndexWidth.W)
-  val FetchWordOffset =
-    if (WordsPerBlock > 1) io.FetchAddress(BlockSizeLog2 - 1, 2)
-    else 0.U(WordOffsetBits.W)
   val FetchTag = io.FetchAddress(AddressWidth - 1, IndexBits + BlockSizeLog2)
-  val FetchLineBase =
-    Cat(io.FetchAddress(AddressWidth - 1, BlockSizeLog2), 0.U(BlockSizeLog2.W))
   val FetchHit = ValidReg(FetchIndex) && TagReg(FetchIndex) === FetchTag
   val StateIdle = 0.U(2.W)
   val StateRequest = 1.U(2.W)
   val StateResponse = 2.U(2.W)
   val StateDiscard = 3.U(2.W)
   val StateReg = RegInit(StateIdle)
-  val RefillIndexReg = RegInit(0.U(IndexWidth.W))
-  val RefillTagReg = RegInit(0.U(TagBits.W))
-  val RefillLineBaseReg = RegInit(0.U(AddressWidth.W))
   val RefillCountReg = RegInit(0.U(BeatCountBits.W))
   val RefillErrorReg = RegInit(false.B)
   val RefillCodeReg = RegInit(0.U(2.W))
@@ -73,8 +65,20 @@ class ICache(
   val ResponseFaultReg = RegInit(false.B)
   val ResponseCodeReg = RegInit(0.U(2.W))
   val ResponseAddressReg = RegInit(0.U(AddressWidth.W))
-  val ResponseIndexReg = RegInit(0.U(IndexWidth.W))
-  val ResponseOffsetReg = RegInit(0.U(WordOffsetBits.W))
+  val ResponseIndex =
+    if (IndexBits > 0)
+      ResponseAddressReg(IndexBits + BlockSizeLog2 - 1, BlockSizeLog2)
+    else
+      0.U(IndexWidth.W)
+  val ResponseOffset =
+    if (WordsPerBlock > 1)
+      ResponseAddressReg(BlockSizeLog2 - 1, 2)
+    else
+      0.U(WordOffsetBits.W)
+  val ResponseTag =
+    ResponseAddressReg(AddressWidth - 1, IndexBits + BlockSizeLog2)
+  val ResponseLineBase =
+    Cat(ResponseAddressReg(AddressWidth - 1, BlockSizeLog2), 0.U(BlockSizeLog2.W))
   val LastCount = (BeatsPerBlock - 1).U(BeatCountBits.W)
   io.FetchReady := (StateReg === StateIdle) &&
     (!ResponseValidReg || io.ResponseReady) &&
@@ -84,14 +88,14 @@ class ICache(
   io.ResponseFault := ResponseFaultReg
   io.AccessFaultResponse := ResponseCodeReg
   val ResponseWord = if (WordsPerBlock > 1) {
-    DataReg(ResponseIndexReg)(ResponseOffsetReg)
+    DataReg(ResponseIndex)(ResponseOffset)
   } else {
-    DataReg(ResponseIndexReg)(0)
+    DataReg(ResponseIndex)(0)
   }
   io.ResponseData := Mux(ResponseFaultReg, "h00000013".U(32.W), ResponseWord)
   io.IFUReadRequest.valid := (StateReg === StateRequest) && !io.kill && !io.flush
   io.IFUReadRequest.bits := 0.U.asTypeOf(new AXIReadRequest)
-  io.IFUReadRequest.bits.address := RefillLineBaseReg
+  io.IFUReadRequest.bits.address := ResponseLineBase
   io.IFUReadRequest.bits.length := (BeatsPerBlock - 1).U(
     AXIParameters.LengthWidth.W
   )
@@ -135,17 +139,12 @@ class ICache(
     when(StateReg === StateIdle) {
       when(FetchAccept) {
         ResponseAddressReg := io.FetchAddress
-        ResponseIndexReg := FetchIndex
-        ResponseOffsetReg := FetchWordOffset
         ResponseFaultReg := false.B
         ResponseCodeReg := 0.U
         when(FetchHit) {
           io.PerfHit := true.B
         }.otherwise {
           ValidReg(FetchIndex) := false.B
-          RefillIndexReg := FetchIndex
-          RefillTagReg := FetchTag
-          RefillLineBaseReg := FetchLineBase
           RefillCountReg := 0.U
           RefillErrorReg := false.B
           RefillCodeReg := 0.U
@@ -161,11 +160,11 @@ class ICache(
     }.elsewhen(StateReg === StateResponse) {
       when(BeatFire) {
         if (WordsPerBlock > 1) {
-          DataReg(RefillIndexReg)(
+          DataReg(ResponseIndex)(
             RefillCountReg
           ) := io.IFUReadResponse.bits.data
         } else {
-          DataReg(RefillIndexReg)(0) := io.IFUReadResponse.bits.data
+          DataReg(ResponseIndex)(0) := io.IFUReadResponse.bits.data
         }
         when(BeatError) {
           RefillErrorReg := true.B
@@ -176,15 +175,15 @@ class ICache(
         io.PerfRefillResponse := true.B
         when(io.IFUReadResponse.bits.last) {
           when(RefillCountReg === LastCount && !RefillErrorReg && !BeatError) {
-            TagReg(RefillIndexReg) := RefillTagReg
-            ValidReg(RefillIndexReg) := true.B
+            TagReg(ResponseIndex) := ResponseTag
+            ValidReg(ResponseIndex) := true.B
             ResponseValidReg := true.B
             ResponseFaultReg := false.B
             ResponseCodeReg := 0.U
             StateReg := StateIdle
             io.PerfLineFill := true.B
           }.otherwise {
-            ValidReg(RefillIndexReg) := false.B
+            ValidReg(ResponseIndex) := false.B
             ResponseValidReg := true.B
             ResponseFaultReg := true.B
             ResponseCodeReg := Mux(
@@ -195,7 +194,7 @@ class ICache(
             StateReg := StateIdle
           }
         }.elsewhen(RefillCountReg === LastCount) {
-          ValidReg(RefillIndexReg) := false.B
+          ValidReg(ResponseIndex) := false.B
           ResponseValidReg := true.B
           ResponseFaultReg := true.B
           ResponseCodeReg := 2.U
