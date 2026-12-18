@@ -61,13 +61,13 @@ class EXU extends Module {
   BranchComparatorModule.io.OperandB := ForwardedRs2
   val BranchTaken = io.in.bits.IsBranch && BranchComparatorModule.io.BranchTaken
   val ProgramCounterPlusFour = (io.in.bits.ProgramCounter + 4.U)(31, 0)
-  val ProgramCounterPlusImmediate =
-    (io.in.bits.ProgramCounter + io.in.bits.immediate)(31, 0)
   // 不复用ALU的结果，单独算一遍，防止出现依赖IDU的JALR的ALU控制码
-  val JalrSum = (ForwardedRs1 + io.in.bits.immediate)(31, 0)
-  val JalrTarget = Cat(JalrSum(31, 1), 0.U(1.W))
   val ControlFlowTarget =
-    Mux(io.in.bits.IsJalr, JalrTarget, ProgramCounterPlusImmediate)
+    Mux(
+      io.in.bits.IsJalr,
+      Cat(ALUResultRaw(31, 1), 0.U(1.W)),
+      ALUResultRaw
+    )
   val ControlFlowCandidate =
     BranchTaken || io.in.bits.IsJal || io.in.bits.IsJalr
   val InputExceptionValid = io.in.bits.ExceptionValid
@@ -125,15 +125,10 @@ class EXU extends Module {
       )
     )
   )
-  val NextPC = Mux(
-    BranchTaken,
-    ProgramCounterPlusImmediate,
-    Mux(
-      io.in.bits.IsJal || io.in.bits.IsJalr,
-      ControlFlowTarget,
-      ProgramCounterPlusFour
-    )
-  )
+  val NextPC =
+    Mux(ControlFlowCandidate, ControlFlowTarget, ProgramCounterPlusFour)
+  val WritebackResult =
+    Mux(io.in.bits.IsJal || io.in.bits.IsJalr, ProgramCounterPlusFour, ALUResultRaw)
   val ControlFlowRedirect =
     ControlFlowCandidate && !ControlFlowMisaligned &&
       ControlFlowTarget =/= ProgramCounterPlusFour
@@ -153,7 +148,7 @@ class EXU extends Module {
     0.U(2.W),
     io.in.bits.WritebackSelect
   )
-  io.out.bits.ALUResult := ALUResultRaw
+  io.out.bits.ALUResult := WritebackResult
   io.out.bits.IsCSR := io.in.bits.IsCSR && !ExceptionValid
   io.out.bits.CSRAddress := io.in.bits.CSRAddress
   io.out.bits.CSROperation := Mux(

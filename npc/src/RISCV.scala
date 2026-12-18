@@ -79,19 +79,11 @@ class RISCV(val EnableDebug: Boolean = true) extends Module {
 
   val EXMEMValid =
     LSUModule.io.in.valid && !LSUModule.io.in.bits.ExceptionValid &&
-      (LSUModule.io.in.bits.WritebackSelect === WritebackSelect.ALUResult ||
-        LSUModule.io.in.bits.WritebackSelect === WritebackSelect.ProgramCounterPlusFour)
-  val EXMEMProgramCounterPlusFour =
-    (LSUModule.io.in.bits.ProgramCounter + 4.U)(31, 0)
-  val EXMEMForwardData = Mux(
-    LSUModule.io.in.bits.WritebackSelect === WritebackSelect.ProgramCounterPlusFour,
-    EXMEMProgramCounterPlusFour,
-    LSUModule.io.in.bits.ALUResult
-  )
+      LSUModule.io.in.bits.WritebackSelect === WritebackSelect.ALUResult
   EXUModule.io.EXMEMValid := EXMEMValid
   EXUModule.io.EXMEMRd := LSUModule.io.in.bits.Rd
   EXUModule.io.EXMEMRegisterWrite := LSUModule.io.in.bits.RegisterWrite
-  EXUModule.io.EXMEMForwardData := EXMEMForwardData
+  EXUModule.io.EXMEMForwardData := LSUModule.io.in.bits.ALUResult
 
   EXUModule.io.MEMWBValid :=
     WBUModule.io.in.valid && !WBUModule.io.in.bits.ExceptionValid

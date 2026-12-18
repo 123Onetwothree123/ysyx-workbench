@@ -12,14 +12,14 @@ object SimpleInstructionTable {
       ALUBSelect = ALUBSelect.immediate,
       IsJal = true,
       RegisterWrite = true,
-      WritebackSelect = WritebackSelect.ProgramCounterPlusFour
+      WritebackSelect = WritebackSelect.ALUResult
     ),
     (BitPat(InstructionType.JumpAndLinkRegister) ## BitPat("b000")) -> encode(
       ALUControl = ALUControl.add,
       ALUBSelect = ALUBSelect.immediate,
       IsJalr = true,
       RegisterWrite = true,
-      WritebackSelect = WritebackSelect.ProgramCounterPlusFour
+      WritebackSelect = WritebackSelect.ALUResult
     ),
     (BitPat(InstructionType.LoadUpperImmediate) ## BitPat("b???")) -> encode(
       ALUControl = ALUControl.add,

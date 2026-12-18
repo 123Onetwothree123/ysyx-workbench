@@ -78,15 +78,12 @@ class LSU extends Module {
   val MretOutputState = StateRegister === LSUState.MretOutput
   val TrapOutputState = StateRegister === LSUState.TrapOutput
   io.out.valid := DirectPathValid || MemoryOutputState || MretOutputState
-  val ProgramCounterPlusFour =
-    (io.in.bits.ProgramCounter + 4.U)(31, 0)
   val DirectWritebackData =
     MuxLookup(io.in.bits.WritebackSelect, io.in.bits.ALUResult)(
       Seq(
         WritebackSelect.ALUResult -> io.in.bits.ALUResult,
         WritebackSelect.LoadData -> 0.U(32.W),
-        WritebackSelect.CSRReadData -> Mux(io.in.bits.IsCSR, io.CSRReadData, 0.U(32.W)),
-        WritebackSelect.ProgramCounterPlusFour -> ProgramCounterPlusFour
+        WritebackSelect.CSRReadData -> Mux(io.in.bits.IsCSR, io.CSRReadData, 0.U(32.W))
       )
     )
   val DirectOutput = Wire(new LSUMessage)
