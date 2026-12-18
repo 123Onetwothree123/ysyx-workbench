@@ -52,7 +52,6 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/sdb/SDBCommandUsage.ixx \
   $(NPC_CSRC_DIR)/sdb/EvaluationContext.ixx \
   $(NPC_CSRC_DIR)/sdb/RegisterName.ixx \
-  $(NPC_CSRC_DIR)/trace/RecordInstruction.ixx \
   $(NPC_CSRC_DIR)/trace/mtrace.ixx \
   $(NPC_CSRC_DIR)/sdb/readline.ixx \
   $(NPC_CSRC_DIR)/trace/capstone.ixx \
@@ -62,7 +61,6 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/ysyxSoC/ysyxSoC.ixx \
   $(NPC_CSRC_DIR)/sdb/command/Watchpoint.ixx \
   $(NPC_CSRC_DIR)/SoCMemoryMap/SoCMemoryMap.ixx \
-  $(NPC_CSRC_DIR)/trace/iringbuf.ixx \
   $(NPC_CSRC_DIR)/elf/ELFFile.ixx \
   $(NPC_CSRC_DIR)/elf/ELFNames.ixx \
   $(NPC_CSRC_DIR)/tools/expressions/ASTNode.ixx \
@@ -97,7 +95,6 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/sdb/command/cCommand.ixx \
   $(NPC_CSRC_DIR)/sdb/command/dCommand.ixx \
   $(NPC_CSRC_DIR)/sdb/command/infoCommand.ixx \
-  $(NPC_CSRC_DIR)/sdb/command/iringbufCommand.ixx \
   $(NPC_CSRC_DIR)/sdb/command/pCommand.ixx \
   $(NPC_CSRC_DIR)/sdb/command/qCommand.ixx \
   $(NPC_CSRC_DIR)/sdb/command/siCommand.ixx \

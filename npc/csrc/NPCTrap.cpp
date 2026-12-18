@@ -2,7 +2,6 @@ module;
 module npc.NPCTrap;
 import npc.Output;
 import npc.NPCConfig;
-import npc.trace.iringbuf;
 import npc.SimulationContext;
 import npc.PerfCounterDescriptors;
 void NPCTrap::Halt(npc::XWord PC, std::uint32_t Code) noexcept
@@ -48,10 +47,6 @@ int NPCTrap::PrintResult(std::size_t Cycles, std::size_t Instructions)
     }
     out.Error("HIT BAD TRAP at pc = {0}, code = {1}, cycles = {2}, instructions = {3}, ipc = {4:.4f}",
               haltPC, trap.code, Cycles, Instructions, ipc);
-    if constexpr (npc::HasIRingBuf)
-    {
-        PrintIringbuf(trap.pc, out);
-    }
     return 1;
 }
 void NPCTrap::PrintDicArchCounterStatistics(

@@ -25,8 +25,6 @@ export import npc.sdb.command.Watchpoint;
 export import npc.sdb.command.WatchpointPool;
 export import npc.trace.mtrace;
 export import npc.trace.disasm;
-export import npc.trace.iringbuf;
-export import npc.trace.RecordInstruction;
 export import npc.expressions.expressions;
 export import npc.expressions.token;
 export import npc.expressions.ASTNode;

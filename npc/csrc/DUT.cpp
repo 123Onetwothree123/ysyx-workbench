@@ -14,8 +14,6 @@ import Platform;
 import npc.Output;
 import npc.NPCConfig;
 import npc.PerfTables;
-import npc.trace.iringbuf;
-import npc.trace.disasm;
 import npc.trace.mtrace;
 import npc.difftest.difftest;
 import npc.ysyxSoC;
@@ -175,10 +173,6 @@ DUT::DUT(SimulationContext &Context) : context{Context}
     dut = std::make_unique<TargetTop>();
     heartbeat = std::getenv("NPC_HEARTBEAT") != nullptr;
     dut->debug_gpr_raddr = 0;
-    if constexpr (npc::HasIRingBuf)
-    {
-        init_disasm();
-    }
 #if defined(VM_TRACE_VCD) && VM_TRACE_VCD
     tracer->vcd = std::make_unique<VerilatedVcdC>();
     dut->trace(tracer->vcd.get(), static_cast<int>(kTraceDepth));
@@ -316,13 +310,6 @@ void DUT::step()
     {
         npc::FillPerfSignalsPost(dut, perf_signals);
         perf.Sample(perf_signals);
-    }
-    if constexpr (npc::HasIRingBuf)
-    {
-    if (dut->debug_commit)
-    {
-        Iringbuf.push(DebugPC(*dut), dut->debug_instructions, 4);
-    }
     }
     if constexpr (npc::HasSDB)
     {

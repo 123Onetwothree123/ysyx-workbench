@@ -62,7 +62,6 @@ inline constexpr bool HasDiffTest{true};
 inline constexpr bool HasDiffTest{false};
 #endif
 inline constexpr bool HasMTrace{false};
-inline constexpr bool HasIRingBuf{false};
 #ifdef NPC_ENABLE_WATCHPOINT
 inline constexpr bool HasWatchpoint{true};
 #else
@@ -75,7 +74,6 @@ inline constexpr bool HasNvBoard{false};
 #endif
 
 inline constexpr std::string_view PDK{"icsprout55"};
-inline constexpr std::size_t IRingBufSize{512};
 inline constexpr std::size_t WatchpointNum{32};
 inline constexpr std::size_t NvBoardUpdateInterval{100};
 

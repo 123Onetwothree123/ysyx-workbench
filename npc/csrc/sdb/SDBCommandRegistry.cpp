@@ -12,7 +12,6 @@ import npc.sdb.command.siCommand;
 import npc.sdb.command.xCommand;
 import npc.sdb.command.wCommand;
 import npc.sdb.command.dCommand;
-import npc.sdb.command.iringbufCommand;
 import npc.sdb.SDBCommandUtils;
 namespace
 {
@@ -127,10 +126,6 @@ void SDBCommandRegistry::RegisterBuiltins()
     {
         RegisterCommand(std::make_unique<wCommand>());
         RegisterCommand(std::make_unique<dCommand>());
-    }
-    if constexpr (npc::HasIRingBuf)
-    {
-        RegisterCommand(std::make_unique<iringbufCommand>());
     }
     RegisterCommand(std::make_unique<helpCommand>(*this));
     RegisterCommand(std::make_unique<qCommand>());
