@@ -3,7 +3,6 @@ namespace
 {
 enum class OptionAction
 {
-    ELFFile,
     DiffFile,
     Batch,
     Help,
@@ -20,8 +19,6 @@ struct OptionDefinition
 };
 // 解析、用法文本和缺值报错都从这张表派生，新增选项只改这里。
 constexpr OptionDefinition OptionTable[]{
-    {"e", "elf", "FILE", "加载 ELF 符号", true, OptionAction::ELFFile,
-     "--elf 需要跟一个ELF文件路径"},
     {"d", "diff", "FILE", "指定 DiffTest REF .so", true, OptionAction::DiffFile,
      "--diff 需要跟一个REF .so文件路径"},
     {"b", "batch", "", "批处理模式", false, OptionAction::Batch, ""},
@@ -108,7 +105,6 @@ std::expected<CLIOptions, std::string> CLIOptions::Parse(int argc, char const *a
         const std::filesystem::path path{std::string{value}};
         switch (definition.action)
         {
-        case OptionAction::ELFFile: options.ELFFile = path; break;
         case OptionAction::DiffFile: options.DiffFile = path; break;
         default: break;
         }
@@ -202,10 +198,6 @@ bool CLIOptions::GetHelpRequested() const noexcept
 const std::optional<std::filesystem::path> &CLIOptions::GetImageFile() const noexcept
 {
     return ImageFile;
-}
-const std::optional<std::filesystem::path> &CLIOptions::GetELFFile() const noexcept
-{
-    return ELFFile;
 }
 const std::optional<std::filesystem::path> &CLIOptions::GetDiffFile() const noexcept
 {

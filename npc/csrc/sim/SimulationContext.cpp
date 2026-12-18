@@ -1,17 +1,9 @@
 module npc.SimulationContext;
 import npc.Output;
-namespace
-{
-void WriteTraceLine(std::string_view Line)
-{
-    SimulationContext::Active().Out().Info("{}", Line);
-}
-}
 SimulationContext *SimulationContext::active{nullptr};
 SimulationContext::SimulationContext()
 {
     watchpoints.SetOutput(output);
-    ftrace.SetOutput(&WriteTraceLine);
 }
 SimulationContext::~SimulationContext()
 {
@@ -58,10 +50,6 @@ std::vector<std::uint8_t> &SimulationContext::Mrom() noexcept
 WatchpointPool &SimulationContext::Watchpoints() noexcept
 {
     return watchpoints;
-}
-Ftrace &SimulationContext::Trace() noexcept
-{
-    return ftrace;
 }
 TrapState &SimulationContext::Trap() noexcept
 {

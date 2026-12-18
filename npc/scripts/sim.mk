@@ -33,12 +33,12 @@ cachesim_dse: $(CACHESIM_BIN)
 # 与 run 完全相同的参数/运行流程，但打开性能计数器并生成 perf RTL。
 run-perf:
 	@$(MAKE) --no-print-directory run NPC_PERF=y \
-		file='$(file)' elf='$(elf)' diff='$(diff)' NPC_BATCH='$(NPC_BATCH)'
+		file='$(file)' diff='$(diff)' NPC_BATCH='$(NPC_BATCH)'
 
 # 启用 DiffTest 运行；等价于 make run DIFFTEST=y diff=<ref.so>。
 difftest:
 	@$(MAKE) --no-print-directory run DIFFTEST=y \
-		file='$(file)' elf='$(elf)' diff='$(diff)' NPC_BATCH='$(NPC_BATCH)'
+		file='$(file)' diff='$(diff)' NPC_BATCH='$(NPC_BATCH)'
 
 # 2607 讲义 E4 要求的默认 sim 入口：保留 git_commit 追踪。
 # 无 file= 时只构建仿真器；带 file= 时构建后直接运行。
@@ -46,10 +46,10 @@ sim:
 	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
 	@$(MAKE) --no-print-directory simtest
 	@if [ -n "$(file)" ]; then \
-		$(MAKE) --no-print-directory run file='$(file)' elf='$(elf)' diff='$(diff)'; \
+		$(MAKE) --no-print-directory run file='$(file)' diff='$(diff)'; \
 	else \
 		printf 'simulator built: %s\n' '$(BIN)'; \
-		printf 'run: make sim file=<bin> [elf=<elf>] [diff=<ref.so>]\n'; \
+		printf 'run: make sim file=<bin> [diff=<ref.so>]\n'; \
 	fi
 
 $(RTL_BUILD_DIR)/RISCV.sv: $(NPC_VERILOG_PREREQ)
@@ -87,7 +87,6 @@ $(FEATURE_STAMP): feature-stamp-force
 		'SDB=$(SDB)' \
 		'WATCHPOINT=$(WATCHPOINT)' \
 		'DIFFTEST=$(DIFFTEST)' \
-		'FTRACE=$(FTRACE)' \
 		'ITRACE=$(ITRACE)' \
 		'NVBOARD=$(NVBOARD)' \
 		'TRACE=$(TRACE)' > $@.tmp
@@ -131,4 +130,4 @@ NPC_BATCH_FLAG =
 endif
 
 run: $(BIN)
-	$(BIN) $(file) $(if $(elf),--elf $(elf),) $(if $(diff),--diff $(diff),) $(NPC_BATCH_FLAG) 2>&1
+	$(BIN) $(file) $(if $(diff),--diff $(diff),) $(NPC_BATCH_FLAG) 2>&1

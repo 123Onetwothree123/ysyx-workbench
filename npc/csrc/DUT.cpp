@@ -17,7 +17,6 @@ import npc.PerfTables;
 import npc.trace.itrace;
 import npc.trace.disasm;
 import npc.trace.mtrace;
-import npc.trace.ftrace;
 import npc.difftest.difftest;
 import npc.ysyxSoC;
 import npc.SoCMemoryMap.SoCMemoryMap;
@@ -349,17 +348,6 @@ void DUT::step()
     if (dut->debug_commit)
     {
         Iringbuf.push(DebugPC(*dut), dut->debug_instructions, 4);
-    }
-    }
-    if constexpr (npc::HasFTrace)
-    {
-    if (dut->debug_commit)
-    {
-        // next_pc 与 pc 同属一条退休记录。
-        context.Trace().OnInstruction(
-            DebugPC(*dut),
-            static_cast<std::uint32_t>(dut->debug_instructions),
-            DebugNextPC(*dut));
     }
     }
     if constexpr (npc::HasSDB)

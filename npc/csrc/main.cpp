@@ -88,20 +88,6 @@ int main(int argc, char const *argv[])
         }
     }
 
-    if (const auto &elfFile{options->GetELFFile()}; elfFile)
-    {
-        auto result{InitializeFtrace(simulation.Trace(), *elfFile, npc::HasFTrace)};
-        if (!result)
-        {
-            return failBeforeDUT(std::format("ELF 初始化失败：{}", result.error()));
-        }
-    }
-    else if constexpr (npc::HasFTrace)
-    {
-        // FTRACE 开启后无需在 SDB 手工执行 `ftrace on`。
-        simulation.Trace().Enable();
-    }
-
     Verilated::commandArgs(argc, argv);
     DUT dut{simulation};
     // DUT/NVBoard 创建后的退出路径都必须经过这里。

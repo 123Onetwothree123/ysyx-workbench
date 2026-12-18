@@ -2,7 +2,6 @@ export module npc.SimulationContext;
 import std;
 import npc.NPCConfig;
 import npc.Output;
-import npc.trace.ftrace;
 import npc.sdb.command.WatchpointPool;
 
 export struct TrapState
@@ -29,14 +28,12 @@ public:
     [[nodiscard]] std::vector<std::uint8_t> &Flash() noexcept;
     [[nodiscard]] std::vector<std::uint8_t> &Mrom() noexcept;
     [[nodiscard]] WatchpointPool &Watchpoints() noexcept;
-    [[nodiscard]] Ftrace &Trace() noexcept;
     [[nodiscard]] TrapState &Trap() noexcept;
 private:
     Output output;
     std::vector<std::uint8_t> flash;
     std::vector<std::uint8_t> mrom;
     WatchpointPool watchpoints;
-    Ftrace ftrace;
     TrapState trap;
     static SimulationContext *active;
 };

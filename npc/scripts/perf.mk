@@ -172,9 +172,9 @@ yosys-sta: verilog perf-build-metadata
 
 perf:
 	@$(MAKE) --no-print-directory NPC_PERF=y perf-run \
-		file='$(file)' elf='$(elf)' diff='$(diff)'
+		file='$(file)' diff='$(diff)'
 
 .PHONY: perf-run
 perf-run: synth
 	@$(MAKE) --no-print-directory run-perf PERF_SYNTH_READY=1 \
-		file='$(file)' elf='$(elf)' diff='$(diff)'
+		file='$(file)' diff='$(diff)'

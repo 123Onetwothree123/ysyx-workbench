@@ -69,11 +69,6 @@ inline constexpr bool HasITraceWriteFile{true};
 inline constexpr bool HasITrace{false};
 inline constexpr bool HasITraceWriteFile{false};
 #endif
-#ifdef NPC_ENABLE_FTRACE
-inline constexpr bool HasFTrace{true};
-#else
-inline constexpr bool HasFTrace{false};
-#endif
 inline constexpr bool HasIRingBuf{false};
 #ifdef NPC_ENABLE_WATCHPOINT
 inline constexpr bool HasWatchpoint{true};
