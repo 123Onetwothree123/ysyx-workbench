@@ -15,7 +15,7 @@ void putch(char ch) {
 void halt(int code) {
   // NPC/ysyxSoC 仿真退出使用 custom-0；标准 EBREAK 继续产生
   // breakpoint 异常并进入 mtvec。
-  asm volatile("mv a0, %0; .word 0x0000000b" : : "r"(code) : "a0", "memory");
+  asm volatile("mv a0, %0; ebreak" : : "r"(code) : "a0", "memory");
   while (1);
 }
 

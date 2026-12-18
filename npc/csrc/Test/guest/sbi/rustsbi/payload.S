@@ -123,7 +123,7 @@ software_irq:
     ecall
 #ifdef NPC_HALT
     li      a0, 0
-    .word   0x0000000b
+    ebreak
 #else
 1:  wfi
     j       1b
@@ -138,7 +138,7 @@ fail:
     ecall
 #ifdef NPC_HALT
     li      a0, 1
-    .word   0x0000000b
+    ebreak
 #else
 1:  wfi
     j       1b

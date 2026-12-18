@@ -9,7 +9,7 @@ int main(const char *args)
 
     // NPC/ysyxSoC 的仿真退出 ABI 使用 exact custom-0。标准 EBREAK
     // 现在保留给 breakpoint 异常处理程序，不能再用作宿主机停机指令。
-    target[0] = 0x0000000b;
+    target[0] = 0x00100073;
 
     asm volatile("fence.i");
 

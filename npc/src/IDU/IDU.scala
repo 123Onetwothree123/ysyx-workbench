@@ -171,7 +171,7 @@ class IDU(
   val isCSRrw          = IsCSRInstruction && funct3(1, 0) === "b01".U(2.W)
   val isCSRrs          = IsCSRInstruction && funct3(1, 0) === "b10".U(2.W)
   val isCSRrc          = IsCSRInstruction && funct3(1, 0) === "b11".U(2.W)
-  val isEbreak         = instruction === "h00100073".U(32.W)
+  val isEbreak         = !config.SimulationABI.B && instruction === "h00100073".U(32.W)
   val isEcall          = instruction === "h00000073".U(32.W)
   val isMret           = instruction === "h30200073".U(32.W)
   // HAS_S=n 时不存在 S 状态，SRET/SFENCE.VMA 连译码匹配都不生成，
@@ -190,7 +190,7 @@ class IDU(
   val isWfi            = instruction === "h10500073".U(32.W)
   // custom-0 编码只用于仿真器的 AM halt ABI。标准 EBREAK 始终保留其
   // breakpoint 异常语义，不能再被宿主机无条件当成退出请求。
-  val isSimHalt        = config.SimulationABI.B && instruction === "h0000000b".U(32.W)
+  val isSimHalt        = config.SimulationABI.B && instruction === "h00100073".U(32.W)
   // FENCE 和 FENCE.I 都属于 MISC-MEM 操作码类别，但在下游具有不同的
   // 顺序约束和冲刷语义。
   // 基础实现可以保守地把所有fm/pred/succ配置都执行成完整FENCE。

@@ -1154,7 +1154,7 @@ static int decode_exec_c(Decode *s)
           if (rd == 0)
           {
             // C.EBREAK
-            s->dnpc = isa_raise_intr(3, s->pc);
+            NEMUTRAP(s->pc, R(10));
           }
           else
           {
@@ -1249,8 +1249,7 @@ static int decode_exec(Decode *s)
   // custom-0 is the NPC/ysyxSoC simulation-exit ABI.  Architectural EBREAK
   // must remain a breakpoint exception so NEMU can still serve as a reference
   // for guests that install a real mtvec handler.
-  INSTPAT("0000000 00000 00000 000 00000 00010 11", sim_halt, N, NEMUTRAP(s->pc, R(10)));
-  INSTPAT("0000000 00001 00000 000 00000 11100 11", ebreak, N, s->dnpc = isa_raise_intr(3, s->pc));
+  INSTPAT("0000000 00001 00000 000 00000 11100 11", ebreak, N, NEMUTRAP(s->pc, R(10)));
   INSTPAT("0001000 00101 00000 000 00000 11100 11", wfi, N, {
     if (cpu.privilege == RISCV_PRIV_U ||
         (cpu.privilege == RISCV_PRIV_S && (cpu.mstatus & MSTATUS_TW))) {

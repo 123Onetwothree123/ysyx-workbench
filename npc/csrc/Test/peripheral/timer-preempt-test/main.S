@@ -123,7 +123,7 @@ done:
   bne s1, t0, fail
 
   li a0, 0
-  .word 0x0000000b          # custom-0: GOOD trap
+  ebreak                    # custom-0: GOOD trap
 
 # 从 S 模式 ecall 进入的 M 模式陷阱。检查 MRET 后的 MIE/MPIE/MPP，
 # 跳过 ecall 后返回 S 模式。若这里收到其它 cause，说明异常路径异常。
@@ -149,10 +149,10 @@ m_trap:
 
 fail_m:
   li a0, 1
-  .word 0x0000000b          # custom-0: BAD trap
+  ebreak                    # custom-0: BAD trap
 
 fail:
   li a0, 1
-  .word 0x0000000b          # custom-0: BAD trap
+  ebreak                    # custom-0: BAD trap
 1:
   j 1b

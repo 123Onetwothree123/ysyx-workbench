@@ -357,21 +357,21 @@ static void test_misaligned_branch() {
       : "memory");
   check_value("not-taken-branch-no-trap", trap_count, before);
 }
-static void test_architectural_ebreak() {
+static void TestArchitecturalECALL() {
   const uint32_t before = trap_count;
   reset_trap_observation();
   asm volatile(
       "la t0, 1f\n\t"
       "la t1, expected_pc\n\t"
       "sw t0, 0(t1)\n\t"
-      "1: ebreak\n\t"
+      "1: ecall\n\t"
       :
       :
       : "t0", "t1", "memory");
 
-  const bool ok = trap_count == before + 1 && last_mcause == 3 &&
+  const bool ok = trap_count == before + 1 && last_mcause == 11 &&
                   last_mepc == expected_pc;
-  printf("[architectural-ebreak] traps=%u->%u mcause=%u "
+  printf("[architectural-ecall] traps=%u->%u mcause=%u "
          "mepc=0x%08x expected=0x%08x => %s\n",
          (unsigned)before, (unsigned)trap_count, (unsigned)last_mcause,
          (unsigned)last_mepc, (unsigned)expected_pc, ok ? "PASS" : "FAIL");
@@ -405,7 +405,7 @@ int main() {
   test_misaligned_jalr();
   test_misaligned_jal();
   test_misaligned_branch();
-  test_architectural_ebreak();
+  TestArchitecturalECALL();
   test_fence_i_prefetch();
 
   printf("trap_count=%u expected=10\n", (unsigned)trap_count);

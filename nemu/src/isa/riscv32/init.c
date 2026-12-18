@@ -37,14 +37,14 @@ static const uint32_t img[] = {
     0x00033383, // ld t2,0(t1)
     0x0202d513, // srli a0,t0,32
     0xfff50513, // addi a0,a0,-1
-    0x0000000b, // custom-0 (used as nemu_trap)
+    0x00100073, // custom-0 (used as nemu_trap)
 };
 #else
 static const uint32_t img[] = {
     0x00000297, // auipc t0,0
     0x00028823, // sb  zero,16(t0)
     0x0102c503, // lbu a0,16(t0)
-    0x0000000b, // custom-0 (used as nemu_trap)
+    0x00100073, // custom-0 (used as nemu_trap)
     0xdeadbeef, // some data
 };
 #endif

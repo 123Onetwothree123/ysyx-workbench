@@ -66,7 +66,7 @@ fail_m:
   li t1, 0x0bad
   sw t1, 0(t0)
   li a0, 1
-  .word 0x0000000b
+  ebreak
 
 s_entry:
   la t0, s_trap
@@ -180,13 +180,13 @@ idle_seen:
   li t1, 0xc0de
   sw t1, 0(t0)
   li a0, 0
-  .word 0x0000000b
+  ebreak
 
 fail:
   li t0, MARKER
   li t1, 0x0bad
   sw t1, 0(t0)
   li a0, 1
-  .word 0x0000000b
+  ebreak
 2:
   j 2b

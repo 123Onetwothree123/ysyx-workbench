@@ -613,7 +613,7 @@ impl RustSbiPMU for NpcPMU {
 pub fn halt_simulation(code: usize) -> ! {
     unsafe {
         asm!(
-            ".word 0x0000000b",
+            "ebreak",
             in("a0") code,
             options(noreturn)
         )

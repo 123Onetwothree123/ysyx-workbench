@@ -30,7 +30,7 @@ void halt(int code)
 {
   // custom-0 是 NPC 仿真退出 ABI；标准 EBREAK 必须留给 breakpoint
   // 异常处理程序。a0 仍沿用 AM 的退出码约定。
-  asm volatile("mv a0, %0; .word 0x0000000b" : : "r"(code) : "a0", "memory");
+  asm volatile("mv a0, %0; ebreak" : : "r"(code) : "a0", "memory");
   while (1)
     ;
 }

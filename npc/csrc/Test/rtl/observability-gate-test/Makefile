@@ -42,13 +42,13 @@ all: test
 
 $(GOOD_BIN):
 	@mkdir -p $(BUILD_DIR)
-	@printf '\023\005\000\000\013\000\000\000' > $@
+	@printf '\023\005\000\000\163\000\020\000' > $@
 
 # addi a0,zero,7; custom-0 simulation halt.  This proves the all-off fixed
 # debug read path is a real a0 tap rather than a constant zero.
 $(BAD_BIN):
 	@mkdir -p $(BUILD_DIR)
-	@printf '\023\005\160\000\013\000\000\000' > $@
+	@printf '\023\005\160\000\163\000\020\000' > $@
 
 $(OFF_RTL): $(SCALA_SOURCES) Makefile $(ELABORATE_CFG)
 	@mkdir -p $(OFF_RTL_DIR)

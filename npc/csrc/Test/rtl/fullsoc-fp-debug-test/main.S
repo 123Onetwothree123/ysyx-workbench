@@ -99,4 +99,4 @@ fail_fcsr_trap:
   j halt
 
 halt:
-  .word 0x0000000b
+  ebreak

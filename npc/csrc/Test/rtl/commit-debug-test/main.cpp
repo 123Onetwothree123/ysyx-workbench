@@ -11,7 +11,7 @@
 namespace {
 
 constexpr std::uint32_t kReset = 0x80000000U;
-constexpr std::uint32_t kCustomHalt = 0x0000000bU;
+constexpr std::uint32_t HaltInstruction = 0x00100073U;
 
 void check(bool condition, const std::string &message) {
   if (!condition) {
@@ -34,7 +34,7 @@ public:
         {kReset + 0x04, 0x06028293U}, // addi  t0,t0,0x60
         {kReset + 0x08, 0x30529073U}, // csrw  mtvec,t0
         {kReset + 0x0c, 0x00700513U}, // addi  a0,zero,7
-        {kReset + 0x10, 0x00100073U}, // ebreak (must enter mtvec)
+        {kReset + 0x10, 0x00000073U}, // ebreak (must enter mtvec)
         {kReset + 0x14, 0x0022a383U}, // lw    t2,2(t0), cacheable 非对齐
         {kReset + 0x18, 0x900003b7U}, // lui   t2,0x90000
         {kReset + 0x1c, 0x0003a303U}, // lw    t1,0(t2), bus DECERR
@@ -43,7 +43,7 @@ public:
         {kReset + 0x28, 0x0080006fU}, // jal   zero,+8 -> 0x30
         {kReset + 0x2c, 0x00000013U}, // wrong path; bus deliberately DECERR
         {kReset + 0x30, 0x0100006fU}, // jal   zero,+16 -> 0x40
-        {kReset + 0x44, kCustomHalt}, // resume here after fetch fault
+        {kReset + 0x44, HaltInstruction}, // resume here after fetch fault
         {kReset + 0x60, 0x34102373U}, // csrr  t1,mepc
         {kReset + 0x64, 0x00430313U}, // addi  t1,t1,4
         {kReset + 0x68, 0x34131073U}, // csrw  mepc,t1
@@ -132,7 +132,7 @@ public:
         check(dut_.io_debug_ArchPC == kReset + 0x60,
               "architectural PC did not move to mtvec at trap commit");
         if (pc == kReset + 0x10) {
-          check(cause == 3, "EBREAK trap carried the wrong cause");
+          check(cause == 11, "ECALL trap carried the wrong cause");
         } else if (pc == kReset + 0x1c) {
           check(cause == 5, "load access fault carried the wrong cause");
         } else if (pc == kReset + 0x40) {
@@ -185,7 +185,7 @@ public:
 
       if (dut_.io_trap_valid) {
         check(dut_.io_trap_PC == kReset + 0x44,
-              "architectural EBREAK leaked into the simulation halt output");
+              "architectural ECALL leaked into the simulation halt output");
         check(dut_.io_debug_GPRRdata == 8,
               "simulation halt was visible before older GPR writes committed");
         check(dut_.io_debug_ArchPC == kReset + 0x44,
@@ -196,9 +196,9 @@ public:
 
     check(saw_a0_seven_commit, "never observed the first a0 commit");
     check(saw_handler_commit,
-          "architectural EBREAK did not execute its mtvec handler");
+          "architectural ECALL did not execute its mtvec handler");
     check(saw_a0_eight_commit,
-          "execution did not resume after architectural EBREAK");
+          "execution did not resume after architectural ECALL");
     check(data_access_fault_count == 1,
           "data DECERR did not produce exactly one debug fault event");
     check(fetch_access_fault_count == 1,
@@ -210,7 +210,7 @@ public:
           "architectural exceptions did not produce one precise event each");
     check(mret_count == 3,
           "MRET retirement/next-PC records were missing or duplicated");
-    check(saw_halt, "custom halt never produced a simulation halt event");
+    check(saw_halt, "EBREAK never produced a simulation halt event");
   }
 
   void final() { dut_.final(); }
@@ -339,7 +339,7 @@ int main(int argc, char **argv) {
     testbench.reset();
     testbench.run();
     testbench.final();
-    std::cout << "[PASS] post-edge commit, EBREAK, and custom halt timing\n";
+    std::cout << "[PASS] post-edge commit, ECALL, and EBREAK halt timing\n";
     return 0;
   } catch (const std::exception &error) {
     std::cerr << "[FAIL] commit/debug timing: " << error.what() << '\n';
