@@ -16,10 +16,27 @@ class RISCV extends Module {
   val AXIArbiterModule = Module(new AXIArbiter)
   val AXIMasterModule = Module(new AXIMaster)
 
-  StageConnect(IFUModule.io.IFUOut, IDUModule.io.in, CommitUnitModule.io.flush(0))
-  StageConnect(IDUModule.io.out, EXUModule.io.in, CommitUnitModule.io.flush(1))
-  StageConnect(EXUModule.io.out, LSUModule.io.in, CommitUnitModule.io.flush(2))
-  StageConnect(LSUModule.io.out, WBUModule.io.in, CommitUnitModule.io.flush(3))
+  val StageFlushVector = Wire(Vec(4, new StageFlush))
+  StageFlushVector(0).kind := Mux(
+    WBUModule.io.SimulationHaltCommit,
+    StageFlushKind.DropAll,
+    CommitUnitModule.io.flush(0).kind
+  )
+  StageFlushVector(1).kind := Mux(
+    WBUModule.io.SimulationHaltCommit,
+    StageFlushKind.DropAll,
+    CommitUnitModule.io.flush(1).kind
+  )
+  StageFlushVector(2).kind := Mux(
+    WBUModule.io.SimulationHaltCommit,
+    StageFlushKind.DropAll,
+    CommitUnitModule.io.flush(2).kind
+  )
+  StageFlushVector(3).kind := CommitUnitModule.io.flush(3).kind
+  StageConnect(IFUModule.io.IFUOut, IDUModule.io.in, StageFlushVector(0))
+  StageConnect(IDUModule.io.out, EXUModule.io.in, StageFlushVector(1))
+  StageConnect(EXUModule.io.out, LSUModule.io.in, StageFlushVector(2))
+  StageConnect(LSUModule.io.out, WBUModule.io.in, StageFlushVector(3))
 
   ICacheModule.io.FetchAddress := IFUModule.io.FetchAddress
   ICacheModule.io.FetchValid := IFUModule.io.FetchValid
@@ -183,8 +200,8 @@ class RISCV extends Module {
   io.slave.rresp := 0.U
   io.slave.rlast := false.B
 
-  io.trap.valid := false.B
-  io.trap.PC := 0.U
+  io.trap.valid := WBUModule.io.SimulationHaltValid
+  io.trap.PC := WBUModule.io.SimulationHaltPC
 
   val DebugCommitRegister = RegNext(WBUModule.io.WBUValid, false.B)
   val DebugProgramCounterRegister = RegInit(0.U(32.W))

@@ -8,6 +8,9 @@ class WBUIO extends Bundle {
   val GPRWriteEnable = Output(Bool())
   val WBUValid = Output(Bool())
   val WBUNextPC = Output(UInt(32.W))
+  val SimulationHaltCommit = Output(Bool())
+  val SimulationHaltValid = Output(Bool())
+  val SimulationHaltPC = Output(UInt(32.W))
 }
 class WBU extends Module {
   val io = IO(new WBUIO)
@@ -28,6 +31,16 @@ class WBU extends Module {
     )
   // !ExceptionValid0是AI建议加上的，正常LSU不会把带异常指令送到WBU，但即使误送了也不能让它退休或写GPR
   io.WBUValid := io.in.valid && io.in.ready && !io.in.bits.ExceptionValid
+  val IsEbreakInstruction = io.in.bits.instruction === "h00100073".U
+  io.SimulationHaltCommit := io.WBUValid && IsEbreakInstruction
+  val SimulationHaltValidRegister =
+    RegNext(io.SimulationHaltCommit, false.B)
+  val SimulationHaltProgramCounterRegister = RegInit(0.U(32.W))
+  when(io.SimulationHaltCommit) {
+    SimulationHaltProgramCounterRegister := io.in.bits.ProgramCounter
+  }
+  io.SimulationHaltValid := SimulationHaltValidRegister
+  io.SimulationHaltPC := SimulationHaltProgramCounterRegister
   io.WBUNextPC := io.in.bits.NextPC
   io.GPRWriteData := WritebackData
   io.GPRWriteAddress := io.in.bits.Rd

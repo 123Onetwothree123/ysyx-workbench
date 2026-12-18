@@ -85,7 +85,7 @@ class IDU extends Module {
   val IsEbreakValid = IsEbreak && !IFUException
   val IsMretValid = IsMret && !IFUException && !IllegalInstruction
   val ExceptionTaken =
-    IFUException || IllegalInstruction || IsEcallValid || IsEbreakValid
+    IFUException || IllegalInstruction || IsEcallValid
   val ExceptionCause = Mux(
     // IFU的时候就已经是异常了的话，就直接传下去
     IFUException,
@@ -93,11 +93,7 @@ class IDU extends Module {
     Mux(
       IsEcallValid,
       11.U(4.W),
-      Mux(
-        IsEbreakValid,
-        3.U(4.W),
-        Mux(IllegalInstruction, 2.U(4.W), 0.U(4.W))
-      )
+      Mux(IllegalInstruction, 2.U(4.W), 0.U(4.W))
     )
   )
   val IsCSRImmediate =
