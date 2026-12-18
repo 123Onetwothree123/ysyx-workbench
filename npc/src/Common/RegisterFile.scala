@@ -3,6 +3,7 @@ import chisel3._
 class RegisterFile(
     val AddressWidth: Int = 4, // 先做RV32E吧，真的很犹豫到底要不要做RV32I
     val DataWidth: Int = 32,
+    val EnableDebug: Boolean = true,
     val InitializeZero: Boolean = true // 复位清零吧，我不知道该不该这么设计
 ) extends Module {
   val io = IO(new Bundle {
@@ -14,8 +15,8 @@ class RegisterFile(
     val ReadAddress2 = Input(UInt(AddressWidth.W))
     val ReadData2 = Output(UInt(DataWidth.W))
     // 给调试的，也许我应该后面再加一个类似于C++宏条件编译的东西，毕竟流片是需要面积的
-    val DebugReadAddress = Input(UInt(AddressWidth.W))
-    val DebugReadData = Output(UInt(DataWidth.W))
+    val DebugReadAddress = if (EnableDebug) Some(Input(UInt(AddressWidth.W))) else None
+    val DebugReadData = if (EnableDebug) Some(Output(UInt(DataWidth.W))) else None
   })
   val registers =
     if (InitializeZero) {
@@ -37,5 +38,7 @@ class RegisterFile(
     )
   io.ReadData1 := ReadRegister(io.ReadAddress1)
   io.ReadData2 := ReadRegister(io.ReadAddress2)
-  io.DebugReadData := ReadRegister(io.DebugReadAddress)
+  if (EnableDebug) {
+    io.DebugReadData.get := ReadRegister(io.DebugReadAddress.get)
+  }
 }

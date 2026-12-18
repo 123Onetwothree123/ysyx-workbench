@@ -5,12 +5,12 @@ class TrapIO extends Bundle {
   val valid = Output(Bool())
   val PC = Output(UInt(32.W))
 }
-class RISCVIO extends Bundle {
+class RISCVIO(EnableDebug: Boolean = true) extends Bundle {
   val interrupt = Input(Bool())
   val UARTIRQ = Input(Bool())
   val master = new AXIIO
   val slave = Flipped(new AXIIO)
   val trap = new TrapIO
-  val debug = new DebugIO
-  val perf = new PerfIO
+  val debug = if (EnableDebug) Some(new DebugIO) else None
+  val perf = if (EnableDebug) Some(new PerfIO) else None
 }

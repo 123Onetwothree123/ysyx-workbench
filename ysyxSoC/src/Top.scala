@@ -32,6 +32,12 @@ object Config {
   def axiDelayScale: Int = 64
 
   def source: String = "fixed-rv32e"
+
+  def enableDebug: Boolean =
+    sys.env
+      .get("NPC_DEBUG")
+      .map(_.trim.toLowerCase)
+      .forall(value => value != "n" && value != "no" && value != "false" && value != "0")
 }
 
 /** ysyxSoC硬编码器件地址的只读契约导出
@@ -64,7 +70,9 @@ class ysyxSoCTop extends Module {
   val mdut = Module(dut.module)
   mdut.dontTouchPorts()
   mdut.externalPins := DontCare
-  mdut.debug_gpr_raddr := 0.U
+  if (Config.enableDebug) {
+    mdut.debug_gpr_raddr.get := 0.U
+  }
 }
 
 object Elaborate extends App {

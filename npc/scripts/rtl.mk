@@ -5,7 +5,7 @@
 verilog:
 	$(call git_commit, "generate verilog")
 	mkdir -p $(RTL_BUILD_DIR)
-	env NPC_PERF='$(NPC_PERF)' \
+	env NPC_PERF='$(NPC_PERF)' NPC_DEBUG='$(NPC_DEBUG)' \
 		mill -i runMain RISCV.Elaborate --target-dir $(RTL_BUILD_DIR)
 
 reformat:
@@ -27,4 +27,5 @@ $(YSYXSOC_FULL_V): ysyxsoc-verilog-force
 	@echo "[ysyxSoC] (re)building ysyxSoC ..."
 	@$(MAKE) -C $(YSYXSOC_DIR) \
 		NPC_PERF='$(NPC_PERF)' \
+		NPC_DEBUG='$(NPC_DEBUG)' \
 		verilog

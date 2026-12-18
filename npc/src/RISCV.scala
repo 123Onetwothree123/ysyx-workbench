@@ -1,14 +1,14 @@
 package RISCV
 import chisel3._
 import chisel3.util._
-class RISCV extends Module {
-  val io = IO(new RISCVIO)
+class RISCV(val EnableDebug: Boolean = true) extends Module {
+  val io = IO(new RISCVIO(EnableDebug))
   val IFUModule = Module(new IFU)
   val IDUModule = Module(new IDU)
   val EXUModule = Module(new EXU)
   val LSUModule = Module(new LSU)
   val WBUModule = Module(new WBU)
-  val GPRModule = Module(new GPR)
+  val GPRModule = Module(new GPR(EnableDebug))
   val CSRModule = Module(new CSR)
   val CommitUnitModule = Module(new CommitUnit)
   val HazardUnitModule = Module(new HazardUnit)
@@ -59,7 +59,9 @@ class RISCV extends Module {
   GPRModule.io.WriteData := WBUModule.io.GPRWriteData
   GPRModule.io.WriteAddress := WBUModule.io.GPRWriteAddress
   GPRModule.io.WriteEnable := WBUModule.io.GPRWriteEnable
-  GPRModule.io.DebugReadAddress := io.debug.GPRRaddr
+  if (EnableDebug) {
+    GPRModule.io.DebugReadAddress.get := io.debug.get.GPRRaddr
+  }
 
   HazardUnitModule.io.IDUValid := IDUModule.io.in.valid
   HazardUnitModule.io.IDURs1 := IDUModule.io.out.bits.Rs1
@@ -203,67 +205,59 @@ class RISCV extends Module {
   io.trap.valid := WBUModule.io.SimulationHaltValid
   io.trap.PC := WBUModule.io.SimulationHaltPC
 
-  val DebugCommitRegister = RegNext(WBUModule.io.WBUValid, false.B)
-  val DebugProgramCounterRegister = RegInit(0.U(32.W))
-  val DebugNextProgramCounterRegister = RegInit(0.U(32.W))
-  val DebugInstructionRegister = RegInit(0.U(32.W))
-  when(WBUModule.io.WBUValid) {
-    DebugProgramCounterRegister := WBUModule.io.in.bits.ProgramCounter
-    DebugNextProgramCounterRegister := WBUModule.io.in.bits.NextPC
-    DebugInstructionRegister := WBUModule.io.in.bits.instruction
+  if (EnableDebug) {
+    val DebugCommitRegister = RegNext(WBUModule.io.WBUValid, false.B)
+    val DebugProgramCounterRegister = RegInit(0.U(32.W))
+    val DebugNextProgramCounterRegister = RegInit(0.U(32.W))
+    val DebugInstructionRegister = RegInit(0.U(32.W))
+    when(WBUModule.io.WBUValid) {
+      DebugProgramCounterRegister := WBUModule.io.in.bits.ProgramCounter
+      DebugNextProgramCounterRegister := WBUModule.io.in.bits.NextPC
+      DebugInstructionRegister := WBUModule.io.in.bits.instruction
+    }
+    val ArchitecturalProgramCounterRegister =
+      RegInit(0x30000000.U(32.W))
+    when(WBUModule.io.WBUValid) {
+      ArchitecturalProgramCounterRegister := WBUModule.io.in.bits.NextPC
+    }
+    when(CommitUnitModule.io.TrapCommit) {
+      ArchitecturalProgramCounterRegister := CSRModule.io.TrapTarget
+    }
+    val DebugTrapValidRegister =
+      RegNext(CommitUnitModule.io.TrapCommit, false.B)
+    io.debug.get.GPRRdata := GPRModule.io.DebugReadData.get
+    io.debug.get.GPRWen := WBUModule.io.GPRWriteEnable
+    io.debug.get.GPRWaddr := WBUModule.io.GPRWriteAddress
+    io.debug.get.PC := DebugProgramCounterRegister
+    io.debug.get.NextPC := DebugNextProgramCounterRegister
+    io.debug.get.ArchPC := ArchitecturalProgramCounterRegister
+    io.debug.get.instructions := DebugInstructionRegister
+    io.debug.get.MTraceValid := false.B
+    io.debug.get.MTracePC := 0.U
+    io.debug.get.MTraceWen := false.B
+    io.debug.get.MTraceAddress := 0.U
+    io.debug.get.MTraceWdata := 0.U
+    io.debug.get.MTraceRdata := 0.U
+    io.debug.get.MTraceWidth := 0.U
+    io.debug.get.AccessFault :=
+      LSUModule.io.LSUTrapValid &&
+        (LSUModule.io.LSUTrapCause === 5.U || LSUModule.io.LSUTrapCause === 7.U)
+    io.debug.get.AccessFaultPC := LSUModule.io.LSUTrapPC
+    io.debug.get.AccessFaultResponse := 0.U
+    io.debug.get.commit := DebugCommitRegister
+    io.debug.get.TrapValid := DebugTrapValidRegister
+    io.debug.get.TrapPC := CSRModule.io.mepc
+    io.debug.get.TrapTarget := CSRModule.io.TrapTarget
+    io.debug.get.TrapCause := CSRModule.io.mcause
+    io.debug.get.TrapTval := CSRModule.io.mtval
+    io.debug.get.CSRMstatus := CSRModule.io.mstatus
+    io.debug.get.CSRMtvec := CSRModule.io.mtvec
+    io.debug.get.CSRMepc := CSRModule.io.mepc
+    io.debug.get.CSRMcause := CSRModule.io.mcause
+    io.debug.get.TrapMstatus := CSRModule.io.mstatus
+    io.debug.get.TrapMtvec := CSRModule.io.mtvec
+    io.debug.get.TrapMepc := CSRModule.io.mepc
+    io.debug.get.TrapMcause := CSRModule.io.mcause
+    io.perf.get := 0.U.asTypeOf(new PerfIO)
   }
-  val ArchitecturalProgramCounterRegister =
-    RegInit(0x30000000.U(32.W))
-  when(WBUModule.io.WBUValid) {
-    ArchitecturalProgramCounterRegister := WBUModule.io.in.bits.NextPC
-  }
-  when(CommitUnitModule.io.TrapCommit) {
-    ArchitecturalProgramCounterRegister := CSRModule.io.TrapTarget
-  }
-  val DebugTrapValidRegister =
-    RegNext(CommitUnitModule.io.TrapCommit, false.B)
-  val DebugTrapProgramCounterRegister = RegInit(0.U(32.W))
-  val DebugTrapTargetRegister = RegInit(0.U(32.W))
-  val DebugTrapCauseRegister = RegInit(0.U(32.W))
-  val DebugTrapTvalRegister = RegInit(0.U(32.W))
-  when(CommitUnitModule.io.TrapCommit) {
-    DebugTrapProgramCounterRegister := CommitUnitModule.io.TrapPC
-    DebugTrapTargetRegister := CSRModule.io.TrapTarget
-    DebugTrapCauseRegister := CommitUnitModule.io.TrapCause
-    DebugTrapTvalRegister := CommitUnitModule.io.TrapTval
-  }
-  io.debug.GPRRdata := GPRModule.io.DebugReadData
-  io.debug.GPRWen := WBUModule.io.GPRWriteEnable
-  io.debug.GPRWaddr := WBUModule.io.GPRWriteAddress
-  io.debug.PC := DebugProgramCounterRegister
-  io.debug.NextPC := DebugNextProgramCounterRegister
-  io.debug.ArchPC := ArchitecturalProgramCounterRegister
-  io.debug.instructions := DebugInstructionRegister
-  io.debug.MTraceValid := false.B
-  io.debug.MTracePC := 0.U
-  io.debug.MTraceWen := false.B
-  io.debug.MTraceAddress := 0.U
-  io.debug.MTraceWdata := 0.U
-  io.debug.MTraceRdata := 0.U
-  io.debug.MTraceWidth := 0.U
-  io.debug.AccessFault :=
-    LSUModule.io.LSUTrapValid &&
-      (LSUModule.io.LSUTrapCause === 5.U || LSUModule.io.LSUTrapCause === 7.U)
-  io.debug.AccessFaultPC := LSUModule.io.LSUTrapPC
-  io.debug.AccessFaultResponse := 0.U
-  io.debug.commit := DebugCommitRegister
-  io.debug.TrapValid := DebugTrapValidRegister
-  io.debug.TrapPC := DebugTrapProgramCounterRegister
-  io.debug.TrapTarget := DebugTrapTargetRegister
-  io.debug.TrapCause := DebugTrapCauseRegister
-  io.debug.TrapTval := DebugTrapTvalRegister
-  io.debug.CSRMstatus := CSRModule.io.mstatus
-  io.debug.CSRMtvec := CSRModule.io.mtvec
-  io.debug.CSRMepc := CSRModule.io.mepc
-  io.debug.CSRMcause := CSRModule.io.mcause
-  io.debug.TrapMstatus := CSRModule.io.mstatus
-  io.debug.TrapMtvec := CSRModule.io.mtvec
-  io.debug.TrapMepc := CSRModule.io.mepc
-  io.debug.TrapMcause := CSRModule.io.mcause
-  io.perf := 0.U.asTypeOf(new PerfIO)
 }

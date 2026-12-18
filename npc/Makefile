@@ -4,6 +4,11 @@ SHELL := /bin/bash
 BUILD_DIR = ./build
 # 总性能计数器开关：只有 run-perf / NPC_PERF=y 才采样并打印性能统计。
 NPC_PERF ?= n
+ifneq ($(filter synth yosys-sta,$(MAKECMDGOALS)),)
+NPC_DEBUG ?= n
+else
+NPC_DEBUG ?= y
+endif
 ifeq ($(NPC_PERF),y)
 PERF_BUILD_SUFFIX := -perf
 PERF_CPPFLAGS := -DNPC_ENABLE_PERF

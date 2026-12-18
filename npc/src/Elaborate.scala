@@ -20,8 +20,14 @@ object Elaborate extends App {
     FirtoolOption("--disable-layers=Verification")
   )
 
+  private val enableDebug: Boolean =
+    sys.env
+      .get("NPC_DEBUG")
+      .map(_.trim.toLowerCase)
+      .forall(value => value != "n" && value != "no" && value != "false" && value != "0")
+
   emitVerilog(
-    new RISCV,
+    new RISCV(enableDebug),
     Array("--target-dir", targetDir),
     firtoolOptions
   )
