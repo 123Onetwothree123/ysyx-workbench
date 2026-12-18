@@ -63,6 +63,7 @@ class EXU extends Module {
   val ProgramCounterPlusFour = (io.in.bits.ProgramCounter + 4.U)(31, 0)
   val ProgramCounterPlusImmediate =
     (io.in.bits.ProgramCounter + io.in.bits.immediate)(31, 0)
+  // 不复用ALU的结果，单独算一遍，防止出现依赖IDU的JALR的ALU控制码
   val JalrSum = (ForwardedRs1 + io.in.bits.immediate)(31, 0)
   val JalrTarget = Cat(JalrSum(31, 1), 0.U(1.W))
   val ControlFlowTarget =
@@ -73,6 +74,7 @@ class EXU extends Module {
   val ControlFlowMisaligned =
     !InputExceptionValid && ControlFlowCandidate &&
       ControlFlowTarget(1, 0) =/= 0.U(2.W)
+  // 先标记一下halfword的时候地址bit0必须为0，word地址低两位必须为00，byte不检查，永远对齐
   val MemoryMisalignedCondition =
     (io.in.bits.MemoryWidth === MemoryWidth.halfword && ALUResultRaw(0)) ||
       (io.in.bits.MemoryWidth === MemoryWidth.word &&
@@ -85,6 +87,7 @@ class EXU extends Module {
       MemoryMisalignedCondition
   val EXUExceptionValid =
     ControlFlowMisaligned || LoadMisaligned || StoreMisaligned
+  // EXU自己产生的异常合并
   val EXUExceptionCause = Mux(
     ControlFlowMisaligned,
     0.U(4.W),
@@ -95,6 +98,7 @@ class EXU extends Module {
     )
   )
   val ExceptionValid = InputExceptionValid || EXUExceptionValid
+  // 优先报错用上游的IFU和IDU的
   val ExceptionCause = Mux(
     InputExceptionValid,
     io.in.bits.ExceptionCause,
