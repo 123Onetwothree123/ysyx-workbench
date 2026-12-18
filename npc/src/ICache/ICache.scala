@@ -29,8 +29,8 @@ class ICacheInterface(
 }
 class ICache(
     val Enable: Boolean = true,//预留下来一个使能参数先
-    val BlockSizeLog2: Int = 3,
-    val IndexBits: Int = 3,
+    val BlockSizeLog2: Int = 4,
+    val IndexBits: Int = 2,
     val AddressWidth: Int = AXIParameters.AddressWidth
 ) extends Module {
   val io = IO(new ICacheInterface(AddressWidth))
