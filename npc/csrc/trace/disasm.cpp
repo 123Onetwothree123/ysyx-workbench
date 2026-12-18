@@ -5,7 +5,7 @@ static csh handle{};
 static bool initialized{false};
 void init_disasm()
 {
-    // DiffTest 失败报告与 itrace/iringbuf 可能先后触发初始化；
+    // DiffTest 失败报告与 iringbuf 可能先后触发初始化；
     // 重复 cs_open 会泄漏句柄并替换全局状态，这里保持幂等。
     if (initialized)
         return;

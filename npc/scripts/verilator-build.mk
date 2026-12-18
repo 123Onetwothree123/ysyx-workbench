@@ -68,7 +68,6 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/tools/expressions/ASTNode.ixx \
   $(NPC_CSRC_DIR)/sim/DebugStateMirror.ixx \
   $(NPC_CSRC_DIR)/sim/PerfCounterAccumulator.ixx \
-  $(NPC_CSRC_DIR)/trace/itrace.ixx \
   $(NPC_CSRC_DIR)/tools/expressions/NumberNode.ixx \
   $(NPC_CSRC_DIR)/tools/expressions/BinaryOpNode.ixx \
   $(NPC_CSRC_DIR)/tools/expressions/DereferenceNode.ixx \

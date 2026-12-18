@@ -2,7 +2,7 @@ module npc.sdb.command.iringbufCommand;
 import npc.SimulationContext;
 import npc.Output;
 import npc.sdb.SDBCommandUtils;
-import npc.trace.itrace;
+import npc.trace.iringbuf;
 
 std::string_view iringbufCommand::name() const noexcept
 {

@@ -23,7 +23,6 @@ export import npc.sdb.SDBCommandUtils;
 export import npc.sdb.RegisterName;
 export import npc.sdb.command.Watchpoint;
 export import npc.sdb.command.WatchpointPool;
-export import npc.trace.itrace;
 export import npc.trace.mtrace;
 export import npc.trace.disasm;
 export import npc.trace.iringbuf;

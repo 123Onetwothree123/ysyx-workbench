@@ -2,6 +2,11 @@ module npc.trace.iringbuf;
 import npc.NPCConfig;
 import npc.Output;
 import npc.trace.disasm;
+iringbuf Iringbuf;
+void PrintIringbuf(std::uint64_t err_pc, Output &out)
+{
+    Iringbuf.print(err_pc, out);
+}
 iringbuf::iringbuf() noexcept = default;
 iringbuf::~iringbuf() noexcept = default;
 bool iringbuf::empty() const

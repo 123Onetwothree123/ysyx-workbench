@@ -22,3 +22,5 @@ public:
     void push(std::uint64_t pc, std::uint32_t instruction, int len);
     void print(std::uint64_t ErrorPC, Output &out) const;
 };
+export extern iringbuf Iringbuf;
+export void PrintIringbuf(std::uint64_t err_pc, Output &out);

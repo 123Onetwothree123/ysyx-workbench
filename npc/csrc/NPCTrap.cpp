@@ -2,7 +2,7 @@ module;
 module npc.NPCTrap;
 import npc.Output;
 import npc.NPCConfig;
-import npc.trace.itrace;
+import npc.trace.iringbuf;
 import npc.SimulationContext;
 import npc.PerfCounterDescriptors;
 void NPCTrap::Halt(npc::XWord PC, std::uint32_t Code) noexcept

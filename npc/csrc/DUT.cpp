@@ -14,7 +14,7 @@ import Platform;
 import npc.Output;
 import npc.NPCConfig;
 import npc.PerfTables;
-import npc.trace.itrace;
+import npc.trace.iringbuf;
 import npc.trace.disasm;
 import npc.trace.mtrace;
 import npc.difftest.difftest;
@@ -175,7 +175,7 @@ DUT::DUT(SimulationContext &Context) : context{Context}
     dut = std::make_unique<TargetTop>();
     heartbeat = std::getenv("NPC_HEARTBEAT") != nullptr;
     dut->debug_gpr_raddr = 0;
-    if constexpr (npc::HasITrace || npc::HasIRingBuf)
+    if constexpr (npc::HasIRingBuf)
     {
         init_disasm();
     }
@@ -316,32 +316,6 @@ void DUT::step()
     {
         npc::FillPerfSignalsPost(dut, perf_signals);
         perf.Sample(perf_signals);
-    }
-    if constexpr (npc::HasITrace && !npc::HasITraceWriteFile)
-    {
-    if (dut->debug_commit)
-    {
-        const auto pc{DebugPC(*dut)};
-        const auto instruction{static_cast<std::uint32_t>(dut->debug_instructions)};
-        const auto assemblyText{DisassembleWord(pc, instruction)};
-        std::println("[ITRACE] 0x{:0{}x}: {:08x}  {}",
-                     pc,
-                     npc::XHexDigits,
-                     instruction,
-                     assemblyText.empty()
-                         ? std::string_view{"<unknown>"}
-                         : std::string_view{assemblyText});
-    }
-    }
-    if constexpr (npc::HasITraceWriteFile)
-    {
-    // itrace 只依赖退休信号，不受性能计数开关控制。
-    if (dut->debug_commit)
-    {
-        static auto fp = std::ofstream("itrace.txt", std::ios::app);
-        fp << std::hex << "0x" << DebugPC(*dut) << '\n'
-           << std::dec;
-    }
     }
     if constexpr (npc::HasIRingBuf)
     {

@@ -3,30 +3,7 @@
 # ============================================================================
 
 clean:
-	-@rm -rf "$(BUILD_DIR)" itrace.txt
-
-CACHESIM_DIR  := $(CSRC_DIR)/tools/cachesim
-CACHESIM_BIN  := $(CACHESIM_DIR)/build/cachesim
-
-$(CACHESIM_BIN):
-	@cmake -B $(CACHESIM_DIR)/build -S $(CACHESIM_DIR) \
-		&& cmake --build $(CACHESIM_DIR)/build
-
-.PHONY: cachesim
-cachesim: $(CACHESIM_BIN)
-	@rm -f itrace.txt
-	@$(MAKE) run ITRACE=y file=$(file)
-	@echo ""
-	@echo "cachesim 结果："
-	@$(CACHESIM_BIN) itrace.txt
-
-.PHONY: cachesim_dse
-cachesim_dse: $(CACHESIM_BIN)
-	@rm -f itrace.txt
-	@$(MAKE) run ITRACE=y file=$(file)
-	@echo ""
-	@echo "cachesim DSE 探索中..."
-	@$(CACHESIM_BIN) --dse itrace.txt
+	-@rm -rf "$(BUILD_DIR)"
 
 .PHONY: verilog help reformat checkformat clean synth perf run-perf difftest sim simtest
 
@@ -87,7 +64,6 @@ $(FEATURE_STAMP): feature-stamp-force
 		'SDB=$(SDB)' \
 		'WATCHPOINT=$(WATCHPOINT)' \
 		'DIFFTEST=$(DIFFTEST)' \
-		'ITRACE=$(ITRACE)' \
 		'NVBOARD=$(NVBOARD)' \
 		'TRACE=$(TRACE)' > $@.tmp
 	@if test -f $@ && cmp -s $@.tmp $@; then rm -f $@.tmp; else mv -f $@.tmp $@; fi

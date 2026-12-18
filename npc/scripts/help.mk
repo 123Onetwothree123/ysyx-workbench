@@ -21,8 +21,6 @@ help:
 	  '  make difftest file=<bin> diff=<ref.so>' \
 	  '                                          同 run，但启用 DiffTest' \
 	  '  make simtest                             只构建 Verilator 仿真器，不运行' \
-	  '  make cachesim file=<bin>                 运行 cachesim，分析 ICache 行为' \
-	  '  make cachesim_dse file=<bin>             运行 cachesim 设计空间探索' \
 	  '  make clean                               清理当前配置的构建产物' \
 	  '' \
 	  '综合/性能：' \
@@ -34,7 +32,6 @@ help:
 	  '  file=<bin>        要运行的镜像' \
 	  '  diff=<ref.so>     DiffTest REF 动态库' \
 	  '  DIFFTEST=y        启用 DiffTest（也可直接用 make difftest）' \
-	  '  ITRACE=y          启用 itrace（写 itrace.txt）' \
 	  '  TRACE=none|vcd|fst 生成 VCD/FST 波形（默认 none）' \
 	  '  SDB=y             启用 SDB' \
 	  '  WATCHPOINT=y      启用监视点（需配合 SDB=y 使用）' \
