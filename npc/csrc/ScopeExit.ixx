@@ -1,6 +1,5 @@
 export module npc.ScopeExit;
 import std;
-
 export class ScopeExit final
 {
 public:

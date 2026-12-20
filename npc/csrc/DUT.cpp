@@ -54,119 +54,114 @@ struct DUT::Tracer
 namespace
 {
 #if defined(VM_TRACE_VCD) && VM_TRACE_VCD
-constexpr std::string_view kTraceFile{"waveform.vcd"};
+    constexpr std::string_view kTraceFile{"waveform.vcd"};
 #elif defined(VM_TRACE_FST) && VM_TRACE_FST
-constexpr std::string_view kTraceFile{"waveform.fst"};
+    constexpr std::string_view kTraceFile{"waveform.fst"};
 #endif
-constexpr std::size_t kTraceDepth{99};
+    constexpr std::size_t kTraceDepth{99};
 
 #ifdef NPC_ENABLE_DEBUG
-// CSR 快照字段 -> RTL 调试端口。字段的名字/顺序由 npc::CSR::CoreFields
-// 唯一决定，这里只补端口映射；每行自带目标成员指针，下标对齐在编译期
-// 与 CoreFields 逐项核对，重排端口行会直接编译失败。
-struct CoreDebugPorts
-{
-    npc::XWord npc::CSR::CoreState::*Field;
-    npc::XWord (*Retire)(const TargetTop &);
-    npc::XWord (*Trap)(const TargetTop &);
-};
-
-constexpr CoreDebugPorts CoreDebugPortTable[]{
-    {&npc::CSR::CoreState::mstatus,
-     +[](const TargetTop &top) {
-         return static_cast<npc::XWord>(top.debug_csr_mstatus);
-     },
-     +[](const TargetTop &top) {
-         return static_cast<npc::XWord>(top.debug_trap_mstatus);
-     }},
-    {&npc::CSR::CoreState::mtvec,
-     +[](const TargetTop &top) {
-         return static_cast<npc::XWord>(top.debug_csr_mtvec);
-     },
-     +[](const TargetTop &top) {
-         return static_cast<npc::XWord>(top.debug_trap_mtvec);
-     }},
-    {&npc::CSR::CoreState::mepc,
-     +[](const TargetTop &top) {
-         return static_cast<npc::XWord>(top.debug_csr_mepc);
-     },
-     +[](const TargetTop &top) {
-         return static_cast<npc::XWord>(top.debug_trap_mepc);
-     }},
-    {&npc::CSR::CoreState::mcause,
-     +[](const TargetTop &top) {
-         return static_cast<npc::XWord>(top.debug_csr_mcause);
-     },
-     +[](const TargetTop &top) {
-         return static_cast<npc::XWord>(top.debug_trap_mcause);
-     }},
-};
-
-consteval bool DebugPortsMatchCoreFields()
-{
-    if (std::size(CoreDebugPortTable) != std::size(npc::CSR::CoreFields))
-        return false;
-    for (std::size_t index{0}; index < std::size(CoreDebugPortTable); ++index)
+    // CSR 快照字段 -> RTL 调试端口。字段的名字/顺序由 npc::CSR::CoreFields
+    // 唯一决定，这里只补端口映射；每行自带目标成员指针，下标对齐在编译期
+    // 与 CoreFields 逐项核对，重排端口行会直接编译失败。
+    struct CoreDebugPorts
     {
-        if (CoreDebugPortTable[index].Field !=
-            npc::CSR::CoreFields[index].Member)
+        npc::XWord npc::CSR::CoreState::*Field;
+        npc::XWord (*Retire)(const TargetTop &);
+        npc::XWord (*Trap)(const TargetTop &);
+    };
+    constexpr CoreDebugPorts CoreDebugPortTable[]{
+        {&npc::CSR::CoreState::mstatus,
+         +[](const TargetTop &top)
+         {
+             return static_cast<npc::XWord>(top.debug_csr_mstatus);
+         },
+         +[](const TargetTop &top)
+         {
+             return static_cast<npc::XWord>(top.debug_trap_mstatus);
+         }},
+        {&npc::CSR::CoreState::mtvec,
+         +[](const TargetTop &top)
+         {
+             return static_cast<npc::XWord>(top.debug_csr_mtvec);
+         },
+         +[](const TargetTop &top)
+         {
+             return static_cast<npc::XWord>(top.debug_trap_mtvec);
+         }},
+        {&npc::CSR::CoreState::mepc,
+         +[](const TargetTop &top)
+         {
+             return static_cast<npc::XWord>(top.debug_csr_mepc);
+         },
+         +[](const TargetTop &top)
+         {
+             return static_cast<npc::XWord>(top.debug_trap_mepc);
+         }},
+        {&npc::CSR::CoreState::mcause,
+         +[](const TargetTop &top)
+         {
+             return static_cast<npc::XWord>(top.debug_csr_mcause);
+         },
+         +[](const TargetTop &top)
+         {
+             return static_cast<npc::XWord>(top.debug_trap_mcause);
+         }},
+    };
+    consteval bool DebugPortsMatchCoreFields()
+    {
+        if (std::size(CoreDebugPortTable) != std::size(npc::CSR::CoreFields))
             return false;
+        for (std::size_t index{0}; index < std::size(CoreDebugPortTable); ++index)
+        {
+            if (CoreDebugPortTable[index].Field !=
+                npc::CSR::CoreFields[index].Member)
+                return false;
+        }
+        return true;
     }
-    return true;
-}
-
-static_assert(std::size(CoreDebugPortTable) == std::size(npc::CSR::CoreFields),
-              "CSR 字段表与调试端口表必须一一对应");
-static_assert(DebugPortsMatchCoreFields(),
-              "调试端口表的成员顺序必须与 npc::CSR::CoreFields 完全一致");
-
-// 退休与 trap 两组 CSR 共用字段表和读取顺序，仅端口列不同。
-npc::CSR::CoreState ReadCoreCSR(const TargetTop &top, bool UseTrapView)
-{
-    npc::CSR::CoreState state{};
-    for (std::size_t index{0}; index < std::size(CoreDebugPortTable); ++index)
+    static_assert(std::size(CoreDebugPortTable) == std::size(npc::CSR::CoreFields), "CSR 字段表与调试端口表必须一一对应");
+    static_assert(DebugPortsMatchCoreFields(), "调试端口表的成员顺序必须与 npc::CSR::CoreFields 完全一致");
+    // 退休与 trap 两组 CSR 共用字段表和读取顺序，仅端口列不同。
+    npc::CSR::CoreState ReadCoreCSR(const TargetTop &top, bool UseTrapView)
     {
-        state.*CoreDebugPortTable[index].Field =
-            UseTrapView ? CoreDebugPortTable[index].Trap(top)
-                        : CoreDebugPortTable[index].Retire(top);
+        npc::CSR::CoreState state{};
+        for (std::size_t index{0}; index < std::size(CoreDebugPortTable); ++index)
+        {
+            state.*CoreDebugPortTable[index].Field = UseTrapView ? CoreDebugPortTable[index].Trap(top) : CoreDebugPortTable[index].Retire(top);
+        }
+        return state;
     }
-    return state;
-}
-
-// 旧 RTL 缺 tval 端口时降级而不阻断构建。
-template <typename Top>
-inline constexpr bool HasTrapTvalDebugPorts = requires(const Top &top) {
-    top.debug_trap_tval;
-};
-
-template <typename Top>
-npc::XWord DebugPC(const Top &top) { return static_cast<npc::XWord>(top.debug_pc); }
-template <typename Top>
-npc::XWord DebugNextPC(const Top &top) { return static_cast<npc::XWord>(top.debug_next_pc); }
-template <typename Top>
-npc::XWord DebugArchPC(const Top &top) { return static_cast<npc::XWord>(top.debug_arch_pc); }
-template <typename Top>
-npc::XWord DebugGPR(const Top &top) { return static_cast<npc::XWord>(top.debug_gpr_rdata); }
-template <typename Top>
-npc::XWord DebugMtracePC(const Top &top) { return static_cast<npc::XWord>(top.debug_mtrace_pc); }
-template <typename Top>
-npc::XWord DebugMtraceAddr(const Top &top) { return static_cast<npc::XWord>(top.debug_mtrace_addr); }
-template <typename Top>
-npc::XWord DebugMtraceWdata(const Top &top) { return static_cast<npc::XWord>(top.debug_mtrace_wdata); }
-template <typename Top>
-npc::XWord DebugMtraceRdata(const Top &top) { return static_cast<npc::XWord>(top.debug_mtrace_rdata); }
-template <typename Top>
-npc::XWord DebugFaultPC(const Top &top) { return static_cast<npc::XWord>(top.debug_access_fault_pc); }
-template <typename Top>
-npc::XWord DebugTrapPC(const Top &top) { return static_cast<npc::XWord>(top.debug_trap_pc); }
-template <typename Top>
-npc::XWord DebugTrapTarget(const Top &top) { return static_cast<npc::XWord>(top.debug_trap_target); }
+    // 旧 RTL 缺 tval 端口时降级而不阻断构建。
+    template <typename Top>
+    inline constexpr bool HasTrapTvalDebugPorts = requires(const Top &top) { top.debug_trap_tval; };
+    template <typename Top>
+    npc::XWord DebugPC(const Top &top) { return static_cast<npc::XWord>(top.debug_pc); }
+    template <typename Top>
+    npc::XWord DebugNextPC(const Top &top) { return static_cast<npc::XWord>(top.debug_next_pc); }
+    template <typename Top>
+    npc::XWord DebugArchPC(const Top &top) { return static_cast<npc::XWord>(top.debug_arch_pc); }
+    template <typename Top>
+    npc::XWord DebugGPR(const Top &top) { return static_cast<npc::XWord>(top.debug_gpr_rdata); }
+    template <typename Top>
+    npc::XWord DebugMtracePC(const Top &top) { return static_cast<npc::XWord>(top.debug_mtrace_pc); }
+    template <typename Top>
+    npc::XWord DebugMtraceAddr(const Top &top) { return static_cast<npc::XWord>(top.debug_mtrace_addr); }
+    template <typename Top>
+    npc::XWord DebugMtraceWdata(const Top &top) { return static_cast<npc::XWord>(top.debug_mtrace_wdata); }
+    template <typename Top>
+    npc::XWord DebugMtraceRdata(const Top &top) { return static_cast<npc::XWord>(top.debug_mtrace_rdata); }
+    template <typename Top>
+    npc::XWord DebugFaultPC(const Top &top) { return static_cast<npc::XWord>(top.debug_access_fault_pc); }
+    template <typename Top>
+    npc::XWord DebugTrapPC(const Top &top) { return static_cast<npc::XWord>(top.debug_trap_pc); }
+    template <typename Top>
+    npc::XWord DebugTrapTarget(const Top &top) { return static_cast<npc::XWord>(top.debug_trap_target); }
 #endif
-template <typename Top>
-npc::XWord DebugTrapPCHalt(const Top &top) { return static_cast<npc::XWord>(top.trap_pc); }
+    template <typename Top>
+    npc::XWord DebugTrapPCHalt(const Top &top) { return static_cast<npc::XWord>(top.trap_pc); }
 }
-static_assert(npc::NvBoardUpdateInterval > 0,
-              "NVBoard刷新周期必须是正整数");
+static_assert(npc::NvBoardUpdateInterval > 0, "NVBoard刷新周期必须是正整数");
 DUT::DUT(SimulationContext &Context) : context{Context}
 {
 #if (defined(VM_TRACE_VCD) && VM_TRACE_VCD) || \
@@ -185,7 +180,9 @@ DUT::DUT(SimulationContext &Context) : context{Context}
     {
         auto parent{std::filesystem::path{kTraceFile}.parent_path()};
         if (!parent.empty())
+        {
             std::filesystem::create_directories(parent);
+        }
     }
     tracer->vcd->open(std::string{kTraceFile}.c_str());
 #elif defined(VM_TRACE_FST) && VM_TRACE_FST
@@ -194,7 +191,9 @@ DUT::DUT(SimulationContext &Context) : context{Context}
     {
         auto parent{std::filesystem::path{kTraceFile}.parent_path()};
         if (!parent.empty())
+        {
             std::filesystem::create_directories(parent);
+        }
     }
     tracer->fst->open(std::string{kTraceFile}.c_str());
 #endif
@@ -240,10 +239,14 @@ npc::XWord DUT::ReadPhysicalGPR(std::uint32_t index)
 void DUT::final()
 {
     if (finalized)
+    {
         return;
+    }
     finalized = true;
     if (tracer)
+    {
         tracer->Close();
+    }
     dut->final();
 }
 void DUT::reset()
@@ -276,15 +279,13 @@ void DUT::step()
     dut->eval();
     // 写回在下一沿发生；无 --diff 时不增加 eval。
 #ifdef NPC_ENABLE_DEBUG
-    const bool debug_gpr_write{
-        DifftestIsEnabled() && static_cast<bool>(dut->debug_gpr_wen)};
-    const auto debug_gpr_write_address{
-        static_cast<std::size_t>(dut->debug_gpr_waddr)};
+    const bool debug_gpr_write{DifftestIsEnabled() && static_cast<bool>(dut->debug_gpr_wen)};
+    const auto debug_gpr_write_address{static_cast<std::size_t>(dut->debug_gpr_waddr)};
 #endif
     if (tracer)
+    {
         tracer->Dump(cycle * 2);
-    // pre-edge 事件沿前采样；只有 run-perf 构建才实例化 perf 端口读取。
-    // 端口映射由 npc.PerfSignals 的单一信号表生成。
+    }
 #ifdef NPC_ENABLE_PERF
     npc::PerfSignals perf_signals{};
     npc::FillPerfSignalsPre(dut, perf_signals);
@@ -292,26 +293,22 @@ void DUT::step()
     dut->clock = 1;
     dut->eval();
     if (tracer)
+    {
         tracer->Dump(cycle * 2 + 1);
+    }
     ++cycle;
 #ifdef NPC_ENABLE_DEBUG
     if (heartbeat && cycle % 10000000U == 0U)
     {
-        context.Out().Warn(
-                     "[heartbeat] cycle={} pc=0x{:016x} arch_pc=0x{:016x}",
-                     cycle, DebugPC(*dut), DebugArchPC(*dut));
+        context.Out().Warn("[heartbeat] cycle={} pc=0x{:016x} arch_pc=0x{:016x}", cycle, DebugPC(*dut), DebugArchPC(*dut));
     }
     if (debug_gpr_write)
     {
-        if (debug_gpr_write_address > 0 &&
-            debug_gpr_write_address < 32)
+        if (debug_gpr_write_address > 0 && debug_gpr_write_address < 32)
         {
             // 沿后回读物理 GPR，避免写数据错误被镜像掩盖。
-            const auto debug_gpr_write_value{ReadPhysicalGPR(
-                static_cast<std::uint32_t>(debug_gpr_write_address))};
-            mirror.SetGPR(
-                static_cast<std::uint32_t>(debug_gpr_write_address),
-                debug_gpr_write_value);
+            const auto debug_gpr_write_value{ReadPhysicalGPR(static_cast<std::uint32_t>(debug_gpr_write_address))};
+            mirror.SetGPR(static_cast<std::uint32_t>(debug_gpr_write_address), debug_gpr_write_value);
         }
     }
     mirror.SetGPR(0, 0);
@@ -328,76 +325,74 @@ void DUT::step()
 #ifdef NPC_ENABLE_DEBUG
     if constexpr (npc::HasSDB)
     {
-    // 仅成功退休的 store 进入 live-memory shadow。
-    if (dut->debug_mtrace_valid && dut->debug_mtrace_wen)
-    {
-        const auto address{DebugMtraceAddr(*dut)};
-        const auto data{DebugMtraceWdata(*dut)};
-        const auto width{static_cast<unsigned>(dut->debug_mtrace_width)};
-        // width 表示访问字节数。
-        const auto bytes{width <= 3 ? (1U << width) : 0U};
-        const bool trackable{SoCMemoryMap::IsShadowRam(address, bytes)};
-        if (trackable && bytes != 0 &&
-            address <= std::numeric_limits<std::uint64_t>::max() - (bytes - 1U))
+        // 仅成功退休的 store 进入 live-memory shadow。
+        if (dut->debug_mtrace_valid && dut->debug_mtrace_wen)
         {
-            for (unsigned index{0}; index < bytes; ++index)
+            const auto address{DebugMtraceAddr(*dut)};
+            const auto data{DebugMtraceWdata(*dut)};
+            const auto width{static_cast<unsigned>(dut->debug_mtrace_width)};
+            // width 表示访问字节数。
+            const auto bytes{width <= 3 ? (1U << width) : 0U};
+            const bool trackable{SoCMemoryMap::IsShadowRam(address, bytes)};
+            if (trackable && bytes != 0 && address <= std::numeric_limits<std::uint64_t>::max() - (bytes - 1U))
             {
-                debug_memory_writes[address + index] =
-                    static_cast<std::uint8_t>(data >> (index * 8U));
+                for (unsigned index{0}; index < bytes; ++index)
+                {
+                    debug_memory_writes[address + index] = static_cast<std::uint8_t>(data >> (index * 8U));
+                }
             }
         }
     }
-    }
     if constexpr (npc::HasMTrace)
     {
-    if (dut->debug_mtrace_valid)
-    {
-        MtraceRecord(
-            DebugMtracePC(*dut),
-            DebugMtraceAddr(*dut),
-            DebugMtraceWdata(*dut),
-            DebugMtraceRdata(*dut),
-            dut->debug_mtrace_width,
-            dut->debug_mtrace_wen);
-    }
+        if (dut->debug_mtrace_valid)
+        {
+            MtraceRecord(
+                DebugMtracePC(*dut),
+                DebugMtraceAddr(*dut),
+                DebugMtraceWdata(*dut),
+                DebugMtraceRdata(*dut),
+                dut->debug_mtrace_width,
+                dut->debug_mtrace_wen);
+        }
     }
     if constexpr (npc::HasDiffTest)
     {
-    // 同拍先比对退休，再同步 trap。
-    if (dut->debug_commit)
-    {
-        DifftestStep(*this);
-    }
-    if (dut->debug_trap_valid)
-    {
-        DifftestTrapStep(*this);
-    }
+        // 同拍先比对退休，再同步 trap。
+        if (dut->debug_commit)
+        {
+            DifftestStep(*this);
+        }
+        if (dut->debug_trap_valid)
+        {
+            DifftestTrapStep(*this);
+        }
     }
     if (dut->debug_access_fault)
     {
         // 连续 fault 只打前几条，防止日志撑爆磁盘。
         if (fault_count++ < 20)
         {
-        auto resp{static_cast<unsigned>(dut->debug_access_fault_resp)};
-        auto pc{DebugFaultPC(*dut)};
-        if (resp == 2)
-        {
-            context.Out().Error("Access Fault [SLVERR] at PC=0x{:0{}x}, cycle={}",
-                                pc, npc::XHexDigits, cycle);
-            context.Out().Error("  从设备报错了，可能是访问了不该访问的偏移或者往只读的地方写东西了");
-        }
-        else if (resp == 3)
-        {
-            context.Out().Error("Access Fault [DECERR] at PC=0x{:0{}x}, cycle={}",
-                                pc, npc::XHexDigits, cycle);
-            context.Out().Error("  地址译码错误，鬼知道你访问了什么地址，AXI总线根本找不到对应的从设备");
-        }
-        else
-        {
-            context.Out().Error("Access Fault [RESP={}] at PC=0x{:0{}x}, cycle={}",
-                                resp, pc, npc::XHexDigits, cycle);
-            context.Out().Error("  这什么AXI响应码，我也不认识");
-        }
+            auto resp{static_cast<unsigned>(dut->debug_access_fault_resp)};
+            auto pc{DebugFaultPC(*dut)};
+            if (resp == 2)
+            {
+                context.Out().Error("Access Fault [SLVERR] at PC=0x{:0{}x}, cycle={}",
+                                    pc, npc::XHexDigits, cycle);
+                context.Out().Error("  从设备报错了，可能是访问了不该访问的偏移或者往只读的地方写东西了");
+            }
+            else if (resp == 3)
+            {
+                context.Out().Error("Access Fault [DECERR] at PC=0x{:0{}x}, cycle={}",
+                                    pc, npc::XHexDigits, cycle);
+                context.Out().Error("  地址译码错误，鬼知道你访问了什么地址，AXI总线根本找不到对应的从设备");
+            }
+            else
+            {
+                context.Out().Error("Access Fault [RESP={}] at PC=0x{:0{}x}, cycle={}",
+                                    resp, pc, npc::XHexDigits, cycle);
+                context.Out().Error("  这什么AXI响应码，我也不认识");
+            }
         }
     }
 #endif
@@ -421,14 +416,18 @@ bool DUT::StepWithHaltPriority()
     step();
     // DiffTest 可能在本沿标记 BAD，勿让 custom halt 覆盖。
     if (NPCTrap::HasHalted())
+    {
         return true;
+    }
     return PollSimulationHalt();
 }
 bool DUT::PollSimulationHalt()
 {
     // 失败优先；trap_valid 是单拍脉冲，须在推进前结算。
     if (!dut->trap_valid || NPCTrap::HasHalted())
+    {
         return false;
+    }
     context.Out().Info("收到仿真 halt 请求");
 #ifdef NPC_ENABLE_DEBUG
     const auto halt_code{ReadGPR(10).value()}; // x10 = a0
@@ -436,8 +435,7 @@ bool DUT::PollSimulationHalt()
     const std::uint32_t halt_code{0};
 #endif
     // custom halt 返回码是 32 位 ABI；地址部分保持完整 XWord。
-    NPCTrap::Halt(ReadHaltPC(),
-                  static_cast<std::uint32_t>(halt_code));
+    NPCTrap::Halt(ReadHaltPC(), static_cast<std::uint32_t>(halt_code));
     return true;
 }
 std::size_t DUT::GetCycle() const
@@ -582,9 +580,8 @@ std::uint32_t DUT::ReadTrapCause() const
 void DUT::RefreshCachedArchitecturalState()
 {
 #ifdef NPC_ENABLE_DEBUG
-    mirror.RefreshGPR([this](std::uint32_t index) {
-        return ReadPhysicalGPR(index);
-    });
+    mirror.RefreshGPR([this](std::uint32_t index)
+                      { return ReadPhysicalGPR(index); });
     dut->debug_gpr_raddr = 0;
     dut->eval();
     mirror.SetPC(DebugArchPC(*dut));
@@ -600,7 +597,6 @@ std::expected<std::uint64_t, std::string> DUT::ReadMemory(std::uint64_t addr, st
     {
         return std::unexpected{std::format("内存读取地址溢出：0x{:x}", addr)};
     }
-
     constexpr std::uint64_t MromBase{npc::SocMBase};
     constexpr std::uint64_t MromWindowSize{npc::SocMSize};
     constexpr std::uint64_t FlashBase{npc::SocFlashBase};
@@ -612,8 +608,7 @@ std::expected<std::uint64_t, std::string> DUT::ReadMemory(std::uint64_t addr, st
         std::optional<std::uint8_t> byte;
         if constexpr (npc::HasSDB)
         {
-            if (const auto written{debug_memory_writes.find(current)};
-                written != debug_memory_writes.end())
+            if (const auto written{debug_memory_writes.find(current)}; written != debug_memory_writes.end())
             {
                 byte = written->second;
             }
@@ -639,7 +634,7 @@ std::expected<std::uint64_t, std::string> DUT::ReadMemory(std::uint64_t addr, st
         }
         if (!byte)
         {
-            return std::unexpected{std::format("地址 0x{:x} 没有可验证的实时 RAM 数据；" "调试器只能读取初始镜像或已退休 store 的 shadow", current)};
+            return std::unexpected{std::format("地址 0x{:x} 没有可验证的实时 RAM 数据；调试器只能读取初始镜像或已退休 store 的 shadow", current)};
         }
         value |= static_cast<std::uint64_t>(*byte) << (index * 8U);
     }

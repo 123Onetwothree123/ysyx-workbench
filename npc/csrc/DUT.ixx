@@ -11,7 +11,6 @@ import npc.PerfCounterAccumulator;
 #endif
 import npc.SimulationContext;
 import npc.CSRSnapshot;
-
 export class DUT
 {
 private:
@@ -33,7 +32,6 @@ private:
     npc::DebugStateMirror mirror;
     // 仅记录精确退休的 store。
     std::unordered_map<std::uint64_t, std::uint8_t> debug_memory_writes;
-
     void Tick();
     [[nodiscard]] npc::XWord ReadPhysicalGPR(std::uint32_t index);
 
@@ -62,8 +60,7 @@ public:
     // 读口统一返回 XWord。
     [[nodiscard]] std::expected<npc::XWord, std::string> ReadGPR(std::uint32_t index);
     [[nodiscard]] std::expected<npc::XWord, std::string> ReadPC();
-    [[nodiscard]] std::expected<npc::XWord, std::string>
-        ReadCachedGPR(std::uint32_t index) const;
+    [[nodiscard]] std::expected<npc::XWord, std::string> ReadCachedGPR(std::uint32_t index) const;
     [[nodiscard]] npc::XWord ReadCachedPC() const noexcept;
     // 退休点与 mtrace 调试端口。
     [[nodiscard]] npc::XWord ReadRetirePC() const;

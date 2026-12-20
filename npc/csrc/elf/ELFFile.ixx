@@ -11,7 +11,7 @@ namespace npc::elf::detail
 [[nodiscard]] inline bool CheckRange(std::optional<std::uint64_t> FileSize, std::uint64_t offset, std::size_t bytes) noexcept
 {
     return FileSize.has_value() &&
-           ysyx_26030103::FitsWithinCapacity(
+           npc::FitsWithinCapacity(
                offset, static_cast<std::uint64_t>(bytes), *FileSize);
 }
 }

@@ -158,7 +158,7 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
                                     static_cast<std::size_t>(npc::SocMSize))
             : mrom.size()};
     if (!sharedImage &&
-        !ysyx_26030103::ImageFitsWindow(
+        !npc::ImageFitsWindow(
             mromBytes, 0, static_cast<std::size_t>(npc::SocMSize)))
     {
         return std::unexpected{std::format(
@@ -166,7 +166,7 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
             mromBytes,
             static_cast<std::size_t>(npc::SocMSize))};
     }
-    if (!ysyx_26030103::ImageFitsWindow(
+    if (!npc::ImageFitsWindow(
             flash.size(), 0, static_cast<std::size_t>(npc::SocFlashSize)))
     {
         return std::unexpected{std::format(

@@ -1,12 +1,10 @@
 export module Math;
 import std;
-
 // 返回满足 2^result >= value 的最小 result；value 为 0 或 1 时返回 0。
 export inline constexpr auto CeilingLog2(std::size_t value) -> std::size_t
 {
     return value <= 1 ? 0 : std::bit_width(value - 1);
 }
-
 // 组相联 cache 的地址切分：偏移位、组索引位、组数。
 export struct CacheGeometry
 {
@@ -16,7 +14,6 @@ export struct CacheGeometry
     std::size_t offset_bits{};
     std::size_t index_bits{};
     std::size_t num_sets{};
-
     CacheGeometry(std::size_t blockSize, std::size_t numBlocks, std::size_t waysCount)
         : block_size{blockSize}
         , num_blocks{numBlocks}
@@ -25,7 +22,6 @@ export struct CacheGeometry
         , index_bits{CeilingLog2(numBlocks / waysCount)}
         , num_sets{std::size_t{1} << CeilingLog2(numBlocks / waysCount)}
     {}
-
     template <typename Address>
     [[nodiscard]] auto Tag(Address address) const -> Address
     {

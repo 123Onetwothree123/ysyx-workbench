@@ -7,11 +7,10 @@ void nvboard_init(int vga_clk_cycle = 1);
 void nvboard_quit();
 #endif
 import TargetTop;
-extern void nvboard_bind_all_pins(TargetTop* top);
+extern void nvboard_bind_all_pins(TargetTop *top);
 import std;
 import npc.ScopeExit;
 import npc;
-
 int main(int argc, char const *argv[])
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -19,7 +18,8 @@ int main(int argc, char const *argv[])
     SimulationContext::SetActive(simulation);
     auto &out{simulation.Out()};
 
-    const auto failBeforeDUT = [&out](std::string_view error) {
+    const auto failBeforeDUT = [&out](std::string_view error)
+    {
         out.Error("{}", error);
         return 1;
     };
@@ -92,7 +92,8 @@ int main(int argc, char const *argv[])
     DUT dut{simulation};
     // DUT/NVBoard 创建后的退出路径都必须经过这里。
     bool nvboardReady{false};
-    const auto finalize = [&dut, &nvboardReady]() {
+    const auto finalize = [&dut, &nvboardReady]()
+    {
         dut.final();
         if constexpr (npc::HasNvBoard)
         {
@@ -166,8 +167,7 @@ int main(int argc, char const *argv[])
 #ifdef NPC_ENABLE_PERF
     if constexpr (npc::HasDicArchCounter)
     {
-        NPCTrap::PrintDicArchCounterStatistics(
-            dut.GetDicArchCounterStats(), dut.GetCycle(), dut.GetInstructions());
+        NPCTrap::PrintDicArchCounterStatistics(dut.GetDicArchCounterStats(), dut.GetCycle(), dut.GetInstructions());
     }
 #endif
     // 收尾只执行一次，且须在所有 DUT 读取之后。

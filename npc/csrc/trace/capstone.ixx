@@ -1,7 +1,6 @@
 module;
 #include <capstone/capstone.h>
 export module npc.capstone;
-
 export using ::csh;
 export using ::cs_insn;
 export using ::cs_arch;

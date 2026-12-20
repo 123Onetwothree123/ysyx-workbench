@@ -5,7 +5,6 @@ import std;
 #ifdef NPC_ENABLE_PERF
 import npc.DicArchCounterStats;
 #endif
-
 export class NPCTrap final
 {
 public:

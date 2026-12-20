@@ -2,7 +2,6 @@ export module npc.ImageLoader;
 import std;
 import npc.CLIOptions;
 import npc.SimulationContext;
-
 export class ImageLoader final
 {
 public:

@@ -1,6 +1,5 @@
 export module npc.CLIOptions;
 import std;
-
 export class CLIOptions final
 {
 public:
@@ -13,6 +12,7 @@ public:
     // 批处理模式：不读 stdin，直接执行 `c` 跑到 halt/$finish。
     // 供 CI/arch-test 等没有交互终端的调用方使用。
     [[nodiscard]] bool GetBatchMode() const noexcept;
+
 private:
     std::optional<std::filesystem::path> ImageFile{};
     std::optional<std::filesystem::path> DiffFile{};
