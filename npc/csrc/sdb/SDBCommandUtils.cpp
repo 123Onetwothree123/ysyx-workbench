@@ -76,8 +76,12 @@ import npc.sdb.command.WatchpointPool;
                                                  SimulationContext &simulation,
                                                  const EvaluationContext &context)
 {
-    if constexpr (!npc::HasWatchpoint)
+    if constexpr (!npc::HasWatchpoint || !npc::HasRetireTrace ||
+                  !npc::HasTrapTrace)
     {
+        static_cast<void>(dut);
+        static_cast<void>(simulation);
+        static_cast<void>(context);
         return false;
     }
     else

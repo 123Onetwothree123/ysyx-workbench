@@ -64,9 +64,17 @@ SDBCommandResult siCommand::execute(SDBCommandContext &context, std::string_view
         // 例外指令不会 debug_commit，但 trap 提交同样是一个精确的
         // 架构边界。同拍的退休和 trap 只计一次，因为 C++ 无法在
         // 一次 dut.step() 中间停下来。
-        const bool trapBoundary{static_cast<bool>(dut->debug_trap_valid)};
-        if (dut->debug_commit || trapBoundary)
+        bool trapBoundary{false};
+        if constexpr (npc::HasSDB)
+        {
+            trapBoundary = static_cast<bool>(dut->debug_trap_valid);
+            if (dut->debug_commit || trapBoundary)
+                ++completedBoundaries;
+        }
+        else
+        {
             ++completedBoundaries;
+        }
 
         // 监视点只在架构状态边界重新求值，避免把流水线
         // 中间周期误当成一条指令。

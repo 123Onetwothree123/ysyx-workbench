@@ -149,6 +149,16 @@ std::string renderModule(const std::map<std::string, std::string> &values,
     out << "inline constexpr std::uint64_t ResetPC{SocResetPC};\n";
     out << "inline constexpr std::uint64_t CachePadding{0ULL};\n";
     out << "#endif\n\n";
+    const bool hasDynamicGPRDebug = flag("SDB") || flag("DIFFTEST");
+    const bool hasDynamicFPRDebug = flag("DIFFTEST");
+    const bool hasMemoryTrace =
+        flag("SDB") || flag("DIFFTEST") || flag("MTRACE");
+    const bool hasRetireTrace =
+        flag("SDB") || flag("DIFFTEST") || flag("MTRACE") ||
+        flag("ITRACE") || flag("ITRACE_WRITE_FILE") ||
+        flag("FTRACE") || flag("IRINGBUF") || hasPerf;
+    const bool hasTrapTrace = flag("SDB") || flag("DIFFTEST") || hasPerf;
+    const bool hasCSRTrace = flag("DIFFTEST");
     const std::vector<std::pair<std::string, bool>> flags{
         {"HasM", hasM},
         {"HasA", flag("RISCV_A")},
@@ -164,6 +174,13 @@ std::string renderModule(const std::map<std::string, std::string> &values,
         {"HasSimulationABI", flag("SIMULATION_ABI")},
         {"HasSDB", flag("SDB")},
         {"HasDiffTest", flag("DIFFTEST")},
+        {"HasDynamicGPRDebug", hasDynamicGPRDebug},
+        {"HasDynamicFPRDebug", hasDynamicFPRDebug},
+        {"HasRetireTrace", hasRetireTrace},
+        {"HasTrapTrace", hasTrapTrace},
+        {"HasCSRTrace", hasCSRTrace},
+        {"HasMemoryTrace", hasMemoryTrace},
+        {"HasAnyObservability", hasRetireTrace},
         {"HasMTrace", flag("MTRACE")},
         {"HasITrace", flag("ITRACE")},
         {"HasITraceWriteFile", flag("ITRACE_WRITE_FILE")},

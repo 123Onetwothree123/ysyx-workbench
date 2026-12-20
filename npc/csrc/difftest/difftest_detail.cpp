@@ -71,29 +71,45 @@ namespace npc::difftest::detail
     }
     bool ReferenceModelsDataAccess(DUT &dut)
     {
-        if (!dut->debug_mtrace_valid ||
-            dut.ReadMtracePC() != dut.ReadRetirePC())
+        if constexpr (!npc::HasDiffTest)
+        {
+            static_cast<void>(dut);
             return true;
-        const auto width{static_cast<unsigned>(dut->debug_mtrace_width)};
-        if (width > 3U)
-            return false;
-        const auto bytes{static_cast<npc::XWord>(1U << width)};
-        const auto address{dut.ReadMtraceAddress()};
+        }
+        else
+        {
+            if (!dut->debug_mtrace_valid ||
+                dut.ReadMtracePC() != dut.ReadRetirePC())
+                return true;
+            const auto width{static_cast<unsigned>(dut->debug_mtrace_width)};
+            if (width > 3U)
+                return false;
+            const auto bytes{static_cast<npc::XWord>(1U << width)};
+            const auto address{dut.ReadMtraceAddress()};
 #ifdef VRISCV32E_NPC
-        return RangeContains(address, bytes,
-                             static_cast<npc::XWord>(npc::MBase),
-                             static_cast<npc::XWord>(npc::MSize));
+            return RangeContains(address, bytes,
+                                 static_cast<npc::XWord>(npc::MBase),
+                                 static_cast<npc::XWord>(npc::MSize));
 #else
-        return SoCMemoryMap::IsReferenceModeledRam(address, bytes);
+            return SoCMemoryMap::IsReferenceModeledRam(address, bytes);
 #endif
+        }
     }
     bool IsNondeterministicCSR(DUT &dut)
     {
-        const auto instruction{static_cast<std::uint32_t>(dut->debug_instructions)};
-        if ((instruction & 0x7fU) != 0x73U || ((instruction >> 12) & 7U) == 0U)
+        if constexpr (!npc::HasDiffTest)
+        {
+            static_cast<void>(dut);
             return false;
-        const auto address{instruction >> 20};
-        return address == 0xb00U || address == 0xb80U;
+        }
+        else
+        {
+            const auto instruction{static_cast<std::uint32_t>(dut->debug_instructions)};
+            if ((instruction & 0x7fU) != 0x73U || ((instruction >> 12) & 7U) == 0U)
+                return false;
+            const auto address{instruction >> 20};
+            return address == 0xb00U || address == 0xb80U;
+        }
     }
     std::string DisassembleWord(std::uint64_t pc, std::uint32_t instruction)
     {
@@ -166,8 +182,11 @@ namespace npc::difftest::detail
     {
         report.HasDUTInstruction = true;
         report.DUTInstructionPC = dut.ReadRetirePC();
-        report.DUTInstruction =
-            static_cast<std::uint32_t>(dut->debug_instructions);
+        if constexpr (npc::HasDiffTest)
+            report.DUTInstruction =
+                static_cast<std::uint32_t>(dut->debug_instructions);
+        else
+            report.DUTInstruction = 0;
         report.DUTAssembly =
             DisassembleWord(report.DUTInstructionPC, report.DUTInstruction);
         report.DUTInstructionNote =

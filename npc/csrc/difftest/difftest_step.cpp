@@ -156,7 +156,7 @@ void DifftestTrapStep(DUT &dut)
         return;
 
     const auto trapPC{dut.ReadTrapPC()};
-    const auto rawCause{static_cast<std::uint32_t>(dut->debug_trap_cause)};
+    const auto rawCause{dut.ReadTrapCause()};
     // 中断位需从 NPC 的 bit31 转到 NEMU RV64 的 bit63。
     std::uint64_t cause{rawCause};
     if constexpr (npc::XLen == 64)

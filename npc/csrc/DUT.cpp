@@ -165,31 +165,138 @@ inline constexpr bool HasTrapTvalDebugPorts = requires(const Top &top) {
 template <typename Top>
 std::uint64_t DebugFPR(const Top &top)
 {
-    return static_cast<std::uint64_t>(top.debug_fpr_rdata) |
-           (static_cast<std::uint64_t>(top.debug_fpr_rdata_hi) << 32U);
+    if constexpr (npc::HasDynamicFPRDebug)
+    {
+        return static_cast<std::uint64_t>(top.debug_fpr_rdata) |
+               (static_cast<std::uint64_t>(top.debug_fpr_rdata_hi) << 32U);
+    }
+    else
+    {
+        static_cast<void>(top);
+        return 0;
+    }
 }
 template <typename Top>
-npc::XWord DebugPC(const Top &top) { return DebugWord(top, top.debug_pc, top.debug_pc_hi); }
+npc::XWord DebugPC(const Top &top)
+{
+    if constexpr (npc::HasRetireTrace)
+        return DebugWord(top, top.debug_pc, top.debug_pc_hi);
+    else
+    {
+        static_cast<void>(top);
+        return 0;
+    }
+}
 template <typename Top>
-npc::XWord DebugNextPC(const Top &top) { return DebugWord(top, top.debug_next_pc, top.debug_next_pc_hi); }
+npc::XWord DebugNextPC(const Top &top)
+{
+    if constexpr (npc::HasRetireTrace)
+        return DebugWord(top, top.debug_next_pc, top.debug_next_pc_hi);
+    else
+    {
+        static_cast<void>(top);
+        return 0;
+    }
+}
 template <typename Top>
-npc::XWord DebugArchPC(const Top &top) { return DebugWord(top, top.debug_arch_pc, top.debug_arch_pc_hi); }
+npc::XWord DebugArchPC(const Top &top)
+{
+    if constexpr (npc::HasRetireTrace || npc::HasSimulationABI)
+        return DebugWord(top, top.debug_arch_pc, top.debug_arch_pc_hi);
+    else
+    {
+        static_cast<void>(top);
+        return 0;
+    }
+}
 template <typename Top>
-npc::XWord DebugGPR(const Top &top) { return DebugWord(top, top.debug_gpr_rdata, top.debug_gpr_rdata_hi); }
+npc::XWord DebugGPR(const Top &top)
+{
+    if constexpr (npc::HasDynamicGPRDebug || npc::HasSimulationABI)
+        return DebugWord(top, top.debug_gpr_rdata, top.debug_gpr_rdata_hi);
+    else
+    {
+        static_cast<void>(top);
+        return 0;
+    }
+}
 template <typename Top>
-npc::XWord DebugMtracePC(const Top &top) { return DebugWord(top, top.debug_mtrace_pc, top.debug_mtrace_pc_hi); }
+npc::XWord DebugMtracePC(const Top &top)
+{
+    if constexpr (npc::HasMemoryTrace)
+        return DebugWord(top, top.debug_mtrace_pc, top.debug_mtrace_pc_hi);
+    else
+    {
+        static_cast<void>(top);
+        return 0;
+    }
+}
 template <typename Top>
-npc::XWord DebugMtraceAddr(const Top &top) { return DebugWord(top, top.debug_mtrace_addr, top.debug_mtrace_addr_hi); }
+npc::XWord DebugMtraceAddr(const Top &top)
+{
+    if constexpr (npc::HasMemoryTrace)
+        return DebugWord(top, top.debug_mtrace_addr, top.debug_mtrace_addr_hi);
+    else
+    {
+        static_cast<void>(top);
+        return 0;
+    }
+}
 template <typename Top>
-npc::XWord DebugMtraceWdata(const Top &top) { return DebugWord(top, top.debug_mtrace_wdata, top.debug_mtrace_wdata_hi); }
+npc::XWord DebugMtraceWdata(const Top &top)
+{
+    if constexpr (npc::HasMemoryTrace)
+        return DebugWord(top, top.debug_mtrace_wdata, top.debug_mtrace_wdata_hi);
+    else
+    {
+        static_cast<void>(top);
+        return 0;
+    }
+}
 template <typename Top>
-npc::XWord DebugMtraceRdata(const Top &top) { return DebugWord(top, top.debug_mtrace_rdata, top.debug_mtrace_rdata_hi); }
+npc::XWord DebugMtraceRdata(const Top &top)
+{
+    if constexpr (npc::HasMemoryTrace)
+        return DebugWord(top, top.debug_mtrace_rdata, top.debug_mtrace_rdata_hi);
+    else
+    {
+        static_cast<void>(top);
+        return 0;
+    }
+}
 template <typename Top>
-npc::XWord DebugFaultPC(const Top &top) { return DebugWord(top, top.debug_access_fault_pc, top.debug_access_fault_pc_hi); }
+npc::XWord DebugFaultPC(const Top &top)
+{
+    if constexpr (npc::HasAnyObservability)
+        return DebugWord(top, top.debug_access_fault_pc, top.debug_access_fault_pc_hi);
+    else
+    {
+        static_cast<void>(top);
+        return 0;
+    }
+}
 template <typename Top>
-npc::XWord DebugTrapPC(const Top &top) { return DebugWord(top, top.debug_trap_pc, top.debug_trap_pc_hi); }
+npc::XWord DebugTrapPC(const Top &top)
+{
+    if constexpr (npc::HasTrapTrace)
+        return DebugWord(top, top.debug_trap_pc, top.debug_trap_pc_hi);
+    else
+    {
+        static_cast<void>(top);
+        return 0;
+    }
+}
 template <typename Top>
-npc::XWord DebugTrapTarget(const Top &top) { return DebugWord(top, top.debug_trap_target, top.debug_trap_target_hi); }
+npc::XWord DebugTrapTarget(const Top &top)
+{
+    if constexpr (npc::HasTrapTrace)
+        return DebugWord(top, top.debug_trap_target, top.debug_trap_target_hi);
+    else
+    {
+        static_cast<void>(top);
+        return 0;
+    }
+}
 template <typename Top>
 npc::XWord DebugTrapPCHalt(const Top &top) { return DebugWord(top, top.trap_pc, top.trap_pc_hi); }
 }
@@ -204,8 +311,9 @@ DUT::DUT(SimulationContext &Context) : context{Context}
     }
     dut = std::make_unique<TargetTop>();
     heartbeat = std::getenv("NPC_HEARTBEAT") != nullptr;
-    dut->debug_gpr_raddr = 0;
-    if constexpr (HasFPDebugPorts<TargetTop>)
+    if constexpr (npc::HasDynamicGPRDebug || npc::HasSimulationABI)
+        dut->debug_gpr_raddr = 0;
+    if constexpr (HasFPDebugPorts<TargetTop> && npc::HasDynamicFPRDebug)
         dut->debug_fpr_raddr = 0;
 #ifdef VRISCV32E_NPC
     dut->ram_init_valid = 0;
@@ -410,13 +518,22 @@ void DUT::Tick()
 }
 npc::XWord DUT::ReadPhysicalGPR(std::uint32_t index)
 {
-    dut->debug_gpr_raddr = static_cast<CData>(index);
-    dut->eval();
-    return DebugGPR(*dut);
+    if constexpr (npc::HasDynamicGPRDebug || npc::HasSimulationABI)
+    {
+        dut->debug_gpr_raddr = static_cast<CData>(index);
+        dut->eval();
+        return DebugGPR(*dut);
+    }
+    else
+    {
+        static_cast<void>(index);
+        return 0;
+    }
 }
 std::uint64_t DUT::ReadPhysicalFPR(std::uint32_t index)
 {
-    if constexpr (HasFPDebugPorts<TargetTop>)
+    if constexpr (HasFPDebugPorts<TargetTop> && npc::HasF &&
+                  npc::HasDynamicFPRDebug)
     {
         dut->debug_fpr_raddr = static_cast<CData>(index);
         dut->eval();
@@ -449,8 +566,9 @@ void DUT::reset()
 {
     dut->clock = 0;
     dut->reset = 1;
-    dut->debug_gpr_raddr = 0;
-    if constexpr (HasFPDebugPorts<TargetTop>)
+    if constexpr (npc::HasDynamicGPRDebug || npc::HasSimulationABI)
+        dut->debug_gpr_raddr = 0;
+    if constexpr (HasFPDebugPorts<TargetTop> && npc::HasDynamicFPRDebug)
         dut->debug_fpr_raddr = 0;
 #ifdef VRISCV32E_NPC
     dut->uart_rx_valid = 0;
@@ -466,7 +584,8 @@ void DUT::reset()
     dut->reset = 0;
     cycle = 0;
     fault_count = 0;
-    if constexpr (HasFPDebugPorts<TargetTop>)
+    if constexpr (HasFPDebugPorts<TargetTop> && npc::HasF &&
+                  npc::HasDynamicFPRDebug)
     {
         mirror.SetFCSR(static_cast<std::uint64_t>(dut->debug_fcsr));
     }
@@ -490,12 +609,18 @@ void DUT::step()
     dut->clock = 0;
     dut->eval();
     // 写回在下一沿发生；无 --diff 时不增加 eval。
-    const bool debug_gpr_write{
-        DifftestIsEnabled() && static_cast<bool>(dut->debug_gpr_wen)};
-    const auto debug_gpr_write_address{
-        static_cast<std::size_t>(dut->debug_gpr_waddr)};
+    bool debug_gpr_write{false};
+    std::size_t debug_gpr_write_address{0};
+    if constexpr (npc::HasDiffTest)
+    {
+        debug_gpr_write =
+            DifftestIsEnabled() && static_cast<bool>(dut->debug_gpr_wen);
+        debug_gpr_write_address =
+            static_cast<std::size_t>(dut->debug_gpr_waddr);
+    }
     // 浮点写口与 GPR 同沿；旧 RTL 无端口时不实例化。
-    constexpr bool HasFP{HasFPDebugPorts<TargetTop>};
+    constexpr bool HasFP{HasFPDebugPorts<TargetTop> && npc::HasF &&
+                         npc::HasDynamicFPRDebug};
     bool debug_fpr_write{false};
     std::size_t debug_fpr_write_address{0};
     if constexpr (HasFP)
@@ -510,7 +635,10 @@ void DUT::step()
     // pre-edge 事件沿前采样；关闭的计数器 RTL 绑 0。端口映射由
     // npc.PerfTables 的 FillPerfSignalsPre 从 perf JSON 生成。
     npc::PerfSignals perf_signals{};
-    npc::FillPerfSignalsPre(dut, perf_signals);
+    if constexpr (npc::HasDicArchCounter)
+    {
+        npc::FillPerfSignalsPre(dut, perf_signals);
+    }
     dut->clock = 1;
     dut->eval();
     if (tracer)
@@ -537,6 +665,7 @@ void DUT::step()
 #endif
     }
     checkpoint.OnFork(cycle);
+    if constexpr (npc::HasDiffTest)
     if (debug_gpr_write)
     {
         if (debug_gpr_write_address > 0 &&
@@ -550,7 +679,8 @@ void DUT::step()
                 debug_gpr_write_value);
         }
     }
-    mirror.SetGPR(0, 0);
+    if constexpr (npc::HasDiffTest)
+        mirror.SetGPR(0, 0);
     if constexpr (HasFP)
     {
         if (debug_fpr_write)
@@ -567,7 +697,8 @@ void DUT::step()
         }
         mirror.SetFCSR(static_cast<std::uint64_t>(dut->debug_fcsr));
     }
-    mirror.SetPC(DebugArchPC(*dut));
+    if constexpr (npc::HasDiffTest)
+        mirror.SetPC(DebugArchPC(*dut));
 if constexpr (npc::HasDicArchCounter)
 {
     if (dut->debug_commit)
@@ -675,6 +806,7 @@ if constexpr (npc::HasDicArchCounter)
         DifftestTrapStep(*this);
     }
     }
+    if constexpr (npc::HasAnyObservability)
     if (dut->debug_access_fault)
     {
         // 连续 fault 只打前几条，防止日志撑爆磁盘。
@@ -773,11 +905,7 @@ npc::XWord DUT::ReadCachedPC() const noexcept
 }
 bool DUT::HasFPDebugState() const
 {
-    if constexpr (HasFPDebugPorts<TargetTop>)
-    {
-        return static_cast<bool>(dut->debug_fp_valid);
-    }
-    else
+    if constexpr (!HasFPDebugPorts<TargetTop>)
     {
         // 旧 RTL 无浮点调试口，告警后降级为整数/CSR 比对。
         static bool warned{false};
@@ -789,6 +917,14 @@ bool DUT::HasFPDebugState() const
             warned = true;
         }
         return false;
+    }
+    else if constexpr (!npc::HasF || !npc::HasDynamicFPRDebug)
+    {
+        return false;
+    }
+    else
+    {
+        return static_cast<bool>(dut->debug_fp_valid);
     }
 }
 std::expected<std::uint64_t, std::string>
@@ -846,19 +982,28 @@ npc::XWord DUT::ReadTrapTarget() const
 }
 DUT::RetireCSRState DUT::ReadRetireCSR() const
 {
-    return ReadCoreCSR(*dut, false);
+    if constexpr (npc::HasCSRTrace)
+        return ReadCoreCSR(*dut, false);
+    else
+        return {};
 }
 DUT::TrapCSRState DUT::ReadTrapCSR() const
 {
-    return ReadCoreCSR(*dut, true);
+    if constexpr (npc::HasCSRTrace)
+        return ReadCoreCSR(*dut, true);
+    else
+        return {};
 }
 bool DUT::HasTrapTvalDebugState() const noexcept
 {
-    return HasTrapTvalDebugPorts<TargetTop>;
+    if constexpr (npc::HasTrapTrace)
+        return HasTrapTvalDebugPorts<TargetTop>;
+    else
+        return false;
 }
 npc::XWord DUT::ReadTrapTval() const
 {
-    if constexpr (HasTrapTvalDebugPorts<TargetTop>)
+    if constexpr (npc::HasTrapTrace && HasTrapTvalDebugPorts<TargetTop>)
     {
         return DebugWord(
             *dut, dut->debug_trap_tval, dut->debug_trap_tval_hi);
@@ -870,30 +1015,38 @@ npc::XWord DUT::ReadTrapTval() const
 }
 std::uint32_t DUT::ReadTrapCause() const
 {
-    return static_cast<std::uint32_t>(dut->debug_trap_cause);
+    if constexpr (npc::HasTrapTrace)
+        return static_cast<std::uint32_t>(dut->debug_trap_cause);
+    else
+        return 0;
 }
 void DUT::RefreshCachedArchitecturalState()
 {
-    mirror.RefreshGPR([this](std::uint32_t index) {
-        return ReadPhysicalGPR(index);
-    });
-    dut->debug_gpr_raddr = 0;
-    if constexpr (HasFPDebugPorts<TargetTop>)
+    if constexpr (npc::HasDiffTest)
     {
-        if (static_cast<bool>(dut->debug_fp_valid))
+        mirror.RefreshGPR([this](std::uint32_t index) {
+            return ReadPhysicalGPR(index);
+        });
+        dut->debug_gpr_raddr = 0;
+        if constexpr (HasFPDebugPorts<TargetTop> && npc::HasF &&
+                      npc::HasDynamicFPRDebug)
         {
-            mirror.RefreshFPR([this](std::uint32_t index) {
-                return ReadPhysicalFPR(index);
-            });
-            dut->debug_fpr_raddr = 0;
+            if (static_cast<bool>(dut->debug_fp_valid))
+            {
+                mirror.RefreshFPR([this](std::uint32_t index) {
+                    return ReadPhysicalFPR(index);
+                });
+                dut->debug_fpr_raddr = 0;
+            }
+            dut->eval();
+            mirror.SetFCSR(static_cast<std::uint64_t>(dut->debug_fcsr));
         }
+        else
+        {
+            dut->eval();
+        }
+        mirror.SetPC(DebugArchPC(*dut));
     }
-    dut->eval();
-    if constexpr (HasFPDebugPorts<TargetTop>)
-    {
-        mirror.SetFCSR(static_cast<std::uint64_t>(dut->debug_fcsr));
-    }
-    mirror.SetPC(DebugArchPC(*dut));
 }
 std::expected<std::uint64_t, std::string> DUT::ReadMemory(std::uint64_t addr, std::size_t size)
 {
