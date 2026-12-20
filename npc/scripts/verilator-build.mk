@@ -40,11 +40,11 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/io/Output.ixx \
   $(NPC_CSRC_DIR)/unicode.ixx \
   $(NPC_CSRC_DIR)/ScopeExit.ixx \
-  $(NPC_CSRC_DIR)/sim/PerfSignals.ixx \
-  $(NPC_CSRC_DIR)/sim/PerfTypes.ixx \
-  $(NPC_CSRC_DIR)/sim/PerfTables.ixx \
-  $(NPC_CSRC_DIR)/DicArchCounterStats.ixx \
-  $(NPC_CSRC_DIR)/sim/PerfCounterDescriptors.ixx \
+  $(if $(filter y,$(NPC_PERF)),$(NPC_CSRC_DIR)/sim/PerfSignals.ixx) \
+  $(if $(filter y,$(NPC_PERF)),$(NPC_CSRC_DIR)/sim/PerfTypes.ixx) \
+  $(if $(filter y,$(NPC_PERF)),$(NPC_CSRC_DIR)/sim/PerfTables.ixx) \
+  $(if $(filter y,$(NPC_PERF)),$(NPC_CSRC_DIR)/DicArchCounterStats.ixx) \
+  $(if $(filter y,$(NPC_PERF)),$(NPC_CSRC_DIR)/sim/PerfCounterDescriptors.ixx) \
   $(NPC_CSRC_DIR)/NPCTrap.ixx \
   $(NPC_CSRC_DIR)/CLIOptions.ixx \
   $(NPC_CSRC_DIR)/SoCMemoryMap/AddressRange.ixx \
@@ -65,7 +65,7 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/elf/ELFNames.ixx \
   $(NPC_CSRC_DIR)/tools/expressions/ASTNode.ixx \
   $(NPC_CSRC_DIR)/sim/DebugStateMirror.ixx \
-  $(NPC_CSRC_DIR)/sim/PerfCounterAccumulator.ixx \
+  $(if $(filter y,$(NPC_PERF)),$(NPC_CSRC_DIR)/sim/PerfCounterAccumulator.ixx) \
   $(NPC_CSRC_DIR)/tools/expressions/NumberNode.ixx \
   $(NPC_CSRC_DIR)/tools/expressions/BinaryOpNode.ixx \
   $(NPC_CSRC_DIR)/tools/expressions/DereferenceNode.ixx \

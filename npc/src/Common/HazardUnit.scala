@@ -15,6 +15,8 @@ class HazardUnitIO extends Bundle {
   val EXIsCSR = Input(Bool())
   val LSUBusy = Input(Bool())
   val IDUStall = Output(Bool())
+  val IDUStallRaw = Output(Bool())
+  val IDUStallRawLoadUse = Output(Bool())
 }
 class HazardUnit extends Module {
   val io = IO(new HazardUnitIO)
@@ -36,4 +38,8 @@ class HazardUnit extends Module {
   io.IDUStall :=
     io.IDUValid && !io.IDUExceptionValid &&
       (LoadUseStall || CSRRawStall || BusyStall)
+  val RawStall =
+    io.IDUValid && !io.IDUExceptionValid && (LoadUseStall || CSRRawStall)
+  io.IDUStallRaw := RawStall
+  io.IDUStallRawLoadUse := RawStall && LoadUseStall
 }

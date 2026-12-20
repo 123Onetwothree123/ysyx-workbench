@@ -45,6 +45,10 @@ VM_PREFIX = $(OBJ_DIR)/V$(SOC_TOPNAME)
 
 CSRC_DIR=./csrc
 CSRCS=$(shell find $(CSRC_DIR) -path "$(CSRC_DIR)/tools/cachesim" -prune -o -name "*.cpp" -print 2>/dev/null)
+ifeq ($(NPC_PERF),y)
+else
+CSRCS := $(filter-out $(CSRC_DIR)/sim/PerfCounterAccumulator.cpp $(CSRC_DIR)/sim/PerfCounterDescriptors.cpp,$(CSRCS))
+endif
 
 # 完整 SoC 按固定 RV32E 参数生成。
 

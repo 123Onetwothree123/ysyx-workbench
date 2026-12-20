@@ -163,11 +163,13 @@ int main(int argc, char const *argv[])
     {
         result = NPCTrap::PrintResult(dut.GetCycle(), dut.GetInstructions());
     }
+#ifdef NPC_ENABLE_PERF
     if constexpr (npc::HasDicArchCounter)
     {
         NPCTrap::PrintDicArchCounterStatistics(
             dut.GetDicArchCounterStats(), dut.GetCycle(), dut.GetInstructions());
     }
+#endif
     // 收尾只执行一次，且须在所有 DUT 读取之后。
     return result;
 }

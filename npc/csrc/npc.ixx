@@ -3,7 +3,9 @@ export import npc.NPCConfig;
 export import npc.Output;
 export import npc.SimulationContext;
 export import npc.unicode;
+#ifdef NPC_ENABLE_PERF
 export import npc.DicArchCounterStats;
+#endif
 export import npc.NPCTrap;
 export import npc.CLIOptions;
 export import npc.ImageLoader;

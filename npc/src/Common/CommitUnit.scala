@@ -13,6 +13,7 @@ class CommitUnitIO extends Bundle {
   val LSUTrapCause = Input(UInt(32.W))
   val LSUTrapPC = Input(UInt(32.W))
   val LSUTrapTval = Input(UInt(32.W))
+  val LSUTrapCSR = Input(Bool())
   val LSUMretValid = Input(Bool())
   val LSUBusy = Input(Bool())
   val WBUValid = Input(Bool())
@@ -41,6 +42,11 @@ class CommitUnitIO extends Bundle {
   val TrapPC = Output(UInt(32.W))
   val TrapCause = Output(UInt(32.W))
   val TrapTval = Output(UInt(32.W))
+  val PerfRedirectBranch = Output(Bool())
+  val PerfRedirectFenceI = Output(Bool())
+  val PerfRedirectTrap = Output(Bool())
+  val PerfRedirectMret = Output(Bool())
+  val PerfInterruptTaken = Output(Bool())
 }
 class CommitUnit extends Module {
   val io = IO(new CommitUnitIO)
@@ -149,4 +155,9 @@ class CommitUnit extends Module {
   io.TrapPC := TrapPC
   io.TrapCause := TrapCause
   io.TrapTval := TrapTval
+  io.PerfRedirectBranch := EXURedirect && !io.EXUFenceI
+  io.PerfRedirectFenceI := EXURedirect && io.EXUFenceI
+  io.PerfRedirectTrap := MemTrap
+  io.PerfRedirectMret := MemMret
+  io.PerfInterruptTaken := WBUIRQ
 }

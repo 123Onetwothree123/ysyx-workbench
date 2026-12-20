@@ -2,7 +2,9 @@ module;
 export module npc.NPCTrap;
 import npc.NPCConfig;
 import std;
+#ifdef NPC_ENABLE_PERF
 import npc.DicArchCounterStats;
+#endif
 
 export class NPCTrap final
 {
@@ -16,8 +18,10 @@ public:
     [[nodiscard]] static npc::XWord GetPC() noexcept;
     [[nodiscard]] static std::uint32_t GetCode() noexcept;
     [[nodiscard]] static int PrintResult(std::size_t Cycles, std::size_t Instructions);
+#ifdef NPC_ENABLE_PERF
     static void PrintDicArchCounterStatistics(
         const DicArchCounterStats &stats,
         std::size_t total_cycles,
         std::size_t retired_instructions);
+#endif
 };

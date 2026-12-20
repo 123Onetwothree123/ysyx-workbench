@@ -52,6 +52,7 @@ simtest: $(NPC_VERILOG_PREREQ) $(VSRCS) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NV
 		CXX=$(CXX) LINK=$(CXX) \
 		NPC_USER_CXXFLAGS='$(USER_CXXFLAGS)' \
 		NPC_CSRC_DIR='$(abspath $(CSRC_DIR))' \
+		NPC_PERF='$(NPC_PERF)' \
 		STDLIB_LIBCXX='$(STDLIB_LIBCXX)' \
 		default
 # 功能开关变化时强制重新生成 Verilator 模型。
@@ -85,6 +86,7 @@ $(BIN): $(NPC_VERILOG_PREREQ) $(VSRCS) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVB
 		CXX=$(CXX) LINK=$(CXX) \
 		NPC_USER_CXXFLAGS='$(USER_CXXFLAGS)' \
 		NPC_CSRC_DIR='$(abspath $(CSRC_DIR))' \
+		NPC_PERF='$(NPC_PERF)' \
 		STDLIB_LIBCXX='$(STDLIB_LIBCXX)' \
 		default
 # arch-test / CI 通过递归 make 调用 run 时没有交互终端。SDB 在 EOF 上会

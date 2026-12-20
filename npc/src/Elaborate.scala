@@ -26,8 +26,14 @@ object Elaborate extends App {
       .map(_.trim.toLowerCase)
       .forall(value => value != "n" && value != "no" && value != "false" && value != "0")
 
+  private val enablePerf: Boolean =
+    sys.env
+      .get("NPC_PERF")
+      .map(_.trim.toLowerCase)
+      .forall(value => value != "n" && value != "no" && value != "false" && value != "0")
+
   emitVerilog(
-    new RISCV(enableDebug),
+    new RISCV(enableDebug, enablePerf),
     Array("--target-dir", targetDir),
     firtoolOptions
   )

@@ -38,6 +38,13 @@ object Config {
       .get("NPC_DEBUG")
       .map(_.trim.toLowerCase)
       .forall(value => value != "n" && value != "no" && value != "false" && value != "0")
+
+  def enablePerf: Boolean =
+    enableDebug &&
+      sys.env
+        .get("NPC_PERF")
+        .map(_.trim.toLowerCase)
+        .forall(value => value != "n" && value != "no" && value != "false" && value != "0")
 }
 
 /** ysyxSoC硬编码器件地址的只读契约导出

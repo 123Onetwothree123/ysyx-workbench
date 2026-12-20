@@ -3,7 +3,9 @@ module npc.NPCTrap;
 import npc.Output;
 import npc.NPCConfig;
 import npc.SimulationContext;
+#ifdef NPC_ENABLE_PERF
 import npc.PerfCounterDescriptors;
+#endif
 void NPCTrap::Halt(npc::XWord PC, std::uint32_t Code) noexcept
 {
     SimulationContext::Active().Trap().Halt(PC, Code);
@@ -49,6 +51,7 @@ int NPCTrap::PrintResult(std::size_t Cycles, std::size_t Instructions)
               haltPC, trap.code, Cycles, Instructions, ipc);
     return 1;
 }
+#ifdef NPC_ENABLE_PERF
 void NPCTrap::PrintDicArchCounterStatistics(
     const DicArchCounterStats &stats,
     std::size_t total_cycles,
@@ -64,3 +67,4 @@ void NPCTrap::PrintDicArchCounterStatistics(
         out.Info("{}", line);
     }
 }
+#endif

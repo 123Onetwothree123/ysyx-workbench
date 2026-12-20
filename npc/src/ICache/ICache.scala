@@ -26,6 +26,8 @@ class ICacheInterface(
   val PerfRefillRequest = Output(Bool())
   val PerfRefillResponse = Output(Bool())
   val PerfLineFill = Output(Bool())
+  val PerfRefillRequestActive = Output(Bool())
+  val PerfRefillResponseActive = Output(Bool())
 }
 class ICache(
     val Enable: Boolean = true,//预留下来一个使能参数先
@@ -112,6 +114,8 @@ class ICache(
   io.PerfRefillRequest := false.B
   io.PerfRefillResponse := false.B
   io.PerfLineFill := false.B
+  io.PerfRefillRequestActive := StateReg === StateRequest
+  io.PerfRefillResponseActive := StateReg === StateResponse
   when(io.kill || io.flush) {
     ResponseValidReg := false.B
     ResponseFaultReg := false.B

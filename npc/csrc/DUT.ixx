@@ -2,9 +2,13 @@ export module npc.DUT;
 export import TargetTop;
 import npc.NPCConfig;
 import std;
+#ifdef NPC_ENABLE_PERF
 import npc.DicArchCounterStats;
+#endif
 import npc.DebugStateMirror;
+#ifdef NPC_ENABLE_PERF
 import npc.PerfCounterAccumulator;
+#endif
 import npc.SimulationContext;
 import npc.CSRSnapshot;
 
@@ -19,7 +23,9 @@ private:
     std::size_t cycle{0};
 
     std::size_t instructions{0};
+#ifdef NPC_ENABLE_PERF
     npc::PerfCounterAccumulator perf;
+#endif
     std::size_t fault_count{0}; // AXI fault 打印限流计数
     bool finalized{false};
     bool heartbeat{false};
@@ -50,7 +56,9 @@ public:
     void reset();
     std::size_t GetCycle() const;
     std::size_t GetInstructions() const;
+#ifdef NPC_ENABLE_PERF
     [[nodiscard]] const DicArchCounterStats &GetDicArchCounterStats() const noexcept;
+#endif
     // 读口统一返回 XWord。
     [[nodiscard]] std::expected<npc::XWord, std::string> ReadGPR(std::uint32_t index);
     [[nodiscard]] std::expected<npc::XWord, std::string> ReadPC();

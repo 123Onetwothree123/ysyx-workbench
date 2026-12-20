@@ -17,6 +17,7 @@ class EXUIO extends Bundle {
   val EXURedirectTarget = Output(UInt(32.W))
   val EXUFenceI = Output(Bool())
   val EXUReady = Output(Bool())
+  val PerfBranchTaken = Output(Bool())
 }
 class EXU extends Module {
   val io = IO(new EXUIO)
@@ -190,4 +191,5 @@ class EXU extends Module {
   )
   io.EXUFenceI := OutputValid && FenceIEvent
   io.EXUReady := OutputValid && io.out.ready
+  io.PerfBranchTaken := io.EXUReady && !ExceptionValid && BranchTaken
 }

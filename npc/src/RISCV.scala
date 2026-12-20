@@ -1,8 +1,8 @@
 package RISCV
 import chisel3._
 import chisel3.util._
-class RISCV(val EnableDebug: Boolean = true) extends Module {
-  val io = IO(new RISCVIO(EnableDebug))
+class RISCV(val EnableDebug: Boolean = true, val EnablePerf: Boolean = true) extends Module {
+  val io = IO(new RISCVIO(EnableDebug, EnablePerf))
   val IFUModule = Module(new IFU)
   val IDUModule = Module(new IDU)
   val EXUModule = Module(new EXU)
@@ -112,6 +112,7 @@ class RISCV(val EnableDebug: Boolean = true) extends Module {
   CommitUnitModule.io.LSUTrapCause := LSUModule.io.LSUTrapCause
   CommitUnitModule.io.LSUTrapPC := LSUModule.io.LSUTrapPC
   CommitUnitModule.io.LSUTrapTval := LSUModule.io.LSUTrapTval
+  CommitUnitModule.io.LSUTrapCSR := LSUModule.io.LSUTrapCSR
   CommitUnitModule.io.LSUMretValid := LSUModule.io.LSUMretValid
   CommitUnitModule.io.LSUBusy := LSUModule.io.LSUBusy
   CommitUnitModule.io.WBUValid := WBUModule.io.WBUValid
@@ -239,6 +240,96 @@ class RISCV(val EnableDebug: Boolean = true) extends Module {
     io.debug.get.TrapMtvec := CSRModule.io.mtvec
     io.debug.get.TrapMepc := CSRModule.io.mepc
     io.debug.get.TrapMcause := CSRModule.io.mcause
-    io.perf.get := 0.U.asTypeOf(new PerfIO)
+    if (EnablePerf) {
+      val Perf = io.perf.get
+      val ExuInput = EXUModule.io.in.bits
+      val ExuOutput = EXUModule.io.out.bits
+      val ExuCommit = EXUModule.io.EXUReady && !ExuOutput.ExceptionValid &&
+        !CommitUnitModule.io.TrapCommit
+      val ExuAluEligible = ExuCommit && !ExuInput.MemoryValid &&
+        !ExuInput.IsCSR && !ExuInput.IsBranch && !ExuInput.IsJal &&
+        !ExuInput.IsJalr && !ExuInput.IsEcall && !ExuInput.IsEbreak &&
+        !ExuInput.IsMret && !ExuInput.IsFence && !ExuInput.IsFenceI
+      Perf.exu_event_kind := Mux(
+        !ExuCommit,
+        0.U(3.W),
+        Mux(
+          ExuInput.MemoryValid,
+          2.U(3.W),
+          Mux(
+            ExuInput.IsCSR,
+            3.U(3.W),
+            Mux(
+              ExuInput.IsJal,
+              5.U(3.W),
+              Mux(
+                ExuInput.IsJalr,
+                6.U(3.W),
+                Mux(
+                  ExuInput.IsBranch,
+                  4.U(3.W),
+                  Mux(ExuAluEligible, 1.U(3.W), 0.U(3.W))
+                )
+              )
+            )
+          )
+        )
+      )
+      val IllegalInst =
+        CommitUnitModule.io.TrapCommit &&
+          CommitUnitModule.io.TrapCause === 2.U(32.W)
+      val IrqPending =
+        (io.interrupt || io.UARTIRQ) && CSRModule.io.mstatus(3)
+      Perf.ifu_fetch :=
+        ICacheModule.io.ResponseValid && IFUModule.io.ResponseReady
+      Perf.exu_done := EXUModule.io.EXUReady
+      Perf.lsu_load := LSUModule.io.PerfLoad
+      Perf.lsu_store := LSUModule.io.PerfStore
+      Perf.ifu_stall_pipeline :=
+        ICacheModule.io.ResponseValid && !IFUModule.io.ResponseReady
+      Perf.ifu_stall_ar := ICacheModule.io.PerfRefillRequestActive
+      Perf.ifu_stall_r := ICacheModule.io.PerfRefillResponseActive
+      Perf.ifu_stall_idle := !IFUModule.io.FetchValid
+      Perf.lsu_load_active := LSUModule.io.PerfLoadActive
+      Perf.lsu_store_active := LSUModule.io.PerfStoreActive
+      Perf.lsu_stall_read_ar := LSUModule.io.PerfStallReadAR
+      Perf.lsu_stall_read_r := LSUModule.io.PerfStallReadR
+      Perf.lsu_stall_write_b := LSUModule.io.PerfStallWriteB
+      Perf.icache_hit := ICacheModule.io.PerfHit
+      Perf.icache_miss := ICacheModule.io.PerfMiss
+      Perf.idu_stall_raw := HazardUnitModule.io.IDUStallRaw
+      Perf.idu_stall_raw_loaduse := HazardUnitModule.io.IDUStallRawLoadUse
+      Perf.branch_taken :=
+        EXUModule.io.PerfBranchTaken && !CommitUnitModule.io.TrapCommit
+      Perf.fence_op := EXUModule.io.EXUReady &&
+        !CommitUnitModule.io.TrapCommit &&
+        (ExuInput.IsFence || ExuInput.IsFenceI)
+      Perf.system_op := EXUModule.io.EXUReady &&
+        !CommitUnitModule.io.TrapCommit &&
+        (ExuInput.IsEcall || ExuInput.IsEbreak || ExuInput.IsMret)
+      Perf.icache_refill := ICacheModule.io.PerfRefillRequest
+      Perf.external_irq := io.interrupt || io.UARTIRQ
+      Perf.interrupt_taken := CommitUnitModule.io.PerfInterruptTaken
+      Perf.csr_write := LSUModule.io.CSRWriteEnable
+      Perf.redirect_branch := CommitUnitModule.io.PerfRedirectBranch
+      Perf.redirect_fence_i := CommitUnitModule.io.PerfRedirectFenceI
+      Perf.redirect_trap := CommitUnitModule.io.PerfRedirectTrap
+      Perf.redirect_mret := CommitUnitModule.io.PerfRedirectMret
+      Perf.illegal_inst := IllegalInst
+      Perf.axi_stall :=
+        (io.master.arvalid && !io.master.arready) ||
+          (io.master.awvalid && !io.master.awready) ||
+          (io.master.rvalid && !io.master.rready) ||
+          (io.master.wvalid && !io.master.wready) ||
+          (io.master.bvalid && !io.master.bready)
+      Perf.axi_error :=
+        (io.master.rvalid && io.master.rready && io.master.rresp =/= 0.U) ||
+          (io.master.bvalid && io.master.bready && io.master.bresp =/= 0.U)
+      Perf.csr_illegal := IllegalInst && LSUModule.io.LSUTrapCSR
+      Perf.icache_line_fill := ICacheModule.io.PerfLineFill
+      Perf.irq_pending := IrqPending
+      Perf.issue_occupancy := EXUModule.io.in.valid
+      Perf.retire_occupancy := LSUModule.io.in.valid
+    }
   }
 }

@@ -19,8 +19,16 @@ class LSUIO extends Bundle {
   val LSUTrapCause = Output(UInt(32.W))
   val LSUTrapPC = Output(UInt(32.W))
   val LSUTrapTval = Output(UInt(32.W))
+  val LSUTrapCSR = Output(Bool())
   val LSUMretValid = Output(Bool())
   val LSUBusy = Output(Bool())
+  val PerfLoad = Output(Bool())
+  val PerfStore = Output(Bool())
+  val PerfLoadActive = Output(Bool())
+  val PerfStoreActive = Output(Bool())
+  val PerfStallReadAR = Output(Bool())
+  val PerfStallReadR = Output(Bool())
+  val PerfStallWriteB = Output(Bool())
 }
 object LSUState extends ChiselEnum {
   val idle, ReadRequest, ReadResponse, WriteAddress, WriteData, WriteResponse,
@@ -146,6 +154,22 @@ class LSU extends Module {
       io.in.bits.MemoryValid
   io.LSUBusy := InputMemoryInstruction ||
     (InstructionValidRegister && InstructionMessageRegister.MemoryValid)
+  val PerfMemoryActive = InstructionValidRegister &&
+    InstructionMessageRegister.MemoryValid &&
+    StateRegister =/= LSUState.idle
+  val IsCSRInstruction =
+    InstructionMessageRegister.instruction(6, 0) === "b1110011".U &&
+      InstructionMessageRegister.instruction(13, 12) =/= 0.U(2.W)
+  io.LSUTrapCSR := IsCSRInstruction
+  io.PerfLoad :=
+    StateRegister === LSUState.ReadResponse && io.LSUReadResponse.valid
+  io.PerfStore :=
+    StateRegister === LSUState.WriteResponse && io.LSUWriteResponse.valid
+  io.PerfLoadActive := PerfMemoryActive && !InstructionMessageRegister.MemoryWrite
+  io.PerfStoreActive := PerfMemoryActive && InstructionMessageRegister.MemoryWrite
+  io.PerfStallReadAR := StateRegister === LSUState.ReadRequest
+  io.PerfStallReadR := StateRegister === LSUState.ReadResponse
+  io.PerfStallWriteB := StateRegister === LSUState.WriteResponse
   when(CaptureInstruction) {
     InstructionMessageRegister := io.in.bits
     InstructionValidRegister := true.B

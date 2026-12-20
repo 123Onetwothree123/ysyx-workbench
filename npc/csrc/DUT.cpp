@@ -13,7 +13,9 @@ import npc.CSRSnapshot;
 import Platform;
 import npc.Output;
 import npc.NPCConfig;
+#ifdef NPC_ENABLE_PERF
 import npc.PerfTables;
+#endif
 import npc.trace.mtrace;
 import npc.difftest.difftest;
 import npc.ysyxSoC;
@@ -253,10 +255,9 @@ void DUT::reset()
         debug_memory_writes.clear();
     }
     instructions = 0;
-    if constexpr (npc::HasDicArchCounter)
-    {
-        perf.Reset();
-    }
+#ifdef NPC_ENABLE_PERF
+    perf.Reset();
+#endif
 }
 void DUT::step()
 {
@@ -271,11 +272,10 @@ void DUT::step()
         tracer->Dump(cycle * 2);
     // pre-edge 事件沿前采样；只有 run-perf 构建才实例化 perf 端口读取。
     // 端口映射由 npc.PerfSignals 的单一信号表生成。
+#ifdef NPC_ENABLE_PERF
     npc::PerfSignals perf_signals{};
-    if constexpr (npc::HasDicArchCounter)
-    {
-        npc::FillPerfSignalsPre(dut, perf_signals);
-    }
+    npc::FillPerfSignalsPre(dut, perf_signals);
+#endif
     dut->clock = 1;
     dut->eval();
     if (tracer)
@@ -306,11 +306,10 @@ void DUT::step()
     {
         ++instructions;
     }
-    if constexpr (npc::HasDicArchCounter)
-    {
-        npc::FillPerfSignalsPost(dut, perf_signals);
-        perf.Sample(perf_signals);
-    }
+#ifdef NPC_ENABLE_PERF
+    npc::FillPerfSignalsPost(dut, perf_signals);
+    perf.Sample(perf_signals);
+#endif
     if constexpr (npc::HasSDB)
     {
     // 仅成功退休的 store 进入 live-memory shadow。
@@ -428,10 +427,12 @@ std::size_t DUT::GetInstructions() const
 {
     return instructions;
 }
+#ifdef NPC_ENABLE_PERF
 const DicArchCounterStats &DUT::GetDicArchCounterStats() const noexcept
 {
     return perf.Stats();
 }
+#endif
 std::expected<npc::XWord, std::string> DUT::ReadGPR(std::uint32_t index)
 {
     if (const auto check{npc::CheckGPRIndex(index)}; !check)
