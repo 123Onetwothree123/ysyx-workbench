@@ -51,7 +51,7 @@ VINCDIRS = $(YSYXSOC_PERIP_INCDIRS)
 VM_PREFIX = $(OBJ_DIR)/V$(SOC_TOPNAME)
 
 CSRC_DIR=./csrc
-CSRCS=$(shell find $(CSRC_DIR) -path "$(CSRC_DIR)/tools/cachesim" -prune -o -name "*.cpp" -print 2>/dev/null)
+CSRCS=$(shell find $(CSRC_DIR) -name "*.cpp" -print 2>/dev/null)
 ifeq ($(NPC_PERF),y)
 else
 CSRCS := $(filter-out $(CSRC_DIR)/sim/PerfCounterAccumulator.cpp $(CSRC_DIR)/sim/PerfCounterDescriptors.cpp,$(CSRCS))
