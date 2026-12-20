@@ -17,7 +17,6 @@ export enum class CounterSampleKind : std::uint8_t
 // 文本输出的分组；None 表示该计数器只参与派生行，不单独成行。
 export enum class PrintGroup : std::uint8_t
 {
-    None,
     ReportTitle,
     Overview,
     Ratio,
@@ -30,7 +29,6 @@ export enum class PrintGroup : std::uint8_t
     InstructionMix,
     CacheDetail,
     Interrupt,
-    WriteBuffer,
     CSR,
     QueueBubble,
     LSUFSM,
@@ -62,8 +60,6 @@ export constexpr std::string_view PrintGroupTitle(PrintGroup group) noexcept
         return "缓存细节:";
     case PrintGroup::Interrupt:
         return "中断:";
-    case PrintGroup::WriteBuffer:
-        return "写缓冲:";
     case PrintGroup::QueueBubble:
         return "队列/气泡:";
     case PrintGroup::LSUFSM:
@@ -72,7 +68,6 @@ export constexpr std::string_view PrintGroupTitle(PrintGroup group) noexcept
         return "LSU状态占用分解(非纯AXI stall，B等待可后台重叠):";
     case PrintGroup::ICache:
         return "ICache 性能:";
-    case PrintGroup::None:
     case PrintGroup::Overview:
     case PrintGroup::Trap:
     case PrintGroup::CSR:

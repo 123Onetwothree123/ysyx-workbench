@@ -74,13 +74,9 @@ class RISCV(idBits: Int) extends BlackBox {
     val io_perf_exu_done   = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_lsu_load   = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_lsu_store  = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_alu_op     = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_mem_op     = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_csr_op     = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_branch_op  = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_exu_event_kind = if (Config.enableDebug) Some(Output(UInt(3.W))) else None
     val io_perf_ifu_stall_pipeline = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_ifu_stall_axi      = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_ifu_stall_redirect = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_execution_active   = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_lsu_active         = if (Config.enableDebug) Some(Output(Bool())) else None
@@ -92,7 +88,6 @@ class RISCV(idBits: Int) extends BlackBox {
     val io_perf_lsu_store_active   = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_lsu_stall_read_ar  = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_lsu_stall_read_r   = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_lsu_stall_write_req = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_lsu_stall_write_b  = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_icache_hit         = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_icache_miss        = if (Config.enableDebug) Some(Output(Bool())) else None
@@ -100,7 +95,6 @@ class RISCV(idBits: Int) extends BlackBox {
     val io_perf_idu_stall_raw_loaduse = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_idu_stall_raw_alu     = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_exu_idle_noinput      = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_mem_waitslot          = if (Config.enableDebug) Some(Output(Bool())) else None
     // 完整 DIC 架构计数器事件 ABI：与 npc/src/IO.scala
     // 同名、同宽，full-SoC 不再只导出早期的一小部分事件。
     val io_perf_axi_ar = if (Config.enableDebug) Some(Output(Bool())) else None
@@ -108,19 +102,12 @@ class RISCV(idBits: Int) extends BlackBox {
     val io_perf_axi_r = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_axi_w = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_axi_b = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_load_op = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_store_op = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_branch_taken = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_branch_not_taken = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_fence_op = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_system_op = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_icache_refill = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_timer_irq = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_external_irq = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_interrupt_taken = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_wbuf_full = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_wbuf_drain = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_csr_read = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_csr_write = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_redirect_branch = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_redirect_fence_i = if (Config.enableDebug) Some(Output(Bool())) else None
@@ -130,13 +117,8 @@ class RISCV(idBits: Int) extends BlackBox {
     val io_perf_axi_stall = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_axi_error = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_csr_illegal = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_plic_claim = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_plic_complete = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_flush_cycle = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_wbuf_count = if (Config.enableDebug) Some(Output(UInt(5.W))) else None
-    val io_perf_uncached_access = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_irq_pending = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_wfi_inst = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_bubble_cycle = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_issue_occupancy = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_retire_occupancy = if (Config.enableDebug) Some(Output(Bool())) else None
@@ -255,8 +237,6 @@ class CPU(idBits: Int)(implicit p: Parameters) extends LazyModule {
     connect(debug_trap_mepc, cpu.io.io_debug_TrapMepc)
     connect(debug_trap_mcause, cpu.io.io_debug_TrapMcause)
     // 性能计数器
-    val perf_mem_waitslot = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_mem_waitslot, cpu.io.io_perf_mem_waitslot)
     val perf_ifu_fetch = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_ifu_fetch, cpu.io.io_perf_ifu_fetch)
     val perf_exu_done = Option.when(Config.enableDebug)(IO(Output(Bool())))
@@ -265,20 +245,12 @@ class CPU(idBits: Int)(implicit p: Parameters) extends LazyModule {
     connect(perf_lsu_load, cpu.io.io_perf_lsu_load)
     val perf_lsu_store = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_lsu_store, cpu.io.io_perf_lsu_store)
-    val perf_alu_op = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_alu_op, cpu.io.io_perf_alu_op)
     val perf_mem_op = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_mem_op, cpu.io.io_perf_mem_op)
-    val perf_csr_op = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_csr_op, cpu.io.io_perf_csr_op)
-    val perf_branch_op = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_branch_op, cpu.io.io_perf_branch_op)
     val perf_exu_event_kind = Option.when(Config.enableDebug)(IO(Output(UInt(3.W))))
     connect(perf_exu_event_kind, cpu.io.io_perf_exu_event_kind)
     val perf_ifu_stall_pipeline = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_ifu_stall_pipeline, cpu.io.io_perf_ifu_stall_pipeline)
-    val perf_ifu_stall_axi = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_ifu_stall_axi, cpu.io.io_perf_ifu_stall_axi)
     val perf_ifu_stall_redirect = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_ifu_stall_redirect, cpu.io.io_perf_ifu_stall_redirect)
     val perf_execution_active = Option.when(Config.enableDebug)(IO(Output(Bool())))
@@ -301,8 +273,6 @@ class CPU(idBits: Int)(implicit p: Parameters) extends LazyModule {
     connect(perf_lsu_stall_read_ar, cpu.io.io_perf_lsu_stall_read_ar)
     val perf_lsu_stall_read_r = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_lsu_stall_read_r, cpu.io.io_perf_lsu_stall_read_r)
-    val perf_lsu_stall_write_req = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_lsu_stall_write_req, cpu.io.io_perf_lsu_stall_write_req)
     val perf_lsu_stall_write_b = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_lsu_stall_write_b, cpu.io.io_perf_lsu_stall_write_b)
     val perf_icache_hit = Option.when(Config.enableDebug)(IO(Output(Bool())))
@@ -328,32 +298,18 @@ class CPU(idBits: Int)(implicit p: Parameters) extends LazyModule {
     connect(perf_axi_w, cpu.io.io_perf_axi_w)
     val perf_axi_b = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_axi_b, cpu.io.io_perf_axi_b)
-    val perf_load_op = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_load_op, cpu.io.io_perf_load_op)
-    val perf_store_op = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_store_op, cpu.io.io_perf_store_op)
     val perf_branch_taken = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_branch_taken, cpu.io.io_perf_branch_taken)
-    val perf_branch_not_taken = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_branch_not_taken, cpu.io.io_perf_branch_not_taken)
     val perf_fence_op = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_fence_op, cpu.io.io_perf_fence_op)
     val perf_system_op = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_system_op, cpu.io.io_perf_system_op)
     val perf_icache_refill = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_icache_refill, cpu.io.io_perf_icache_refill)
-    val perf_timer_irq = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_timer_irq, cpu.io.io_perf_timer_irq)
     val perf_external_irq = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_external_irq, cpu.io.io_perf_external_irq)
     val perf_interrupt_taken = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_interrupt_taken, cpu.io.io_perf_interrupt_taken)
-    val perf_wbuf_full = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_wbuf_full, cpu.io.io_perf_wbuf_full)
-    val perf_wbuf_drain = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_wbuf_drain, cpu.io.io_perf_wbuf_drain)
-    val perf_csr_read = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_csr_read, cpu.io.io_perf_csr_read)
     val perf_csr_write = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_csr_write, cpu.io.io_perf_csr_write)
     val perf_redirect_branch = Option.when(Config.enableDebug)(IO(Output(Bool())))
@@ -372,20 +328,10 @@ class CPU(idBits: Int)(implicit p: Parameters) extends LazyModule {
     connect(perf_axi_error, cpu.io.io_perf_axi_error)
     val perf_csr_illegal = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_csr_illegal, cpu.io.io_perf_csr_illegal)
-    val perf_plic_claim = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_plic_claim, cpu.io.io_perf_plic_claim)
-    val perf_plic_complete = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_plic_complete, cpu.io.io_perf_plic_complete)
     val perf_flush_cycle = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_flush_cycle, cpu.io.io_perf_flush_cycle)
-    val perf_wbuf_count = Option.when(Config.enableDebug)(IO(Output(UInt(5.W))))
-    connect(perf_wbuf_count, cpu.io.io_perf_wbuf_count)
-    val perf_uncached_access = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_uncached_access, cpu.io.io_perf_uncached_access)
     val perf_irq_pending = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_irq_pending, cpu.io.io_perf_irq_pending)
-    val perf_wfi_inst = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_wfi_inst, cpu.io.io_perf_wfi_inst)
     val perf_bubble_cycle = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_bubble_cycle, cpu.io.io_perf_bubble_cycle)
     val perf_issue_occupancy = Option.when(Config.enableDebug)(IO(Output(Bool())))

@@ -18,21 +18,9 @@ inline std::size_t SampleField(const PerfSignals &signals) noexcept
 {
     return static_cast<std::size_t>(signals.*Member);
 }
-inline std::size_t Sample_AluActive(const PerfSignals &s) noexcept
-{
-    return s.execution_active && s.alu_op ? 1U : 0U;
-}
 inline std::size_t Sample_MemActive(const PerfSignals &s) noexcept
 {
     return s.execution_active && s.mem_op ? 1U : 0U;
-}
-inline std::size_t Sample_CSRActive(const PerfSignals &s) noexcept
-{
-    return s.execution_active && s.csr_op ? 1U : 0U;
-}
-inline std::size_t Sample_BranchActive(const PerfSignals &s) noexcept
-{
-    return s.execution_active && s.branch_op ? 1U : 0U;
 }
 }
 
@@ -48,23 +36,17 @@ inline std::size_t Sample_BranchActive(const PerfSignals &s) noexcept
     X(JALOperation, EVENT, PerfEventJAL, "jal_operation", Overview, "  其中 jal指令") \
     X(JALROperation, EVENT, PerfEventJALR, "jalr_operation", Overview, "  其中 jalr指令") \
     X(InstructionFetchStallPipeline, SIGNAL, ifu_stall_pipeline, "instruction_fetch_stall_pipeline", IFU, "响应有效但下游未接受") \
-    X(InstructionFetchStallAXI, SIGNAL, ifu_stall_axi, "instruction_fetch_stall_axi", IFU, "ICache refill AR/R状态合计") \
     X(InstructionFetchStallAR, SIGNAL, ifu_stall_ar, "instruction_fetch_stall_ar", IFU, "  ICache refill处于AR请求状态(含握手拍)") \
     X(InstructionFetchStallR, SIGNAL, ifu_stall_r, "instruction_fetch_stall_r", IFU, "  ICache refill处于R响应状态(含传输拍)") \
     X(InstructionFetchStallRedirect, SIGNAL, ifu_stall_redirect, "instruction_fetch_stall_redirect", IFU, "控制流重定向事件") \
     X(InstructionFetchStallIdle, SIGNAL, ifu_stall_idle, "instruction_fetch_stall_idle", IFU, "IFU空闲(无取指请求)") \
-    X(ExecutionActiveCycle, SIGNAL, execution_active, "execution_active_cycle", None, "") \
     X(EXUStallLSU, SIGNAL, exu_stall_lsu, "exu_stall_lsu", EXU, "EXU下游/顺序等待") \
-    X(ArithmeticOperationActiveCycle, DERIVED, AluActive, "arithmetic_operation_active_cycle", None, "") \
     X(MemoryAccessOperationActiveCycle, DERIVED, MemActive, "memory_access_operation_active_cycle", Ratio, "访存类指令在EXU输入端驻留摊销") \
-    X(ControlStatusRegisterOperationActiveCycle, DERIVED, CSRActive, "control_status_register_operation_active_cycle", None, "") \
-    X(BranchOperationActiveCycle, DERIVED, BranchActive, "branch_operation_active_cycle", None, "") \
     X(LoadStoreUnitActiveCycle, SIGNAL, lsu_active, "load_store_unit_active_cycle", LSUFSM, "平均FSM占用") \
     X(LoadStoreUnitLoadActiveCycle, SIGNAL, lsu_load_active, "load_store_unit_load_active_cycle", LSUFSM, "  读FSM占用") \
     X(LoadStoreUnitStoreActiveCycle, SIGNAL, lsu_store_active, "load_store_unit_store_active_cycle", LSUFSM, "  写FSM占用") \
     X(LSUStallReadAR, SIGNAL, lsu_stall_read_ar, "lsu_stall_read_ar", LSUState, "  LSU读请求状态") \
     X(LSUStallReadR, SIGNAL, lsu_stall_read_r, "lsu_stall_read_r", LSUState, "  LSU读响应状态") \
-    X(LSUStallWriteRequest, SIGNAL, lsu_stall_write_req, "lsu_stall_write_req", LSUState, "  写缓冲无空位") \
     X(LSUStallWriteB, SIGNAL, lsu_stall_write_b, "lsu_stall_write_b", LSUState, "  写响应在途(可后台重叠)") \
     X(ICacheHit, SIGNAL, icache_hit, "icache_hit", ICache, "  命中") \
     X(ICacheMiss, SIGNAL, icache_miss, "icache_miss", ICache, "  缺失") \
@@ -73,25 +55,17 @@ inline std::size_t Sample_BranchActive(const PerfSignals &s) noexcept
     X(IDUStallRawALU, SIGNAL, idu_stall_raw_alu, "idu_stall_raw_alu", IDU, "  非load的未就绪依赖(其它写者)") \
     X(EXUIdleNoInput, SIGNAL, exu_idle_noinput, "exu_idle_noinput", EXU, "EXU空转无输入(上游供给不足)") \
     X(TrapCount, SIGNAL, trap_valid, "trap_count", Trap, "异常/中断提交") \
-    X(MemWaitSlot, SIGNAL, mem_waitslot, "mem_waitslot", EXU, "EX/MEM等待槽占用(5级拆分买到的访存重叠)") \
     X(AXIReadAddress, SIGNAL, axi_ar, "axi_ar", AXI, "AR") \
     X(AXIWriteAddress, SIGNAL, axi_aw, "axi_aw", AXI, "AW") \
     X(AXIReadData, SIGNAL, axi_r, "axi_r", AXI, "R") \
     X(AXIWriteData, SIGNAL, axi_w, "axi_w", AXI, "W") \
     X(AXIWriteResponse, SIGNAL, axi_b, "axi_b", AXI, "B") \
-    X(LoadOperation, SIGNAL, load_op, "load_op", InstructionMix, "load") \
-    X(StoreOperation, SIGNAL, store_op, "store_op", InstructionMix, "store") \
     X(BranchTaken, SIGNAL, branch_taken, "branch_taken", ControlFlow, "taken") \
-    X(BranchNotTaken, SIGNAL, branch_not_taken, "branch_not_taken", ControlFlow, "not-taken") \
     X(FenceOperation, SIGNAL, fence_op, "fence_op", InstructionMix, "fence") \
     X(SystemOperation, SIGNAL, system_op, "system_op", InstructionMix, "system") \
     X(ICacheRefill, SIGNAL, icache_refill, "icache_refill", CacheDetail, "ICache") \
-    X(TimerIRQ, SIGNAL, timer_irq, "timer_irq", Interrupt, "timer") \
     X(ExternalIRQ, SIGNAL, external_irq, "external_irq", Interrupt, "external") \
     X(InterruptTaken, SIGNAL, interrupt_taken, "interrupt_taken", Interrupt, "  实际进入中断") \
-    X(WriteBufferFull, SIGNAL, wbuf_full, "wbuf_full", WriteBuffer, "无空位") \
-    X(WriteBufferDrain, SIGNAL, wbuf_drain, "wbuf_drain", WriteBuffer, "排空") \
-    X(CSRRead, SIGNAL, csr_read, "csr_read", CSR, "CSR") \
     X(CSRWrite, SIGNAL, csr_write, "csr_write", CSR, "CSR写") \
     X(RedirectBranch, SIGNAL, redirect_branch, "redirect_branch", ControlFlow, "重定向branch") \
     X(RedirectFenceI, SIGNAL, redirect_fence_i, "redirect_fence_i", ControlFlow, "重定向fence.i") \
@@ -101,17 +75,12 @@ inline std::size_t Sample_BranchActive(const PerfSignals &s) noexcept
     X(AXIStallCycle, SIGNAL, axi_stall, "axi_stall_cycle", AXI, "stall") \
     X(AXIError, SIGNAL, axi_error, "axi_error", AXI, "error") \
     X(CSRIllegal, SIGNAL, csr_illegal, "csr_illegal", CSR, "CSR 非法") \
-    X(PLICClaim, SIGNAL, plic_claim, "plic_claim", Interrupt, "PLIC claim") \
-    X(PLICComplete, SIGNAL, plic_complete, "plic_complete", Interrupt, "PLIC_complete") \
     X(FlushCycle, SIGNAL, flush_cycle, "flush_cycle", InstructionMix, "  流水线冲刷周期") \
-    X(UncachedAccess, SIGNAL, uncached_access, "uncached_access", CacheDetail, "  非缓存/MMIO完成访问") \
-    X(WriteBufferOccupancyCycle, SIGNAL, wbuf_count, "wbuf_occupancy_cycle", WriteBuffer, "  平均占用") \
     X(ICacheLineFill, SIGNAL, icache_line_fill, "icache_line_fill", CacheDetail, "ICache行填充") \
     X(InterruptPendingCycle, SIGNAL, irq_pending, "interrupt_pending_cycle", Interrupt, "  pending周期") \
     X(InterruptLatencyCycle, LATENCY, 0, "interrupt_latency_cycle", Interrupt, "平均/最大 pending→trap 延迟") \
     X(InterruptLatencyMax, LATENCY, 0, "interrupt_latency_max", Interrupt, "最大 pending→trap 延迟") \
     X(InterruptLatencyCount, LATENCY, 0, "interrupt_latency_count", Interrupt, "pending→trap 延迟样本数") \
-    X(WFIInstruction, SIGNAL, wfi_inst, "wfi_inst", InstructionMix, "  WFI 指令(按NOP执行)") \
     X(IssueOccupancyCycle, SIGNAL, issue_occupancy, "issue_occupancy_cycle", QueueBubble, "  EXU输入槽占用率") \
     X(RetireOccupancyCycle, SIGNAL, retire_occupancy, "retire_occupancy_cycle", QueueBubble, "  EXU输出/退休槽占用率") \
     X(BubbleCycle, SIGNAL, bubble_cycle, "bubble_cycle", QueueBubble, "  EXU输入气泡占比")

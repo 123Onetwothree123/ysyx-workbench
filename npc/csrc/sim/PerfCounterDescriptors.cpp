@@ -144,8 +144,6 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
     {
         b.CycleShare(b.Label(CounterId::InstructionFetchStallPipeline),
                      CounterId::InstructionFetchStallPipeline, TotalCycles);
-        b.CycleShare(b.Label(CounterId::InstructionFetchStallAXI),
-                     CounterId::InstructionFetchStallAXI, TotalCycles);
         b.CycleShare(b.Label(CounterId::InstructionFetchStallAR),
                      CounterId::InstructionFetchStallAR, TotalCycles);
         b.CycleShare(b.Label(CounterId::InstructionFetchStallR),
@@ -164,8 +162,6 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
                      TotalCycles);
         b.CycleShare(b.Label(CounterId::EXUIdleNoInput),
                      CounterId::EXUIdleNoInput, TotalCycles);
-        b.CycleShare(b.Label(CounterId::MemWaitSlot), CounterId::MemWaitSlot,
-                     TotalCycles);
     }
     b.Blank();
     b.Group(PrintGroup::IDU);
@@ -184,9 +180,7 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
         "{}: {} 次", b.Label(CounterId::TrapCount), b.Value(CounterId::TrapCount)));
     b.Blank();
     b.Group(PrintGroup::ControlFlow);
-    b.Counters(
-        "  条件分支 taken/not-taken", CounterId::BranchTaken,
-        CounterId::BranchNotTaken);
+    b.Counters(b.Label(CounterId::BranchTaken), CounterId::BranchTaken);
     b.Counters(
         "  重定向 branch/fence.i/trap/mret", CounterId::RedirectBranch,
         CounterId::RedirectFenceI, CounterId::RedirectTrap,
@@ -201,23 +195,18 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
     b.Blank();
     b.Group(PrintGroup::InstructionMix);
     b.Counters(
-        "  load/store", CounterId::LoadOperation, CounterId::StoreOperation);
-    b.Counters(
         "  fence/system", CounterId::FenceOperation,
         CounterId::SystemOperation);
     b.Counters(b.Label(CounterId::IllegalInstruction), CounterId::IllegalInstruction);
     b.Counters(b.Label(CounterId::FlushCycle), CounterId::FlushCycle);
-    b.Counters(b.Label(CounterId::WFIInstruction), CounterId::WFIInstruction);
     b.Blank();
     b.Group(PrintGroup::CacheDetail);
     b.Counters(b.Label(CounterId::ICacheRefill), CounterId::ICacheRefill);
-    b.Counters(b.Label(CounterId::UncachedAccess), CounterId::UncachedAccess);
     b.Counters(b.Label(CounterId::ICacheLineFill), CounterId::ICacheLineFill);
     b.Blank();
     b.Group(PrintGroup::Interrupt);
-    b.Counters("  timer/external", CounterId::TimerIRQ, CounterId::ExternalIRQ);
+    b.Counters(b.Label(CounterId::ExternalIRQ), CounterId::ExternalIRQ);
     b.Counters(b.Label(CounterId::InterruptTaken), CounterId::InterruptTaken);
-    b.Counters("  PLIC claim/complete", CounterId::PLICClaim, CounterId::PLICComplete);
     b.Counters(
         b.Label(CounterId::InterruptPendingCycle),
         CounterId::InterruptPendingCycle);
@@ -231,18 +220,8 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
             b.Value(CounterId::InterruptLatencyCount)));
     }
     b.Blank();
-    b.Group(PrintGroup::WriteBuffer);
-    b.Counters("  无空位/排空", CounterId::WriteBufferFull, CounterId::WriteBufferDrain);
-    if (TotalCycles > 0)
-    {
-        b.Line(std::format(
-            "  平均占用: {:.2f} 项",
-            static_cast<double>(b.Value(CounterId::WriteBufferOccupancyCycle)) /
-                static_cast<double>(TotalCycles)));
-    }
-    b.Blank();
     b.Group(PrintGroup::CSR);
-    b.Counters("CSR 读写", CounterId::CSRRead, CounterId::CSRWrite);
+    b.Counters(b.Label(CounterId::CSRWrite), CounterId::CSRWrite);
     b.Counters(b.Label(CounterId::CSRIllegal), CounterId::CSRIllegal);
     b.Group(PrintGroup::QueueBubble);
     if (TotalCycles > 0)
@@ -289,8 +268,6 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
                           CounterId::LSUStallReadAR, TotalCycles);
         b.CycleShareOfTotal(b.Label(CounterId::LSUStallReadR),
                           CounterId::LSUStallReadR, TotalCycles);
-        b.CycleShareOfTotal(b.Label(CounterId::LSUStallWriteRequest),
-                          CounterId::LSUStallWriteRequest, TotalCycles);
         b.CycleShareOfTotal(b.Label(CounterId::LSUStallWriteB),
                           CounterId::LSUStallWriteB, TotalCycles);
         (void)total;
