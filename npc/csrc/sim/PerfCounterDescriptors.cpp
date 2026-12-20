@@ -199,9 +199,12 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
         CounterId::RedirectMRET);
     b.Blank();
     b.Group(PrintGroup::AXI);
-    b.Counters(
-        "  AR/AW/R/W/B", CounterId::AXIReadAddress, CounterId::AXIWriteAddress, CounterId::AXIReadData,
-        CounterId::AXIWriteData, CounterId::AXIWriteResponse);
+    b.Line(std::format(
+        "  AR/AW/R/W/B: {} / {} / {} / {} / {}",
+        stats[CounterId::ICacheRefill] + stats[CounterId::LoadData],
+        stats[CounterId::StoreData],
+        stats[CounterId::ICacheRefill] * 4 + stats[CounterId::LoadData],
+        stats[CounterId::StoreData], stats[CounterId::StoreData]));
     b.Counters(
         "  stall/error", CounterId::AXIStallCycle, CounterId::AXIError);
     b.Blank();

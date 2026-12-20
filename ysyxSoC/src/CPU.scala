@@ -90,11 +90,6 @@ class RISCV(idBits: Int) extends BlackBox {
     val io_perf_idu_stall_raw_loaduse = if (Config.enableDebug) Some(Output(Bool())) else None
     // 完整 DIC 架构计数器事件 ABI：与 npc/src/IO.scala
     // 同名、同宽，full-SoC 不再只导出早期的一小部分事件。
-    val io_perf_axi_ar = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_axi_aw = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_axi_r = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_axi_w = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_perf_axi_b = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_branch_taken = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_fence_op = if (Config.enableDebug) Some(Output(Bool())) else None
     val io_perf_system_op = if (Config.enableDebug) Some(Output(Bool())) else None
@@ -265,16 +260,6 @@ class CPU(idBits: Int)(implicit p: Parameters) extends LazyModule {
     val perf_idu_stall_raw_loaduse = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_idu_stall_raw_loaduse, cpu.io.io_perf_idu_stall_raw_loaduse)
     // 完整 DIC 架构计数器事件 ABI，逐口直连 NPC 顶层，不在 SoC 层寄存。
-    val perf_axi_ar = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_axi_ar, cpu.io.io_perf_axi_ar)
-    val perf_axi_aw = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_axi_aw, cpu.io.io_perf_axi_aw)
-    val perf_axi_r = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_axi_r, cpu.io.io_perf_axi_r)
-    val perf_axi_w = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_axi_w, cpu.io.io_perf_axi_w)
-    val perf_axi_b = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    connect(perf_axi_b, cpu.io.io_perf_axi_b)
     val perf_branch_taken = Option.when(Config.enableDebug)(IO(Output(Bool())))
     connect(perf_branch_taken, cpu.io.io_perf_branch_taken)
     val perf_fence_op = Option.when(Config.enableDebug)(IO(Output(Bool())))

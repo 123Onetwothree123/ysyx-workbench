@@ -44,11 +44,6 @@ inline std::size_t SampleField(const PerfSignals &signals) noexcept
     X(ICacheMiss, SIGNAL, icache_miss, "icache_miss", ICache, "  缺失") \
     X(IDUStallRaw, SIGNAL, idu_stall_raw, "idu_stall_raw", IDU, "RAW阻塞合计") \
     X(IDUStallRawLoadUse, SIGNAL, idu_stall_raw_loaduse, "idu_stall_raw_loaduse", IDU, "  load-use(等LSU数据,转发无法消除)") \
-    X(AXIReadAddress, SIGNAL, axi_ar, "axi_ar", AXI, "AR") \
-    X(AXIWriteAddress, SIGNAL, axi_aw, "axi_aw", AXI, "AW") \
-    X(AXIReadData, SIGNAL, axi_r, "axi_r", AXI, "R") \
-    X(AXIWriteData, SIGNAL, axi_w, "axi_w", AXI, "W") \
-    X(AXIWriteResponse, SIGNAL, axi_b, "axi_b", AXI, "B") \
     X(BranchTaken, SIGNAL, branch_taken, "branch_taken", ControlFlow, "taken") \
     X(FenceOperation, SIGNAL, fence_op, "fence_op", InstructionMix, "fence") \
     X(SystemOperation, SIGNAL, system_op, "system_op", InstructionMix, "system") \

@@ -24,11 +24,6 @@ export module npc.PerfSignals;
     X(icache_miss, bool, perf_icache_miss) \
     X(idu_stall_raw, bool, perf_idu_stall_raw) \
     X(idu_stall_raw_loaduse, bool, perf_idu_stall_raw_loaduse) \
-    X(axi_ar, bool, perf_axi_ar) \
-    X(axi_aw, bool, perf_axi_aw) \
-    X(axi_r, bool, perf_axi_r) \
-    X(axi_w, bool, perf_axi_w) \
-    X(axi_b, bool, perf_axi_b) \
     X(branch_taken, bool, perf_branch_taken) \
     X(fence_op, bool, perf_fence_op) \
     X(system_op, bool, perf_system_op) \
