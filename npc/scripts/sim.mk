@@ -66,7 +66,8 @@ $(FEATURE_STAMP): feature-stamp-force
 		'WATCHPOINT=$(WATCHPOINT)' \
 		'DIFFTEST=$(DIFFTEST)' \
 		'NVBOARD=$(NVBOARD)' \
-		'TRACE=$(TRACE)' > $@.tmp
+		'TRACE=$(TRACE)' \
+		'NPC_DEBUG=$(NPC_DEBUG)' > $@.tmp
 	@if test -f $@ && cmp -s $@.tmp $@; then rm -f $@.tmp; else mv -f $@.tmp $@; fi
 
 $(BIN): $(NPC_VERILOG_PREREQ) $(VSRCS) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVBOARD_AUTOBIND) $(FEATURE_STAMP)

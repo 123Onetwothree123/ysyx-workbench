@@ -4,7 +4,7 @@ import chisel3.util._
 object CommitEvent extends ChiselEnum {
   val normal, branch, trap, mret, IRQ = Value
 }
-class CommitUnitIO(EnablePerf: Boolean = true) extends Bundle {
+class CommitUnitIO(EnablePerf: Boolean = true, EnableDebug: Boolean = true) extends Bundle {
   val EXURedirectValid = Input(Bool())
   val EXURedirectTarget = Input(UInt(32.W))
   val EXUFenceI = Input(Bool())
@@ -37,18 +37,18 @@ class CommitUnitIO(EnablePerf: Boolean = true) extends Bundle {
   val CSRTrapTval = Output(UInt(32.W))
   val CSRMretRequest = Output(Bool())
   // 剩下的是debug锁存用的
-  val TrapCommit = Output(Bool())
-  val TrapPC = Output(UInt(32.W))
-  val TrapCause = Output(UInt(32.W))
-  val TrapTval = Output(UInt(32.W))
+  val TrapCommit = if (EnableDebug) Some(Output(Bool())) else None
+  val TrapPC = if (EnableDebug) Some(Output(UInt(32.W))) else None
+  val TrapCause = if (EnableDebug) Some(Output(UInt(32.W))) else None
+  val TrapTval = if (EnableDebug) Some(Output(UInt(32.W))) else None
   val PerfRedirectBranch = if (EnablePerf) Some(Output(Bool())) else None
   val PerfRedirectFenceI = if (EnablePerf) Some(Output(Bool())) else None
   val PerfRedirectTrap = if (EnablePerf) Some(Output(Bool())) else None
   val PerfRedirectMret = if (EnablePerf) Some(Output(Bool())) else None
   val PerfInterruptTaken = if (EnablePerf) Some(Output(Bool())) else None
 }
-class CommitUnit(val EnablePerf: Boolean = true) extends Module {
-  val io = IO(new CommitUnitIO(EnablePerf))
+class CommitUnit(val EnableDebug: Boolean = true, val EnablePerf: Boolean = true) extends Module {
+  val io = IO(new CommitUnitIO(EnablePerf, EnableDebug))
   val EventReg = RegInit(CommitEvent.normal)
   val TargetReg = RegInit(0.U(32.W))
   val FenceIReg = RegInit(false.B)
@@ -150,10 +150,12 @@ class CommitUnit(val EnablePerf: Boolean = true) extends Module {
   io.CSRTrapPC := TrapPC
   io.CSRTrapCause := TrapCause
   io.CSRTrapTval := TrapTval
-  io.TrapCommit := TrapCommit
-  io.TrapPC := TrapPC
-  io.TrapCause := TrapCause
-  io.TrapTval := TrapTval
+  if (EnableDebug) {
+    io.TrapCommit.get := TrapCommit
+    io.TrapPC.get := TrapPC
+    io.TrapCause.get := TrapCause
+    io.TrapTval.get := TrapTval
+  }
   if (EnablePerf) {
     io.PerfRedirectBranch.get := EXURedirect && !io.EXUFenceI
     io.PerfRedirectFenceI.get := EXURedirect && io.EXUFenceI

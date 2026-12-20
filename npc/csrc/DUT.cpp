@@ -60,6 +60,7 @@ constexpr std::string_view kTraceFile{"waveform.fst"};
 #endif
 constexpr std::size_t kTraceDepth{99};
 
+#ifdef NPC_ENABLE_DEBUG
 // CSR 快照字段 -> RTL 调试端口。字段的名字/顺序由 npc::CSR::CoreFields
 // 唯一决定，这里只补端口映射；每行自带目标成员指针，下标对齐在编译期
 // 与 CoreFields 逐项核对，重排端口行会直接编译失败。
@@ -160,6 +161,7 @@ template <typename Top>
 npc::XWord DebugTrapPC(const Top &top) { return static_cast<npc::XWord>(top.debug_trap_pc); }
 template <typename Top>
 npc::XWord DebugTrapTarget(const Top &top) { return static_cast<npc::XWord>(top.debug_trap_target); }
+#endif
 template <typename Top>
 npc::XWord DebugTrapPCHalt(const Top &top) { return static_cast<npc::XWord>(top.trap_pc); }
 }
@@ -174,7 +176,9 @@ DUT::DUT(SimulationContext &Context) : context{Context}
 #endif
     dut = std::make_unique<TargetTop>();
     heartbeat = std::getenv("NPC_HEARTBEAT") != nullptr;
+#ifdef NPC_ENABLE_DEBUG
     dut->debug_gpr_raddr = 0;
+#endif
 #if defined(VM_TRACE_VCD) && VM_TRACE_VCD
     tracer->vcd = std::make_unique<VerilatedVcdC>();
     dut->trace(tracer->vcd.get(), static_cast<int>(kTraceDepth));
@@ -224,9 +228,14 @@ void DUT::Tick()
 }
 npc::XWord DUT::ReadPhysicalGPR(std::uint32_t index)
 {
+#ifdef NPC_ENABLE_DEBUG
     dut->debug_gpr_raddr = static_cast<CData>(index);
     dut->eval();
     return DebugGPR(*dut);
+#else
+    static_cast<void>(index);
+    return 0;
+#endif
 }
 void DUT::final()
 {
@@ -241,7 +250,9 @@ void DUT::reset()
 {
     dut->clock = 0;
     dut->reset = 1;
+#ifdef NPC_ENABLE_DEBUG
     dut->debug_gpr_raddr = 0;
+#endif
     // 同步复位需时钟沿；cpu_reset_chain 10 级，保持须明显超过 10 拍。
     for (std::size_t i{0}; i < npc::sim::ResetCycles; ++i)
     {
@@ -264,10 +275,12 @@ void DUT::step()
     dut->clock = 0;
     dut->eval();
     // 写回在下一沿发生；无 --diff 时不增加 eval。
+#ifdef NPC_ENABLE_DEBUG
     const bool debug_gpr_write{
         DifftestIsEnabled() && static_cast<bool>(dut->debug_gpr_wen)};
     const auto debug_gpr_write_address{
         static_cast<std::size_t>(dut->debug_gpr_waddr)};
+#endif
     if (tracer)
         tracer->Dump(cycle * 2);
     // pre-edge 事件沿前采样；只有 run-perf 构建才实例化 perf 端口读取。
@@ -281,6 +294,7 @@ void DUT::step()
     if (tracer)
         tracer->Dump(cycle * 2 + 1);
     ++cycle;
+#ifdef NPC_ENABLE_DEBUG
     if (heartbeat && cycle % 10000000U == 0U)
     {
         context.Out().Warn(
@@ -306,10 +320,12 @@ void DUT::step()
     {
         ++instructions;
     }
+#endif
 #ifdef NPC_ENABLE_PERF
     npc::FillPerfSignalsPost(dut, perf_signals);
     perf.Sample(perf_signals);
 #endif
+#ifdef NPC_ENABLE_DEBUG
     if constexpr (npc::HasSDB)
     {
     // 仅成功退休的 store 进入 live-memory shadow。
@@ -384,6 +400,7 @@ void DUT::step()
         }
         }
     }
+#endif
     if constexpr (npc::HasNvBoard)
     {
         // 所有运行模式共用 step，GUI 服务在此统一刷新。
@@ -413,7 +430,11 @@ bool DUT::PollSimulationHalt()
     if (!dut->trap_valid || NPCTrap::HasHalted())
         return false;
     context.Out().Info("收到仿真 halt 请求");
+#ifdef NPC_ENABLE_DEBUG
     const auto halt_code{ReadGPR(10).value()}; // x10 = a0
+#else
+    const std::uint32_t halt_code{0};
+#endif
     // custom halt 返回码是 32 位 ABI；地址部分保持完整 XWord。
     NPCTrap::Halt(ReadHaltPC(),
                   static_cast<std::uint32_t>(halt_code));
@@ -443,8 +464,12 @@ std::expected<npc::XWord, std::string> DUT::ReadGPR(std::uint32_t index)
 }
 std::expected<npc::XWord, std::string> DUT::ReadPC()
 {
+#ifdef NPC_ENABLE_DEBUG
     dut->eval();
     return DebugArchPC(*dut);
+#else
+    return std::unexpected{std::string{"NPC_DEBUG 已关闭"}};
+#endif
 }
 std::expected<npc::XWord, std::string>
 DUT::ReadCachedGPR(std::uint32_t index) const
@@ -457,19 +482,35 @@ npc::XWord DUT::ReadCachedPC() const noexcept
 }
 npc::XWord DUT::ReadRetirePC() const
 {
+#ifdef NPC_ENABLE_DEBUG
     return DebugPC(*dut);
+#else
+    return 0;
+#endif
 }
 npc::XWord DUT::ReadNextPC() const
 {
+#ifdef NPC_ENABLE_DEBUG
     return DebugNextPC(*dut);
+#else
+    return 0;
+#endif
 }
 npc::XWord DUT::ReadMtracePC() const
 {
+#ifdef NPC_ENABLE_DEBUG
     return DebugMtracePC(*dut);
+#else
+    return 0;
+#endif
 }
 npc::XWord DUT::ReadMtraceAddress() const
 {
+#ifdef NPC_ENABLE_DEBUG
     return DebugMtraceAddr(*dut);
+#else
+    return 0;
+#endif
 }
 npc::XWord DUT::ReadHaltPC() const
 {
@@ -477,26 +518,47 @@ npc::XWord DUT::ReadHaltPC() const
 }
 npc::XWord DUT::ReadTrapPC() const
 {
+#ifdef NPC_ENABLE_DEBUG
     return DebugTrapPC(*dut);
+#else
+    return 0;
+#endif
 }
 npc::XWord DUT::ReadTrapTarget() const
 {
+#ifdef NPC_ENABLE_DEBUG
     return DebugTrapTarget(*dut);
+#else
+    return 0;
+#endif
 }
 DUT::RetireCSRState DUT::ReadRetireCSR() const
 {
+#ifdef NPC_ENABLE_DEBUG
     return ReadCoreCSR(*dut, false);
+#else
+    return {};
+#endif
 }
 DUT::TrapCSRState DUT::ReadTrapCSR() const
 {
+#ifdef NPC_ENABLE_DEBUG
     return ReadCoreCSR(*dut, true);
+#else
+    return {};
+#endif
 }
 bool DUT::HasTrapTvalDebugState() const noexcept
 {
+#ifdef NPC_ENABLE_DEBUG
     return HasTrapTvalDebugPorts<TargetTop>;
+#else
+    return false;
+#endif
 }
 npc::XWord DUT::ReadTrapTval() const
 {
+#ifdef NPC_ENABLE_DEBUG
     if constexpr (HasTrapTvalDebugPorts<TargetTop>)
     {
         return static_cast<npc::XWord>(dut->debug_trap_tval);
@@ -505,19 +567,28 @@ npc::XWord DUT::ReadTrapTval() const
     {
         return 0;
     }
+#else
+    return 0;
+#endif
 }
 std::uint32_t DUT::ReadTrapCause() const
 {
+#ifdef NPC_ENABLE_DEBUG
     return static_cast<std::uint32_t>(dut->debug_trap_cause);
+#else
+    return 0;
+#endif
 }
 void DUT::RefreshCachedArchitecturalState()
 {
+#ifdef NPC_ENABLE_DEBUG
     mirror.RefreshGPR([this](std::uint32_t index) {
         return ReadPhysicalGPR(index);
     });
     dut->debug_gpr_raddr = 0;
     dut->eval();
     mirror.SetPC(DebugArchPC(*dut));
+#endif
 }
 std::expected<std::uint64_t, std::string> DUT::ReadMemory(std::uint64_t addr, std::size_t size)
 {

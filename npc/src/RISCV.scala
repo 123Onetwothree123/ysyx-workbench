@@ -11,7 +11,7 @@ class RISCV(val EnableDebug: Boolean = true, val EnablePerf: Boolean = true) ext
   val WBUModule = Module(new WBU)
   val GPRModule = Module(new GPR(EnableDebug))
   val CSRModule = Module(new CSR)
-  val CommitUnitModule = Module(new CommitUnit(PerfEnabled))
+  val CommitUnitModule = Module(new CommitUnit(EnableDebug, PerfEnabled))
   val HazardUnitModule = Module(new HazardUnit(PerfEnabled))
   val ICacheModule = Module(new ICache(EnablePerf = PerfEnabled))
   val AXIArbiterModule = Module(new AXIArbiter)
@@ -202,11 +202,11 @@ class RISCV(val EnableDebug: Boolean = true, val EnablePerf: Boolean = true) ext
     when(WBUModule.io.WBUValid) {
       ArchitecturalProgramCounterRegister := WBUModule.io.in.bits.NextPC
     }
-    when(CommitUnitModule.io.TrapCommit) {
+    when(CommitUnitModule.io.TrapCommit.get) {
       ArchitecturalProgramCounterRegister := CSRModule.io.TrapTarget
     }
     val DebugTrapValidRegister =
-      RegNext(CommitUnitModule.io.TrapCommit, false.B)
+      RegNext(CommitUnitModule.io.TrapCommit.get, false.B)
     io.debug.get.GPRRdata := GPRModule.io.DebugReadData.get
     io.debug.get.GPRWen := WBUModule.io.GPRWriteEnable
     io.debug.get.GPRWaddr := WBUModule.io.GPRWriteAddress
@@ -245,7 +245,7 @@ class RISCV(val EnableDebug: Boolean = true, val EnablePerf: Boolean = true) ext
       val ExuInput = EXUModule.io.in.bits
       val ExuOutput = EXUModule.io.out.bits
       val ExuCommit = EXUModule.io.EXUReady && !ExuOutput.ExceptionValid &&
-        !CommitUnitModule.io.TrapCommit
+        !CommitUnitModule.io.TrapCommit.get
       val ExuAluEligible = ExuCommit && !ExuInput.MemoryValid &&
         !ExuInput.IsCSR && !ExuInput.IsBranch && !ExuInput.IsJal &&
         !ExuInput.IsJalr && !ExuInput.IsEcall && !ExuInput.IsEbreak &&
@@ -276,8 +276,8 @@ class RISCV(val EnableDebug: Boolean = true, val EnablePerf: Boolean = true) ext
         )
       )
       val IllegalInst =
-        CommitUnitModule.io.TrapCommit &&
-          CommitUnitModule.io.TrapCause === 2.U(32.W)
+        CommitUnitModule.io.TrapCommit.get &&
+          CommitUnitModule.io.TrapCause.get === 2.U(32.W)
       val IrqPending =
         (io.interrupt || io.UARTIRQ) && CSRModule.io.mstatus(3)
       Perf.ifu_fetch :=
@@ -301,12 +301,12 @@ class RISCV(val EnableDebug: Boolean = true, val EnablePerf: Boolean = true) ext
       Perf.idu_stall_raw_loaduse :=
         HazardUnitModule.io.IDUStallRawLoadUse.get
       Perf.branch_taken :=
-        EXUModule.io.PerfBranchTaken.get && !CommitUnitModule.io.TrapCommit
+        EXUModule.io.PerfBranchTaken.get && !CommitUnitModule.io.TrapCommit.get
       Perf.fence_op := EXUModule.io.EXUReady &&
-        !CommitUnitModule.io.TrapCommit &&
+        !CommitUnitModule.io.TrapCommit.get &&
         (ExuInput.IsFence || ExuInput.IsFenceI)
       Perf.system_op := EXUModule.io.EXUReady &&
-        !CommitUnitModule.io.TrapCommit &&
+        !CommitUnitModule.io.TrapCommit.get &&
         (ExuInput.IsEcall || ExuInput.IsEbreak || ExuInput.IsMret)
       Perf.icache_refill := ICacheModule.io.PerfRefillRequest.get
       Perf.external_irq := io.interrupt || io.UARTIRQ

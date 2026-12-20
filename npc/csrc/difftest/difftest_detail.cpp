@@ -53,6 +53,7 @@ namespace npc::difftest::detail
     }
     bool ReferenceModelsDataAccess(DUT &dut)
     {
+#ifdef NPC_ENABLE_DEBUG
         if (!dut->debug_mtrace_valid ||
             dut.ReadMtracePC() != dut.ReadRetirePC())
             return true;
@@ -62,14 +63,23 @@ namespace npc::difftest::detail
         const auto bytes{static_cast<npc::XWord>(1U << width)};
         const auto address{dut.ReadMtraceAddress()};
         return SoCMemoryMap::IsReferenceModeledRam(address, bytes);
+#else
+        static_cast<void>(dut);
+        return true;
+#endif
     }
     bool IsNondeterministicCSR(DUT &dut)
     {
+#ifdef NPC_ENABLE_DEBUG
         const auto instruction{static_cast<std::uint32_t>(dut->debug_instructions)};
         if ((instruction & 0x7fU) != 0x73U || ((instruction >> 12) & 7U) == 0U)
             return false;
         const auto address{instruction >> 20};
         return address == 0xb00U || address == 0xb80U;
+#else
+        static_cast<void>(dut);
+        return false;
+#endif
     }
     std::string DisassembleWord(std::uint64_t pc, std::uint32_t instruction)
     {
@@ -131,8 +141,12 @@ namespace npc::difftest::detail
     {
         report.HasDUTInstruction = true;
         report.DUTInstructionPC = dut.ReadRetirePC();
+#ifdef NPC_ENABLE_DEBUG
         report.DUTInstruction =
             static_cast<std::uint32_t>(dut->debug_instructions);
+#else
+        report.DUTInstruction = 0;
+#endif
         report.DUTAssembly =
             DisassembleWord(report.DUTInstructionPC, report.DUTInstruction);
     }

@@ -82,9 +82,16 @@ import npc.sdb.command.WatchpointPool;
     }
     else
     {
+#ifdef NPC_ENABLE_DEBUG
         // trap_valid 是单拍脉冲；与 commit 同拍时仍只算一个边界。
         return (dut->debug_commit || dut->debug_trap_valid) &&
                simulation.Watchpoints().CheckAll(context);
+#else
+        static_cast<void>(dut);
+        static_cast<void>(simulation);
+        static_cast<void>(context);
+        return false;
+#endif
     }
 }
 [[nodiscard]] std::expected<std::uint64_t, std::string>

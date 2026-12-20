@@ -42,6 +42,9 @@ endif
 ifeq ($(DIFFTEST),y)
 FEATURE_CPPFLAGS += -DNPC_ENABLE_DIFFTEST
 endif
+ifeq ($(NPC_DEBUG),y)
+FEATURE_CPPFLAGS += -DNPC_ENABLE_DEBUG
+endif
 ifneq ($(filter none vcd fst,$(TRACE)),$(TRACE))
 $(error TRACE 必须是 none/vcd/fst，当前为 '$(TRACE)')
 endif

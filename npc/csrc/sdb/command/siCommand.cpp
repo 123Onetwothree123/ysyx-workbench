@@ -60,9 +60,14 @@ SDBCommandResult siCommand::execute(SDBCommandContext &context, std::string_view
         if (dut.StepWithHaltPriority())
             break;
         // 单步按架构边界计数，stall不算，trap提交也算边界，与退休同拍只计一次
+#ifdef NPC_ENABLE_DEBUG
         const bool trapBoundary{static_cast<bool>(dut->debug_trap_valid)};
         if (dut->debug_commit || trapBoundary)
             ++completedBoundaries;
+#else
+        const bool trapBoundary{false};
+        ++completedBoundaries;
+#endif
 
         // 监视点只在架构边界求值，避免误判流水线中间态
         if (SDBCheckWatchpointsAtBoundary(

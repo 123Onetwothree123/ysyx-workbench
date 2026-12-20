@@ -33,7 +33,7 @@ help:
 	  '  diff=<ref.so>     DiffTest REF 动态库' \
 	  '  DIFFTEST=y        启用 DiffTest（也可直接用 make difftest）' \
 	  '  TRACE=none|vcd|fst 生成 VCD/FST 波形（默认 none）' \
-	  '  NPC_DEBUG=n       关闭 debug/perf 端口与内部观测逻辑（流片用）' \
+	  '  NPC_DEBUG=y        开启 debug/perf 端口与内部观测逻辑（默认关闭；SDB/DIFFTEST/NPC_PERF=y 时自动开启）' \
 	  '  SDB=y             启用 SDB' \
 	  '  WATCHPOINT=y      启用监视点（需配合 SDB=y 使用）' \
 	  '  NVBOARD=y         启用 NVBoard' \

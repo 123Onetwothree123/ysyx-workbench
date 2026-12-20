@@ -106,7 +106,7 @@ void DifftestTrapStep(DUT &dut)
         return;
 
     const auto trapPC{dut.ReadTrapPC()};
-    const auto rawCause{static_cast<std::uint32_t>(dut->debug_trap_cause)};
+    const auto rawCause{dut.ReadTrapCause()};
     const std::uint64_t cause{rawCause};
     const auto before{ReadReferenceState()};
     if (before.GetPC() != trapPC)

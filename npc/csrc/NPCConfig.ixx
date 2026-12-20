@@ -80,6 +80,11 @@ inline constexpr std::size_t NvBoardUpdateInterval{100};
 
 // 总性能计数器开关：make run-perf / NPC_PERF=y 时由 -DNPC_ENABLE_PERF 打开。
 // 不再维护每个计数器单独的 PerfDicArchCounter* 开关。
+#ifdef NPC_ENABLE_DEBUG
+inline constexpr bool HasDebug{true};
+#else
+inline constexpr bool HasDebug{false};
+#endif
 #ifdef NPC_ENABLE_PERF
 inline constexpr bool HasDicArchCounter{true};
 #else

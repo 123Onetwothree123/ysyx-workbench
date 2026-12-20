@@ -24,13 +24,13 @@ object Elaborate extends App {
     sys.env
       .get("NPC_DEBUG")
       .map(_.trim.toLowerCase)
-      .forall(value => value != "n" && value != "no" && value != "false" && value != "0")
+      .exists(value => value != "n" && value != "no" && value != "false" && value != "0")
 
   private val enablePerf: Boolean =
     sys.env
       .get("NPC_PERF")
       .map(_.trim.toLowerCase)
-      .forall(value => value != "n" && value != "no" && value != "false" && value != "0")
+      .exists(value => value != "n" && value != "no" && value != "false" && value != "0")
 
   emitVerilog(
     new RISCV(enableDebug, enablePerf),
