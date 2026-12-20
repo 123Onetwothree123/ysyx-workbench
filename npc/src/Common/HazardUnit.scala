@@ -1,7 +1,7 @@
 package RISCV
 import chisel3._
 import chisel3.util._
-class HazardUnitIO extends Bundle {
+class HazardUnitIO(EnablePerf: Boolean = true) extends Bundle {
   val IDUValid = Input(Bool()) // 如果IDU没有有效指令就不需要停顿
   val IDURs1 = Input(UInt(5.W))
   val IDURs2 = Input(UInt(5.W))
@@ -15,11 +15,11 @@ class HazardUnitIO extends Bundle {
   val EXIsCSR = Input(Bool())
   val LSUBusy = Input(Bool())
   val IDUStall = Output(Bool())
-  val IDUStallRaw = Output(Bool())
-  val IDUStallRawLoadUse = Output(Bool())
+  val IDUStallRaw = if (EnablePerf) Some(Output(Bool())) else None
+  val IDUStallRawLoadUse = if (EnablePerf) Some(Output(Bool())) else None
 }
-class HazardUnit extends Module {
-  val io = IO(new HazardUnitIO)
+class HazardUnit(val EnablePerf: Boolean = true) extends Module {
+  val io = IO(new HazardUnitIO(EnablePerf))
   val EXLoad =
     io.EXValid && io.EXMemoryValid && !io.EXMemoryWrite &&
       io.EXRegisterWrite && io.EXRd =/= 0.U
@@ -38,8 +38,10 @@ class HazardUnit extends Module {
   io.IDUStall :=
     io.IDUValid && !io.IDUExceptionValid &&
       (LoadUseStall || CSRRawStall || BusyStall)
-  val RawStall =
-    io.IDUValid && !io.IDUExceptionValid && (LoadUseStall || CSRRawStall)
-  io.IDUStallRaw := RawStall
-  io.IDUStallRawLoadUse := RawStall && LoadUseStall
+  if (EnablePerf) {
+    val RawStall =
+      io.IDUValid && !io.IDUExceptionValid && (LoadUseStall || CSRRawStall)
+    io.IDUStallRaw.get := RawStall
+    io.IDUStallRawLoadUse.get := RawStall && LoadUseStall
+  }
 }

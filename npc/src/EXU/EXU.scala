@@ -1,7 +1,7 @@
 package RISCV
 import chisel3._
 import chisel3.util._
-class EXUIO extends Bundle {
+class EXUIO(EnablePerf: Boolean = true) extends Bundle {
   val in = Flipped(Decoupled(new IDUMessage))
   val out = Decoupled(new EXUMessage)
   val EXMEMValid = Input(Bool())
@@ -17,10 +17,10 @@ class EXUIO extends Bundle {
   val EXURedirectTarget = Output(UInt(32.W))
   val EXUFenceI = Output(Bool())
   val EXUReady = Output(Bool())
-  val PerfBranchTaken = Output(Bool())
+  val PerfBranchTaken = if (EnablePerf) Some(Output(Bool())) else None
 }
-class EXU extends Module {
-  val io = IO(new EXUIO)
+class EXU(val EnablePerf: Boolean = true) extends Module {
+  val io = IO(new EXUIO(EnablePerf))
   val ForwardingUnitModule = Module(new ForwardingUnit)
   ForwardingUnitModule.io.Rs1 := io.in.bits.Rs1
   ForwardingUnitModule.io.Rs2 := io.in.bits.Rs2
@@ -191,5 +191,7 @@ class EXU extends Module {
   )
   io.EXUFenceI := OutputValid && FenceIEvent
   io.EXUReady := OutputValid && io.out.ready
-  io.PerfBranchTaken := io.EXUReady && !ExceptionValid && BranchTaken
+  if (EnablePerf) {
+    io.PerfBranchTaken.get := io.EXUReady && !ExceptionValid && BranchTaken
+  }
 }

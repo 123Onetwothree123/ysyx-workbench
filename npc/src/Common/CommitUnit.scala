@@ -4,7 +4,7 @@ import chisel3.util._
 object CommitEvent extends ChiselEnum {
   val normal, branch, trap, mret, IRQ = Value
 }
-class CommitUnitIO extends Bundle {
+class CommitUnitIO(EnablePerf: Boolean = true) extends Bundle {
   val EXURedirectValid = Input(Bool())
   val EXURedirectTarget = Input(UInt(32.W))
   val EXUFenceI = Input(Bool())
@@ -13,7 +13,6 @@ class CommitUnitIO extends Bundle {
   val LSUTrapCause = Input(UInt(32.W))
   val LSUTrapPC = Input(UInt(32.W))
   val LSUTrapTval = Input(UInt(32.W))
-  val LSUTrapCSR = Input(Bool())
   val LSUMretValid = Input(Bool())
   val LSUBusy = Input(Bool())
   val WBUValid = Input(Bool())
@@ -42,14 +41,14 @@ class CommitUnitIO extends Bundle {
   val TrapPC = Output(UInt(32.W))
   val TrapCause = Output(UInt(32.W))
   val TrapTval = Output(UInt(32.W))
-  val PerfRedirectBranch = Output(Bool())
-  val PerfRedirectFenceI = Output(Bool())
-  val PerfRedirectTrap = Output(Bool())
-  val PerfRedirectMret = Output(Bool())
-  val PerfInterruptTaken = Output(Bool())
+  val PerfRedirectBranch = if (EnablePerf) Some(Output(Bool())) else None
+  val PerfRedirectFenceI = if (EnablePerf) Some(Output(Bool())) else None
+  val PerfRedirectTrap = if (EnablePerf) Some(Output(Bool())) else None
+  val PerfRedirectMret = if (EnablePerf) Some(Output(Bool())) else None
+  val PerfInterruptTaken = if (EnablePerf) Some(Output(Bool())) else None
 }
-class CommitUnit extends Module {
-  val io = IO(new CommitUnitIO)
+class CommitUnit(val EnablePerf: Boolean = true) extends Module {
+  val io = IO(new CommitUnitIO(EnablePerf))
   val EventReg = RegInit(CommitEvent.normal)
   val TargetReg = RegInit(0.U(32.W))
   val FenceIReg = RegInit(false.B)
@@ -155,9 +154,11 @@ class CommitUnit extends Module {
   io.TrapPC := TrapPC
   io.TrapCause := TrapCause
   io.TrapTval := TrapTval
-  io.PerfRedirectBranch := EXURedirect && !io.EXUFenceI
-  io.PerfRedirectFenceI := EXURedirect && io.EXUFenceI
-  io.PerfRedirectTrap := MemTrap
-  io.PerfRedirectMret := MemMret
-  io.PerfInterruptTaken := WBUIRQ
+  if (EnablePerf) {
+    io.PerfRedirectBranch.get := EXURedirect && !io.EXUFenceI
+    io.PerfRedirectFenceI.get := EXURedirect && io.EXUFenceI
+    io.PerfRedirectTrap.get := MemTrap
+    io.PerfRedirectMret.get := MemMret
+    io.PerfInterruptTaken.get := WBUIRQ
+  }
 }

@@ -1,7 +1,7 @@
 package RISCV
 import chisel3._
 import chisel3.util._
-class LSUIO extends Bundle {
+class LSUIO(EnablePerf: Boolean = true) extends Bundle {
   val in = Flipped(Decoupled(new EXUMessage))
   val out = Decoupled(new LSUMessage)
   val LSUReadRequest = Decoupled(new AXIReadRequest)
@@ -19,23 +19,23 @@ class LSUIO extends Bundle {
   val LSUTrapCause = Output(UInt(32.W))
   val LSUTrapPC = Output(UInt(32.W))
   val LSUTrapTval = Output(UInt(32.W))
-  val LSUTrapCSR = Output(Bool())
+  val LSUTrapCSR = if (EnablePerf) Some(Output(Bool())) else None
   val LSUMretValid = Output(Bool())
   val LSUBusy = Output(Bool())
-  val PerfLoad = Output(Bool())
-  val PerfStore = Output(Bool())
-  val PerfLoadActive = Output(Bool())
-  val PerfStoreActive = Output(Bool())
-  val PerfStallReadAR = Output(Bool())
-  val PerfStallReadR = Output(Bool())
-  val PerfStallWriteB = Output(Bool())
+  val PerfLoad = if (EnablePerf) Some(Output(Bool())) else None
+  val PerfStore = if (EnablePerf) Some(Output(Bool())) else None
+  val PerfLoadActive = if (EnablePerf) Some(Output(Bool())) else None
+  val PerfStoreActive = if (EnablePerf) Some(Output(Bool())) else None
+  val PerfStallReadAR = if (EnablePerf) Some(Output(Bool())) else None
+  val PerfStallReadR = if (EnablePerf) Some(Output(Bool())) else None
+  val PerfStallWriteB = if (EnablePerf) Some(Output(Bool())) else None
 }
 object LSUState extends ChiselEnum {
   val idle, ReadRequest, ReadResponse, WriteAddress, WriteData, WriteResponse,
       MemoryOutput, MretOutput, TrapOutput = Value
 }
-class LSU extends Module {
-  val io = IO(new LSUIO)
+class LSU(val EnablePerf: Boolean = true) extends Module {
+  val io = IO(new LSUIO(EnablePerf))
   val InstructionMessageRegister = Reg(chiselTypeOf(io.in.bits))
   val InstructionValidRegister = RegInit(false.B)
   val StateRegister = RegInit(LSUState.idle)
@@ -154,22 +154,26 @@ class LSU extends Module {
       io.in.bits.MemoryValid
   io.LSUBusy := InputMemoryInstruction ||
     (InstructionValidRegister && InstructionMessageRegister.MemoryValid)
-  val PerfMemoryActive = InstructionValidRegister &&
-    InstructionMessageRegister.MemoryValid &&
-    StateRegister =/= LSUState.idle
-  val IsCSRInstruction =
-    InstructionMessageRegister.instruction(6, 0) === "b1110011".U &&
-      InstructionMessageRegister.instruction(13, 12) =/= 0.U(2.W)
-  io.LSUTrapCSR := IsCSRInstruction
-  io.PerfLoad :=
-    StateRegister === LSUState.ReadResponse && io.LSUReadResponse.valid
-  io.PerfStore :=
-    StateRegister === LSUState.WriteResponse && io.LSUWriteResponse.valid
-  io.PerfLoadActive := PerfMemoryActive && !InstructionMessageRegister.MemoryWrite
-  io.PerfStoreActive := PerfMemoryActive && InstructionMessageRegister.MemoryWrite
-  io.PerfStallReadAR := StateRegister === LSUState.ReadRequest
-  io.PerfStallReadR := StateRegister === LSUState.ReadResponse
-  io.PerfStallWriteB := StateRegister === LSUState.WriteResponse
+  if (EnablePerf) {
+    val PerfMemoryActive = InstructionValidRegister &&
+      InstructionMessageRegister.MemoryValid &&
+      StateRegister =/= LSUState.idle
+    val IsCSRInstruction =
+      InstructionMessageRegister.instruction(6, 0) === "b1110011".U &&
+        InstructionMessageRegister.instruction(13, 12) =/= 0.U(2.W)
+    io.LSUTrapCSR.get := IsCSRInstruction
+    io.PerfLoad.get :=
+      StateRegister === LSUState.ReadResponse && io.LSUReadResponse.valid
+    io.PerfStore.get :=
+      StateRegister === LSUState.WriteResponse && io.LSUWriteResponse.valid
+    io.PerfLoadActive.get :=
+      PerfMemoryActive && !InstructionMessageRegister.MemoryWrite
+    io.PerfStoreActive.get :=
+      PerfMemoryActive && InstructionMessageRegister.MemoryWrite
+    io.PerfStallReadAR.get := StateRegister === LSUState.ReadRequest
+    io.PerfStallReadR.get := StateRegister === LSUState.ReadResponse
+    io.PerfStallWriteB.get := StateRegister === LSUState.WriteResponse
+  }
   when(CaptureInstruction) {
     InstructionMessageRegister := io.in.bits
     InstructionValidRegister := true.B

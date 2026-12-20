@@ -3,7 +3,8 @@ import chisel3._
 import chisel3.util._
 //先暂时学别人一样做64B试水一下看看，如果面积还是超了就直接砍掉缓存
 class ICacheInterface(
-    val AddressWidth: Int = AXIParameters.AddressWidth
+    val AddressWidth: Int = AXIParameters.AddressWidth,
+    EnablePerf: Boolean = true
 ) extends Bundle {
   // 取指令
   val FetchAddress = Input(UInt(AddressWidth.W))
@@ -21,21 +22,22 @@ class ICacheInterface(
   // AXI交互的，经常忘记，标记一下
   val IFUReadRequest = Decoupled(new AXIReadRequest)
   val IFUReadResponse = Flipped(Decoupled(new AXIReadResponse))
-  val PerfHit = Output(Bool())
-  val PerfMiss = Output(Bool())
-  val PerfRefillRequest = Output(Bool())
-  val PerfRefillResponse = Output(Bool())
-  val PerfLineFill = Output(Bool())
-  val PerfRefillRequestActive = Output(Bool())
-  val PerfRefillResponseActive = Output(Bool())
+  val PerfHit = if (EnablePerf) Some(Output(Bool())) else None
+  val PerfMiss = if (EnablePerf) Some(Output(Bool())) else None
+  val PerfRefillRequest = if (EnablePerf) Some(Output(Bool())) else None
+  val PerfRefillResponse = if (EnablePerf) Some(Output(Bool())) else None
+  val PerfLineFill = if (EnablePerf) Some(Output(Bool())) else None
+  val PerfRefillRequestActive = if (EnablePerf) Some(Output(Bool())) else None
+  val PerfRefillResponseActive = if (EnablePerf) Some(Output(Bool())) else None
 }
 class ICache(
     val Enable: Boolean = true,//预留下来一个使能参数先
     val BlockSizeLog2: Int = 4,
     val IndexBits: Int = 2,
-    val AddressWidth: Int = AXIParameters.AddressWidth
+    val AddressWidth: Int = AXIParameters.AddressWidth,
+    val EnablePerf: Boolean = true
 ) extends Module {
-  val io = IO(new ICacheInterface(AddressWidth))
+  val io = IO(new ICacheInterface(AddressWidth, EnablePerf))
   require(BlockSizeLog2 >= 2)
   require(IndexBits >= 0)
   require(AddressWidth > IndexBits + BlockSizeLog2)
@@ -109,13 +111,15 @@ class ICache(
   val RequestFire = io.IFUReadRequest.valid && io.IFUReadRequest.ready
   val BeatFire = io.IFUReadResponse.valid && io.IFUReadResponse.ready
   val BeatError = io.IFUReadResponse.bits.response =/= 0.U
-  io.PerfHit := false.B
-  io.PerfMiss := false.B
-  io.PerfRefillRequest := false.B
-  io.PerfRefillResponse := false.B
-  io.PerfLineFill := false.B
-  io.PerfRefillRequestActive := StateReg === StateRequest
-  io.PerfRefillResponseActive := StateReg === StateResponse
+  if (EnablePerf) {
+    io.PerfHit.get := false.B
+    io.PerfMiss.get := false.B
+    io.PerfRefillRequest.get := false.B
+    io.PerfRefillResponse.get := false.B
+    io.PerfLineFill.get := false.B
+    io.PerfRefillRequestActive.get := StateReg === StateRequest
+    io.PerfRefillResponseActive.get := StateReg === StateResponse
+  }
   when(io.kill || io.flush) {
     ResponseValidReg := false.B
     ResponseFaultReg := false.B
@@ -146,20 +150,26 @@ class ICache(
         ResponseFaultReg := false.B
         ResponseCodeReg := 0.U
         when(FetchHit) {
-          io.PerfHit := true.B
+          if (EnablePerf) {
+            io.PerfHit.get := true.B
+          }
         }.otherwise {
           ValidReg(FetchIndex) := false.B
           RefillCountReg := 0.U
           RefillErrorReg := false.B
           RefillCodeReg := 0.U
           StateReg := StateRequest
-          io.PerfMiss := true.B
+          if (EnablePerf) {
+            io.PerfMiss.get := true.B
+          }
         }
       }
     }.elsewhen(StateReg === StateRequest) {
       when(RequestFire) {
         StateReg := StateResponse
-        io.PerfRefillRequest := true.B
+        if (EnablePerf) {
+          io.PerfRefillRequest.get := true.B
+        }
       }
     }.elsewhen(StateReg === StateResponse) {
       when(BeatFire) {
@@ -176,7 +186,9 @@ class ICache(
             RefillCodeReg := io.IFUReadResponse.bits.response
           }
         }
-        io.PerfRefillResponse := true.B
+        if (EnablePerf) {
+          io.PerfRefillResponse.get := true.B
+        }
         when(io.IFUReadResponse.bits.last) {
           when(RefillCountReg === LastCount && !RefillErrorReg && !BeatError) {
             TagReg(ResponseIndex) := ResponseTag
@@ -185,7 +197,9 @@ class ICache(
             ResponseFaultReg := false.B
             ResponseCodeReg := 0.U
             StateReg := StateIdle
-            io.PerfLineFill := true.B
+            if (EnablePerf) {
+              io.PerfLineFill.get := true.B
+            }
           }.otherwise {
             ValidReg(ResponseIndex) := false.B
             ResponseValidReg := true.B
