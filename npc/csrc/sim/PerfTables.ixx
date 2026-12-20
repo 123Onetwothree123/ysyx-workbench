@@ -18,10 +18,6 @@ inline std::size_t SampleField(const PerfSignals &signals) noexcept
 {
     return static_cast<std::size_t>(signals.*Member);
 }
-inline std::size_t Sample_MemActive(const PerfSignals &s) noexcept
-{
-    return s.execution_active && s.mem_op ? 1U : 0U;
-}
 }
 
 #define NPC_PERF_COUNTERS(X) \
@@ -38,11 +34,7 @@ inline std::size_t Sample_MemActive(const PerfSignals &s) noexcept
     X(InstructionFetchStallPipeline, SIGNAL, ifu_stall_pipeline, "instruction_fetch_stall_pipeline", IFU, "响应有效但下游未接受") \
     X(InstructionFetchStallAR, SIGNAL, ifu_stall_ar, "instruction_fetch_stall_ar", IFU, "  ICache refill处于AR请求状态(含握手拍)") \
     X(InstructionFetchStallR, SIGNAL, ifu_stall_r, "instruction_fetch_stall_r", IFU, "  ICache refill处于R响应状态(含传输拍)") \
-    X(InstructionFetchStallRedirect, SIGNAL, ifu_stall_redirect, "instruction_fetch_stall_redirect", IFU, "控制流重定向事件") \
     X(InstructionFetchStallIdle, SIGNAL, ifu_stall_idle, "instruction_fetch_stall_idle", IFU, "IFU空闲(无取指请求)") \
-    X(EXUStallLSU, SIGNAL, exu_stall_lsu, "exu_stall_lsu", EXU, "EXU下游/顺序等待") \
-    X(MemoryAccessOperationActiveCycle, DERIVED, MemActive, "memory_access_operation_active_cycle", Ratio, "访存类指令在EXU输入端驻留摊销") \
-    X(LoadStoreUnitActiveCycle, SIGNAL, lsu_active, "load_store_unit_active_cycle", LSUFSM, "平均FSM占用") \
     X(LoadStoreUnitLoadActiveCycle, SIGNAL, lsu_load_active, "load_store_unit_load_active_cycle", LSUFSM, "  读FSM占用") \
     X(LoadStoreUnitStoreActiveCycle, SIGNAL, lsu_store_active, "load_store_unit_store_active_cycle", LSUFSM, "  写FSM占用") \
     X(LSUStallReadAR, SIGNAL, lsu_stall_read_ar, "lsu_stall_read_ar", LSUState, "  LSU读请求状态") \
@@ -52,9 +44,6 @@ inline std::size_t Sample_MemActive(const PerfSignals &s) noexcept
     X(ICacheMiss, SIGNAL, icache_miss, "icache_miss", ICache, "  缺失") \
     X(IDUStallRaw, SIGNAL, idu_stall_raw, "idu_stall_raw", IDU, "RAW阻塞合计") \
     X(IDUStallRawLoadUse, SIGNAL, idu_stall_raw_loaduse, "idu_stall_raw_loaduse", IDU, "  load-use(等LSU数据,转发无法消除)") \
-    X(IDUStallRawALU, SIGNAL, idu_stall_raw_alu, "idu_stall_raw_alu", IDU, "  非load的未就绪依赖(其它写者)") \
-    X(EXUIdleNoInput, SIGNAL, exu_idle_noinput, "exu_idle_noinput", EXU, "EXU空转无输入(上游供给不足)") \
-    X(TrapCount, SIGNAL, trap_valid, "trap_count", Trap, "异常/中断提交") \
     X(AXIReadAddress, SIGNAL, axi_ar, "axi_ar", AXI, "AR") \
     X(AXIWriteAddress, SIGNAL, axi_aw, "axi_aw", AXI, "AW") \
     X(AXIReadData, SIGNAL, axi_r, "axi_r", AXI, "R") \
@@ -75,7 +64,6 @@ inline std::size_t Sample_MemActive(const PerfSignals &s) noexcept
     X(AXIStallCycle, SIGNAL, axi_stall, "axi_stall_cycle", AXI, "stall") \
     X(AXIError, SIGNAL, axi_error, "axi_error", AXI, "error") \
     X(CSRIllegal, SIGNAL, csr_illegal, "csr_illegal", CSR, "CSR 非法") \
-    X(FlushCycle, SIGNAL, flush_cycle, "flush_cycle", InstructionMix, "  流水线冲刷周期") \
     X(ICacheLineFill, SIGNAL, icache_line_fill, "icache_line_fill", CacheDetail, "ICache行填充") \
     X(InterruptPendingCycle, SIGNAL, irq_pending, "interrupt_pending_cycle", Interrupt, "  pending周期") \
     X(InterruptLatencyCycle, LATENCY, 0, "interrupt_latency_cycle", Interrupt, "平均/最大 pending→trap 延迟") \
@@ -83,7 +71,6 @@ inline std::size_t Sample_MemActive(const PerfSignals &s) noexcept
     X(InterruptLatencyCount, LATENCY, 0, "interrupt_latency_count", Interrupt, "pending→trap 延迟样本数") \
     X(IssueOccupancyCycle, SIGNAL, issue_occupancy, "issue_occupancy_cycle", QueueBubble, "  EXU输入槽占用率") \
     X(RetireOccupancyCycle, SIGNAL, retire_occupancy, "retire_occupancy_cycle", QueueBubble, "  EXU输出/退休槽占用率") \
-    X(BubbleCycle, SIGNAL, bubble_cycle, "bubble_cycle", QueueBubble, "  EXU输入气泡占比")
 
 export enum class CounterId : std::size_t
 {
@@ -115,14 +102,6 @@ export struct CounterDescriptor
      .Name = CounterName, \
      .Group = PrintGroup::GroupToken, \
      .PrintLabel = Label},
-#define NPC_PERF_DESCRIPTOR_DERIVED(Counter, SampleName, CounterName, GroupToken, Label) \
-    {.SampleKind = CounterSampleKind::Signal, \
-     .Id = CounterId::Counter, \
-     .Sample = &npc::perf::Sample_##SampleName, \
-     .EventBit = 0U, \
-     .Name = CounterName, \
-     .Group = PrintGroup::GroupToken, \
-     .PrintLabel = Label},
 #define NPC_PERF_DESCRIPTOR_EVENT(Counter, Event, CounterName, GroupToken, Label) \
     {.SampleKind = CounterSampleKind::EventClassified, \
      .Id = CounterId::Counter, \
@@ -147,7 +126,6 @@ export inline constexpr CounterDescriptor CounterDescriptors[]{
 };
 
 #undef NPC_PERF_DESCRIPTOR_SIGNAL
-#undef NPC_PERF_DESCRIPTOR_DERIVED
 #undef NPC_PERF_DESCRIPTOR_EVENT
 #undef NPC_PERF_DESCRIPTOR_LATENCY
 #undef NPC_PERF_COUNTERS

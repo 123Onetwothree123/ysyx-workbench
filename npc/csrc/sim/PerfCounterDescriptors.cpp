@@ -93,6 +93,11 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
     std::size_t RetiredInstructions)
 {
     Builder b{stats, {}};
+    const auto TrapCommits{
+        stats[CounterId::RedirectTrap] + stats[CounterId::InterruptTaken]};
+    const auto RedirectEvents{
+        TrapCommits + stats[CounterId::RedirectBranch] +
+        stats[CounterId::RedirectFenceI] + stats[CounterId::RedirectMRET]};
     b.Group(PrintGroup::ReportTitle);
     b.Line(std::format("退休指令: {}", RetiredInstructions));
     b.Counters(b.Label(CounterId::InstructionFetch), CounterId::InstructionFetch);
@@ -125,14 +130,6 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
                     CounterId::ArithmeticOperation, total);
         b.PercentOf(CounterShareLabel(CounterId::MemoryAccessOperation),
                     CounterId::MemoryAccessOperation, total);
-        if (stats[CounterId::MemoryAccessOperation] > 0)
-        {
-            const auto active{b.Value(CounterId::MemoryAccessOperationActiveCycle)};
-            b.Line(std::format(
-                "访存类指令在EXU输入端驻留摊销: {:.2f} 周期/操作",
-                static_cast<double>(active) /
-                    static_cast<double>(stats[CounterId::MemoryAccessOperation])));
-        }
         b.PercentOf(CounterShareLabel(CounterId::ControlStatusRegisterOperation),
                     CounterId::ControlStatusRegisterOperation, total);
         b.PercentOf(CounterShareLabel(CounterId::BranchOperation),
@@ -148,9 +145,7 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
                      CounterId::InstructionFetchStallAR, TotalCycles);
         b.CycleShare(b.Label(CounterId::InstructionFetchStallR),
                      CounterId::InstructionFetchStallR, TotalCycles);
-        b.Line(std::format(
-            "{}: {} 次", b.Label(CounterId::InstructionFetchStallRedirect),
-            b.Value(CounterId::InstructionFetchStallRedirect)));
+        b.Line(std::format("控制流重定向事件: {} 次", RedirectEvents));
         b.CycleShare(b.Label(CounterId::InstructionFetchStallIdle),
                      CounterId::InstructionFetchStallIdle, TotalCycles);
     }
@@ -158,26 +153,43 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
     b.Group(PrintGroup::EXU);
     if (TotalCycles > 0)
     {
-        b.CycleShare(b.Label(CounterId::EXUStallLSU), CounterId::EXUStallLSU,
-                     TotalCycles);
-        b.CycleShare(b.Label(CounterId::EXUIdleNoInput),
-                     CounterId::EXUIdleNoInput, TotalCycles);
+        const auto IssueCycles{stats[CounterId::IssueOccupancyCycle]};
+        const auto CompleteCycles{stats[CounterId::ExecutionComplete]};
+        const auto StallCycles{
+            IssueCycles >= CompleteCycles ? IssueCycles - CompleteCycles : 0};
+        const auto IdleCycles{
+            TotalCycles >= IssueCycles ? TotalCycles - IssueCycles : 0};
+        b.Line(std::format(
+            "EXU下游/顺序等待: {} 周期, 占比 {:.1f}%",
+            StallCycles,
+            100.0 * static_cast<double>(StallCycles) /
+                static_cast<double>(TotalCycles)));
+        b.Line(std::format(
+            "EXU空转无输入(上游供给不足): {} 周期, 占比 {:.1f}%",
+            IdleCycles,
+            100.0 * static_cast<double>(IdleCycles) /
+                static_cast<double>(TotalCycles)));
     }
     b.Blank();
     b.Group(PrintGroup::IDU);
     if (TotalCycles > 0)
     {
+        const auto RawCycles{stats[CounterId::IDUStallRaw]};
+        const auto LoadUseCycles{stats[CounterId::IDUStallRawLoadUse]};
+        const auto RawALUCycles{
+            RawCycles >= LoadUseCycles ? RawCycles - LoadUseCycles : 0};
         b.CycleShare(b.Label(CounterId::IDUStallRaw), CounterId::IDUStallRaw,
                      TotalCycles);
         b.CycleShare(b.Label(CounterId::IDUStallRawLoadUse),
                      CounterId::IDUStallRawLoadUse, TotalCycles);
-        b.CycleShare(b.Label(CounterId::IDUStallRawALU),
-                     CounterId::IDUStallRawALU, TotalCycles);
+        b.Line(std::format(
+            "  非load的未就绪依赖(其它写者): {} 周期, 占比 {:.1f}%",
+            RawALUCycles,
+            100.0 * static_cast<double>(RawALUCycles) /
+                static_cast<double>(TotalCycles)));
     }
     b.Blank();
-    b.Group(PrintGroup::Trap);
-    b.Line(std::format(
-        "{}: {} 次", b.Label(CounterId::TrapCount), b.Value(CounterId::TrapCount)));
+    b.Line(std::format("异常/中断提交: {} 次", TrapCommits));
     b.Blank();
     b.Group(PrintGroup::ControlFlow);
     b.Counters(b.Label(CounterId::BranchTaken), CounterId::BranchTaken);
@@ -198,7 +210,7 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
         "  fence/system", CounterId::FenceOperation,
         CounterId::SystemOperation);
     b.Counters(b.Label(CounterId::IllegalInstruction), CounterId::IllegalInstruction);
-    b.Counters(b.Label(CounterId::FlushCycle), CounterId::FlushCycle);
+    b.Line(std::format("  流水线冲刷周期: {} 周期", RedirectEvents));
     b.Blank();
     b.Group(PrintGroup::CacheDetail);
     b.Counters(b.Label(CounterId::ICacheRefill), CounterId::ICacheRefill);
@@ -231,16 +243,24 @@ DicArchCounterStatisticsReport FormatDicArchCounterStatistics(
                     CounterId::IssueOccupancyCycle, total);
         b.PercentOf(b.Label(CounterId::RetireOccupancyCycle),
                     CounterId::RetireOccupancyCycle, total);
-        b.PercentOf(b.Label(CounterId::BubbleCycle), CounterId::BubbleCycle,
-                    total);
+        const auto IssueCycles{stats[CounterId::IssueOccupancyCycle]};
+        const auto BubbleCycles{
+            TotalCycles >= IssueCycles ? TotalCycles - IssueCycles : 0};
+        b.Line(std::format(
+            "  EXU输入气泡占比: {:.1f}%",
+            100.0 * static_cast<double>(BubbleCycles) /
+                static_cast<double>(TotalCycles)));
     }
     b.Blank();
     b.Group(PrintGroup::LSUFSM);
     if (LoadStoreSum > 0)
     {
+        const auto ActiveCycles{
+            stats[CounterId::LoadStoreUnitLoadActiveCycle] +
+            stats[CounterId::LoadStoreUnitStoreActiveCycle]};
         b.Line(std::format(
             "平均FSM占用: {:.2f} 周期/完成操作",
-            static_cast<double>(b.Value(CounterId::LoadStoreUnitActiveCycle)) /
+            static_cast<double>(ActiveCycles) /
                 static_cast<double>(LoadStoreSum)));
     }
     if (stats[CounterId::LoadData] > 0)

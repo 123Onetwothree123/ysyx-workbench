@@ -9,17 +9,12 @@ export module npc.PerfSignals;
     X(lsu_load, bool, perf_lsu_load) \
     X(lsu_store, bool, perf_lsu_store) \
     X(exu_event_kind, unsigned, perf_exu_event_kind) \
-    X(ifu_stall_redirect, bool, perf_ifu_stall_redirect)
 
 #define NPC_PERF_SIGNALS_POST(X) \
     X(ifu_stall_pipeline, bool, perf_ifu_stall_pipeline) \
     X(ifu_stall_ar, bool, perf_ifu_stall_ar) \
     X(ifu_stall_r, bool, perf_ifu_stall_r) \
     X(ifu_stall_idle, bool, perf_ifu_stall_idle) \
-    X(execution_active, bool, perf_execution_active) \
-    X(exu_stall_lsu, bool, perf_exu_stall_lsu) \
-    X(mem_op, bool, perf_mem_op) \
-    X(lsu_active, bool, perf_lsu_active) \
     X(lsu_load_active, bool, perf_lsu_load_active) \
     X(lsu_store_active, bool, perf_lsu_store_active) \
     X(lsu_stall_read_ar, bool, perf_lsu_stall_read_ar) \
@@ -29,9 +24,6 @@ export module npc.PerfSignals;
     X(icache_miss, bool, perf_icache_miss) \
     X(idu_stall_raw, bool, perf_idu_stall_raw) \
     X(idu_stall_raw_loaduse, bool, perf_idu_stall_raw_loaduse) \
-    X(idu_stall_raw_alu, bool, perf_idu_stall_raw_alu) \
-    X(exu_idle_noinput, bool, perf_exu_idle_noinput) \
-    X(trap_valid, bool, debug_trap_valid) \
     X(axi_ar, bool, perf_axi_ar) \
     X(axi_aw, bool, perf_axi_aw) \
     X(axi_r, bool, perf_axi_r) \
@@ -52,12 +44,10 @@ export module npc.PerfSignals;
     X(axi_stall, bool, perf_axi_stall) \
     X(axi_error, bool, perf_axi_error) \
     X(csr_illegal, bool, perf_csr_illegal) \
-    X(flush_cycle, bool, perf_flush_cycle) \
     X(icache_line_fill, bool, perf_icache_line_fill) \
     X(irq_pending, bool, perf_irq_pending) \
     X(issue_occupancy, bool, perf_issue_occupancy) \
     X(retire_occupancy, bool, perf_retire_occupancy) \
-    X(bubble_cycle, bool, perf_bubble_cycle)
 
 namespace npc
 {

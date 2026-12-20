@@ -23,7 +23,6 @@ export enum class PrintGroup : std::uint8_t
     IFU,
     EXU,
     IDU,
-    Trap,
     ControlFlow,
     AXI,
     InstructionMix,
@@ -69,7 +68,6 @@ export constexpr std::string_view PrintGroupTitle(PrintGroup group) noexcept
     case PrintGroup::ICache:
         return "ICache 性能:";
     case PrintGroup::Overview:
-    case PrintGroup::Trap:
     case PrintGroup::CSR:
         return {};
     }
