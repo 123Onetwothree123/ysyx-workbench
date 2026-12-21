@@ -112,8 +112,7 @@ void SDBCommandRegistry::PrintHelp() const
 }
 void SDBCommandRegistry::PrintHelp(const SDBCommand &command) const
 {
-    SDBPrintCommandUsage(command, SDBMaxUsageSyntaxWidth(command),
-                         Context.GetSimulation().Out());
+    SDBPrintCommandUsage(command, SDBMaxUsageSyntaxWidth(command), Context.GetSimulation().Out());
 }
 void SDBCommandRegistry::RegisterBuiltins()
 {

@@ -13,14 +13,14 @@ import npc.trace.disasm;
 import npc.DUT;
 import npc.SimulationContext;
 using namespace npc::difftest::detail;
-std::expected<void, std::string> DifftestInitialize(DUT &dut,
-                                                    const std::optional<std::filesystem::path> &REFSoFile,
-                                                    std::size_t ImageSize)
+std::expected<void, std::string> DifftestInitialize(DUT &dut, const std::optional<std::filesystem::path> &REFSoFile, std::size_t ImageSize)
 {
     if constexpr (!npc::HasDiffTest)
     {
         if (REFSoFile)
+        {
             return std::unexpected{"没开DiffTest"};
+        }
         return {};
     }
     auto &out{dut.Context().Out()};
@@ -50,43 +50,34 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
     auto StateSizeSymbol{LoadSymbol<REFDifftestStateSize>("difftest_state_size")};
     if (!StateSizeSymbol)
     {
-        return std::unexpected{std::format(
-            "DiffTest REF 缺少状态 ABI 协商符号 difftest_state_size：{}",
-            StateSizeSymbol.error())};
+        return std::unexpected{std::format("DiffTest REF 缺少状态 ABI 协商符号 difftest_state_size：{}", StateSizeSymbol.error())};
     }
     State().ref.REFStateSize = *StateSizeSymbol;
     if (const auto stateSize{State().ref.REFStateSize()}; stateSize != sizeof(DifftestCPUState))
     {
-        return std::unexpected{std::format(
-            "DiffTest 状态 ABI 不匹配：REF={} 字节，DUT={} 字节",
-            stateSize,
-            sizeof(DifftestCPUState))};
+        return std::unexpected{std::format("DiffTest 状态 ABI 不匹配：REF={} 字节，DUT={} 字节", stateSize, sizeof(DifftestCPUState))};
     }
-    auto CSRStateSizeSymbol{
-        LoadSymbol<REFDifftestCSRStateSize>("difftest_csr_state_size")};
+    auto CSRStateSizeSymbol{LoadSymbol<REFDifftestCSRStateSize>("difftest_csr_state_size")};
     if (!CSRStateSizeSymbol)
     {
-        return std::unexpected{std::format(
-            "DiffTest REF 缺少 CSR 状态 ABI 协商符号 difftest_csr_state_size：{}",
-            CSRStateSizeSymbol.error())};
+        return std::unexpected{std::format("DiffTest REF 缺少 CSR 状态 ABI 协商符号 difftest_csr_state_size：{}", CSRStateSizeSymbol.error())};
     }
     State().ref.REFCSRStateSize = *CSRStateSizeSymbol;
     if (const auto stateSize{State().ref.REFCSRStateSize()}; stateSize != sizeof(DifftestCSRState))
     {
-        return std::unexpected{std::format(
-            "DiffTest CSR 状态 ABI 不匹配：REF={} 字节，DUT={} 字节",
-            stateSize,
-            sizeof(DifftestCSRState))};
+        return std::unexpected{std::format("DiffTest CSR 状态 ABI 不匹配：REF={} 字节，DUT={} 字节", stateSize, sizeof(DifftestCSRState))};
     }
     auto CSRcpySymbol{LoadSymbol<REFDifftestCSRcpy>("difftest_csrcpy")};
     if (!CSRcpySymbol)
+    {
         return std::unexpected{CSRcpySymbol.error()};
+    }
     State().ref.REFCSRcpy = *CSRcpySymbol;
-
-    auto SetPlatformSymbol{
-        LoadSymbol<REFDifftestSetPlatform>("difftest_set_platform")};
+    auto SetPlatformSymbol{LoadSymbol<REFDifftestSetPlatform>("difftest_set_platform")};
     if (!SetPlatformSymbol)
+    {
         return std::unexpected{SetPlatformSymbol.error()};
+    }
     State().ref.REFSetPlatform = *SetPlatformSymbol;
     auto ExecSymbol{LoadSymbol<REFDifftestExec>("difftest_exec")};
     if (!ExecSymbol)
@@ -100,7 +91,6 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
         return std::unexpected{RaiseIntrSymbol.error()};
     }
     State().ref.REFRaiseIntr = *RaiseIntrSymbol;
-
     auto TrapSymbol{LoadSymbol<REFDifftestTrap>("difftest_trap")};
     if (TrapSymbol)
     {
@@ -108,87 +98,58 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut,
     }
     else
     {
-        out.Warn(
-            "DiffTest: 警告：REF 缺少 difftest_trap，tval 注入不可用；"
-            "含非零 mtval/stval 的 trap 将明确失败，请更新 REF");
+        out.Warn("DiffTest: 警告：REF 缺少 difftest_trap，tval 注入不可用；含非零 mtval/stval 的 trap 将明确失败，请更新 REF");
     }
-
-    if (auto symbol{TryLoadSymbol<REFDifftestLastInstruction>(
-            "difftest_get_last_instruction")};
-        symbol != nullptr)
+    if (auto symbol{TryLoadSymbol<REFDifftestLastInstruction>("difftest_get_last_instruction")}; symbol != nullptr)
     {
         State().ref.REFLastInstruction = symbol;
     }
     else
     {
-        out.Warn(
-            "DiffTest: 警告：REF 缺少 difftest_get_last_instruction，"
-            "失败报告将不显示 REF 实际执行的指令（逐退休比对不受影响）");
+        out.Warn("DiffTest: 警告：REF 缺少 difftest_get_last_instruction，失败报告将不显示 REF 实际执行的指令（逐退休比对不受影响）");
     }
     if (dut.HasTrapTvalDebugState())
     {
-        out.Info(
-            "DiffTest: trap tval ABI ON（trap 注入携带 mtval/stval）");
+        out.Info("DiffTest: trap tval ABI ON（trap 注入携带 mtval/stval）");
     }
     else
     {
-        out.Warn("DiffTest: 警告：当前 RTL 未导出 debug_trap_tval，"
-                     "tval 注入降级为旧接口（仅 cause）");
+        out.Warn("DiffTest: 警告：当前 RTL 未导出 debug_trap_tval，tval 注入降级为旧接口（仅 cause）");
     }
     auto InitSymbol{LoadSymbol<REFDifftestInit>("difftest_init")};
     if (!InitSymbol)
     {
         return std::unexpected{InitSymbol.error()};
     }
-
     State().ref.REFSetPlatform(1);
     (*InitSymbol)(0);
-
     // ImageSize是逻辑镜像长度，packed时只算Flash payload
     if (ImageSize > flash.size())
     {
         return std::unexpected{"DiffTest 镜像长度大于已加载内存"};
     }
     // Flash XIP 下 raw/ELF 只写 Flash；MROM 通常为空，仅兼容旧镜像。
-    const bool sharedImage{mrom.size() == flash.size() &&
-                           std::ranges::equal(mrom, flash)};
+    const bool sharedImage{mrom.size() == flash.size() && std::ranges::equal(mrom, flash)};
     const auto mromBytes{
-        sharedImage
-            ? std::min<std::size_t>(mrom.size(),
-                                    static_cast<std::size_t>(npc::SocMSize))
-            : mrom.size()};
-    if (!sharedImage &&
-        !npc::ImageFitsWindow(
-            mromBytes, 0, static_cast<std::size_t>(npc::SocMSize)))
+        sharedImage ? std::min<std::size_t>(mrom.size(), static_cast<std::size_t>(npc::SocMSize)) : mrom.size()};
+    if (!sharedImage && !npc::ImageFitsWindow(mromBytes, 0, static_cast<std::size_t>(npc::SocMSize)))
     {
-        return std::unexpected{std::format(
-            "DiffTest MROM 镜像 {} 字节超出 MROM 窗口 {} 字节",
-            mromBytes,
-            static_cast<std::size_t>(npc::SocMSize))};
+        return std::unexpected{std::format("DiffTest MROM 镜像 {} 字节超出 MROM 窗口 {} 字节", mromBytes, static_cast<std::size_t>(npc::SocMSize))};
     }
-    if (!npc::ImageFitsWindow(
-            flash.size(), 0, static_cast<std::size_t>(npc::SocFlashSize)))
+    if (!npc::ImageFitsWindow(flash.size(), 0, static_cast<std::size_t>(npc::SocFlashSize)))
     {
-        return std::unexpected{std::format(
-            "DiffTest Flash 镜像 {} 字节超出 Flash 窗口 {} 字节",
-            flash.size(),
-            static_cast<std::size_t>(npc::SocFlashSize))};
+        return std::unexpected{std::format("DiffTest Flash 镜像 {} 字节超出 Flash 窗口 {} 字节",
+                                           flash.size(),
+                                           static_cast<std::size_t>(npc::SocFlashSize))};
     }
     if (mromBytes != 0)
     {
-        State().ref.REFMemcpy(npc::SocMBase,
-                  mrom.data(),
-                  mromBytes,
-                  DifftestCPUState::GetDirectionToRef());
+        State().ref.REFMemcpy(npc::SocMBase, mrom.data(), mromBytes, DifftestCPUState::GetDirectionToRef());
     }
     if (!flash.empty())
     {
-        State().ref.REFMemcpy(npc::SocFlashBase,
-                  flash.data(),
-                  flash.size(),
-                  DifftestCPUState::GetDirectionToRef());
+        State().ref.REFMemcpy(npc::SocFlashBase, flash.data(), flash.size(), DifftestCPUState::GetDirectionToRef());
     }
-
     dut.RefreshCachedArchitecturalState();
     auto DUTState{DifftestCPUState::ReadDUTState(dut)};
     State().ref.REFRegcpy(&DUTState, DifftestCPUState::GetDirectionToRef());

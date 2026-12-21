@@ -7,7 +7,6 @@ SimulationContext &SDBCommandContext::GetSimulation() const noexcept
 {
     return simulation;
 }
-SDBCommandContext::SDBCommandContext(DUT &InputDUT)
-    : dut{InputDUT}, simulation{InputDUT.Context()}
+SDBCommandContext::SDBCommandContext(DUT &InputDUT) : dut{InputDUT}, simulation{InputDUT.Context()}
 {
 }

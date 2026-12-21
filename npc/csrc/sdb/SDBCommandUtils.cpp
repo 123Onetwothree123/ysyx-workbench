@@ -62,8 +62,8 @@ import npc.sdb.command.WatchpointPool;
     return ParenCount == 0;
 }
 [[nodiscard]] bool SDBRejectUnexpectedArguments(std::string_view arguments,
-                                               std::string_view usage,
-                                               Output &out)
+                                                std::string_view usage,
+                                                Output &out)
 {
     if (arguments.empty())
     {
@@ -72,9 +72,7 @@ import npc.sdb.command.WatchpointPool;
     out.Info("{}", usage);
     return true;
 }
-[[nodiscard]] bool SDBCheckWatchpointsAtBoundary(DUT &dut,
-                                                 SimulationContext &simulation,
-                                                 const EvaluationContext &context)
+[[nodiscard]] bool SDBCheckWatchpointsAtBoundary(DUT &dut, SimulationContext &simulation, const EvaluationContext &context)
 {
     if constexpr (!npc::HasWatchpoint)
     {
@@ -84,8 +82,7 @@ import npc.sdb.command.WatchpointPool;
     {
 #ifdef NPC_ENABLE_DEBUG
         // trap_valid 是单拍脉冲；与 commit 同拍时仍只算一个边界。
-        return (dut->debug_commit || dut->debug_trap_valid) &&
-               simulation.Watchpoints().CheckAll(context);
+        return (dut->debug_commit || dut->debug_trap_valid) && simulation.Watchpoints().CheckAll(context);
 #else
         static_cast<void>(dut);
         static_cast<void>(simulation);
@@ -102,10 +99,7 @@ SDBEvaluateExpressionValue(std::string_view expression, DUT &dut)
     return ExpressionEngine.evaluate(expression, EvaluationContext);
 }
 [[nodiscard]] std::expected<std::uint64_t, std::string>
-SDBEvaluateExpression(std::string_view arguments,
-                      DUT &dut,
-                      std::string_view EmptyArgumentsError,
-                      std::string_view SyntaxError)
+SDBEvaluateExpression(std::string_view arguments, DUT &dut, std::string_view EmptyArgumentsError, std::string_view SyntaxError)
 {
     arguments = SDBTrimLeft(arguments);
     if (arguments.empty())

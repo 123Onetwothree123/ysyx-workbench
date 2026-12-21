@@ -1,6 +1,5 @@
 export module npc.sdb.EvaluationContext;
 import std;
-
 export class EvaluationContext
 {
 public:

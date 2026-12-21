@@ -3,7 +3,6 @@ export module npc.difftest.DifftestCPUState;
 import npc.NPCConfig;
 import std;
 import npc.DUT;
-
 export class DifftestCPUState
 {
 public:
@@ -27,6 +26,7 @@ public:
     /// @brief 获取DIFFTEST_TO_REF方向值（用于difftest_regcpy）
     /// @return 方向常量 1
     [[nodiscard]] static int GetDirectionToRef();
+
 private:
     std::array<npc::XWord, 32> gpr{}; ///< 32 个 ABI 槽位；RV32E 物理上只有 x0-x15，x16-x31 固定为 0
     npc::XWord pc{};

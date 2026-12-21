@@ -6,67 +6,65 @@ import npc.DicArchCounterStats;
 import npc.PerfCounterDescriptors;
 namespace npc
 {
-void PerfCounterAccumulator::Reset()
-{
-    stats_ = {};
-}
-void PerfCounterAccumulator::Sample(const PerfSignals &signals)
-{
-    for (const auto &descriptor : CounterDescriptors)
+    void PerfCounterAccumulator::Reset()
     {
-        if (descriptor.SampleKind == CounterSampleKind::Signal)
-        {
-            stats_[descriptor.Id] += descriptor.Sample(signals);
-        }
+        stats_ = {};
     }
-    // 事件分类使用同一张表的 event_bit。
-    unsigned event_mask = 0;
-    for (const auto &descriptor : CounterDescriptors)
+    void PerfCounterAccumulator::Sample(const PerfSignals &signals)
     {
-        if (descriptor.SampleKind == CounterSampleKind::EventClassified)
+        for (const auto &descriptor : CounterDescriptors)
         {
-            event_mask |= descriptor.EventBit;
+            if (descriptor.SampleKind == CounterSampleKind::Signal)
+            {
+                stats_[descriptor.Id] += descriptor.Sample(signals);
+            }
         }
-    }
-    RecordExecutionEvent(stats_, signals.exu_event_kind, event_mask);
-    const bool pending = signals.irq_pending;
-    const bool taken = signals.interrupt_taken;
-    if (taken)
-    {
-        if (irq_latency_active_)
+        // 事件分类使用同一张表的 event_bit。
+        unsigned event_mask = 0;
+        for (const auto &descriptor : CounterDescriptors)
         {
-            stats_[CounterId::InterruptLatencyCycle] += irq_latency_current_;
-            stats_[CounterId::InterruptLatencyMax] =
-                std::max(stats_[CounterId::InterruptLatencyMax],
-                         irq_latency_current_);
-            ++stats_[CounterId::InterruptLatencyCount];
+            if (descriptor.SampleKind == CounterSampleKind::EventClassified)
+            {
+                event_mask |= descriptor.EventBit;
+            }
         }
-        irq_latency_active_ = false;
-        irq_latency_current_ = 0;
-    }
-    else if (pending)
-    {
-        if (!irq_latency_active_)
+        RecordExecutionEvent(stats_, signals.exu_event_kind, event_mask);
+        const bool pending = signals.irq_pending;
+        const bool taken = signals.interrupt_taken;
+        if (taken)
         {
-            irq_latency_active_ = true;
+            if (irq_latency_active_)
+            {
+                stats_[CounterId::InterruptLatencyCycle] += irq_latency_current_;
+                stats_[CounterId::InterruptLatencyMax] = std::max(stats_[CounterId::InterruptLatencyMax], irq_latency_current_);
+                ++stats_[CounterId::InterruptLatencyCount];
+            }
+            irq_latency_active_ = false;
             irq_latency_current_ = 0;
+        }
+        else if (pending)
+        {
+            if (!irq_latency_active_)
+            {
+                irq_latency_active_ = true;
+                irq_latency_current_ = 0;
+            }
+            else
+            {
+                ++irq_latency_current_;
+            }
         }
         else
         {
-            ++irq_latency_current_;
+            irq_latency_active_ = false;
         }
     }
-    else
+    const DicArchCounterStats &PerfCounterAccumulator::Stats() const noexcept
     {
-        irq_latency_active_ = false;
+        return stats_;
     }
-}
-const DicArchCounterStats &PerfCounterAccumulator::Stats() const noexcept
-{
-    return stats_;
-}
-DicArchCounterStats &PerfCounterAccumulator::Stats() noexcept
-{
-    return stats_;
-}
+    DicArchCounterStats &PerfCounterAccumulator::Stats() noexcept
+    {
+        return stats_;
+    }
 }

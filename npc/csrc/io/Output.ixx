@@ -16,28 +16,29 @@ public:
     Output &operator=(const Output &) = delete;
     void Write(OutputLevel Level, std::string_view Message);
     void WriteRaw(OutputLevel Level, std::string_view Text);
-    template<typename... Args>
+    template <typename... Args>
     void Error(std::format_string<Args...> Format, Args &&...args)
     {
         Emit(OutputLevel::Error, Format, std::forward<Args>(args)...);
     }
-    template<typename... Args>
+    template <typename... Args>
     void Warn(std::format_string<Args...> Format, Args &&...args)
     {
         Emit(OutputLevel::Warn, Format, std::forward<Args>(args)...);
     }
-    template<typename... Args>
+    template <typename... Args>
     void Info(std::format_string<Args...> Format, Args &&...args)
     {
         Emit(OutputLevel::Info, Format, std::forward<Args>(args)...);
     }
-    template<typename... Args>
+    template <typename... Args>
     void Debug(std::format_string<Args...> Format, Args &&...args)
     {
         Emit(OutputLevel::Debug, Format, std::forward<Args>(args)...);
     }
+
 private:
-    template<typename... Args>
+    template <typename... Args>
     void Emit(OutputLevel Level, std::format_string<Args...> Format, Args &&...args)
     {
         Write(Level, std::format(Format, std::forward<Args>(args)...));

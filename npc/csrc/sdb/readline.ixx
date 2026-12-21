@@ -4,7 +4,6 @@ module;
 #include <readline/readline.h>
 #include <readline/history.h>
 export module npc.readline;
-
 export using ::readline;
 export using ::add_history;
 export using ::free;

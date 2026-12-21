@@ -54,12 +54,15 @@ namespace npc::difftest::detail
     bool ReferenceModelsDataAccess(DUT &dut)
     {
 #ifdef NPC_ENABLE_DEBUG
-        if (!dut->debug_mtrace_valid ||
-            dut.ReadMtracePC() != dut.ReadRetirePC())
+        if (!dut->debug_mtrace_valid || dut.ReadMtracePC() != dut.ReadRetirePC())
+        {
             return true;
+        }
         const auto width{static_cast<unsigned>(dut->debug_mtrace_width)};
         if (width > 3U)
+        {
             return false;
+        }
         const auto bytes{static_cast<npc::XWord>(1U << width)};
         const auto address{dut.ReadMtraceAddress()};
         return SoCMemoryMap::IsReferenceModeledRam(address, bytes);
@@ -73,7 +76,9 @@ namespace npc::difftest::detail
 #ifdef NPC_ENABLE_DEBUG
         const auto instruction{static_cast<std::uint32_t>(dut->debug_instructions)};
         if ((instruction & 0x7fU) != 0x73U || ((instruction >> 12) & 7U) == 0U)
+        {
             return false;
+        }
         const auto address{instruction >> 20};
         return address == 0xb00U || address == 0xb80U;
 #else
@@ -85,11 +90,12 @@ namespace npc::difftest::detail
     {
         auto assembly{::DisassembleWord(pc, instruction)};
         if (assembly.empty())
+        {
             return "<反汇编失败>";
+        }
         return assembly;
     }
-    npc::difftest::ReportGPRState MakeReportGPRState(
-        const DifftestCPUState &state)
+    npc::difftest::ReportGPRState MakeReportGPRState(const DifftestCPUState &state)
     {
         npc::difftest::ReportGPRState result{};
         for (std::size_t index{0}; index < result.GPR.size(); ++index)
@@ -102,32 +108,26 @@ namespace npc::difftest::detail
     // 成员；两表的字段名/顺序在编译期逐项核对。
     consteval bool CSRReportFieldNamesMatch()
     {
-        if (std::size(npc::CSR::CoreFields) !=
-            std::size(npc::difftest::ReportCSRFields))
-            return false;
-        for (std::size_t index{0};
-             index < std::size(npc::CSR::CoreFields);
-             ++index)
+        if (std::size(npc::CSR::CoreFields) != std::size(npc::difftest::ReportCSRFields))
         {
-            if (npc::CSR::CoreFields[index].Name !=
-                npc::difftest::ReportCSRFields[index].Name)
+            return false;
+        }
+        for (std::size_t index{0}; index < std::size(npc::CSR::CoreFields); ++index)
+        {
+            if (npc::CSR::CoreFields[index].Name != npc::difftest::ReportCSRFields[index].Name)
+            {
                 return false;
+            }
         }
         return true;
     }
-    static_assert(CSRReportFieldNamesMatch(),
-                  "报告 CSR 字段名/顺序必须与 npc::CSR::CoreFields 一致");
-
-    npc::difftest::ReportCSRState MakeReportCSRState(
-        const DifftestCSRState &state)
+    static_assert(CSRReportFieldNamesMatch(), "报告 CSR 字段名/顺序必须与 npc::CSR::CoreFields 一致");
+    npc::difftest::ReportCSRState MakeReportCSRState(const DifftestCSRState &state)
     {
         npc::difftest::ReportCSRState result{};
-        for (std::size_t index{0};
-             index < std::size(npc::CSR::CoreFields);
-             ++index)
+        for (std::size_t index{0}; index < std::size(npc::CSR::CoreFields); ++index)
         {
-            result.*npc::difftest::ReportCSRFields[index].Report =
-                state.*npc::CSR::CoreFields[index].Member;
+            result.*npc::difftest::ReportCSRFields[index].Report = state.*npc::CSR::CoreFields[index].Member;
         }
         return result;
     }
@@ -142,18 +142,18 @@ namespace npc::difftest::detail
         report.HasDUTInstruction = true;
         report.DUTInstructionPC = dut.ReadRetirePC();
 #ifdef NPC_ENABLE_DEBUG
-        report.DUTInstruction =
-            static_cast<std::uint32_t>(dut->debug_instructions);
+        report.DUTInstruction = static_cast<std::uint32_t>(dut->debug_instructions);
 #else
         report.DUTInstruction = 0;
 #endif
-        report.DUTAssembly =
-            DisassembleWord(report.DUTInstructionPC, report.DUTInstruction);
+        report.DUTAssembly = DisassembleWord(report.DUTInstructionPC, report.DUTInstruction);
     }
     void FillRefInstruction(npc::difftest::DifftestReport &report)
     {
         if (State().ref.REFLastInstruction == nullptr)
+        {
             return;
+        }
         std::uint64_t pc{0};
         std::uint64_t instruction{0};
         State().ref.REFLastInstruction(&pc, &instruction);
@@ -170,11 +170,11 @@ namespace npc::difftest::detail
         report.TrapTarget = dut.ReadTrapTarget();
         report.TrapTvalAvailable = dut.HasTrapTvalDebugState();
         if (report.TrapTvalAvailable)
+        {
             report.TrapTval = ReadTrapTval(dut);
+        }
     }
-    npc::difftest::DifftestReport MakeBaseReport(DUT &dut,
-                                                 std::string_view event,
-                                                 bool trapEvent)
+    npc::difftest::DifftestReport MakeBaseReport(DUT &dut, std::string_view event, bool trapEvent)
     {
         npc::difftest::DifftestReport report{};
         report.Event = std::string{event};
@@ -182,13 +182,12 @@ namespace npc::difftest::detail
         report.DUTRetirePC = dut.ReadRetirePC();
         FillDUTInstruction(report, dut);
         if (trapEvent)
+        {
             FillTrapReport(report, dut);
+        }
         return report;
     }
-    void ReportMismatch(DUT &dut,
-                        std::string_view event,
-                        npc::XWord dutPC,
-                        npc::difftest::DifftestReport report)
+    void ReportMismatch(DUT &dut, std::string_view event, npc::XWord dutPC, npc::difftest::DifftestReport report)
     {
         State().Failed = true;
         report.Event = std::string{event};
@@ -196,7 +195,9 @@ namespace npc::difftest::detail
         auto &out{dut.Context().Out()};
         out.WriteRaw(OutputLevel::Error, text);
         if (text.back() != '\n')
+        {
             out.WriteRaw(OutputLevel::Error, "\n");
+        }
         NPCTrap::Halt(dutPC, 1);
     }
 }

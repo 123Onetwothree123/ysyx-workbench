@@ -2,7 +2,6 @@ export module npc.sdb.SDBCommandContext;
 import std;
 import npc.DUT;
 import npc.SimulationContext;
-
 export class SDBCommandContext
 {
 private:

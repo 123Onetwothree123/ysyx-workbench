@@ -12,35 +12,35 @@ import npc.SimulationContext;
 using namespace npc::difftest::detail;
 namespace
 {
-struct Snapshot
-{
-    DifftestCPUState regs;
-    DifftestCSRState csr;
-};
-struct SnapshotDiff
-{
-    bool regsOk{true};
-    bool csrOk{true};
-    [[nodiscard]] bool Ok() const { return regsOk && csrOk; }
-};
-SnapshotDiff CompareSnapshots(const Snapshot &ref, const Snapshot &dut)
-{
-    SnapshotDiff diff;
-    diff.regsOk = ref.regs.CheckRegs(dut.regs);
-    diff.csrOk = CheckCSR(ref.csr, dut.csr);
-    return diff;
-}
-void FillSnapshotReport(npc::difftest::DifftestReport &report,
-                        const Snapshot &RefSnapshot,
-                        const Snapshot &DUTSnapshot)
-{
-    report.RefPC = RefSnapshot.regs.GetPC();
-    report.RefState = MakeReportGPRState(RefSnapshot.regs);
-    report.DUTState = MakeReportGPRState(DUTSnapshot.regs);
-    report.RefCSR = MakeReportCSRState(RefSnapshot.csr);
-    report.DUTCSR = MakeReportCSRState(DUTSnapshot.csr);
-    FillRefInstruction(report);
-}
+    struct Snapshot
+    {
+        DifftestCPUState regs;
+        DifftestCSRState csr;
+    };
+    struct SnapshotDiff
+    {
+        bool regsOk{true};
+        bool csrOk{true};
+        [[nodiscard]] bool Ok() const { return regsOk && csrOk; }
+    };
+    SnapshotDiff CompareSnapshots(const Snapshot &ref, const Snapshot &dut)
+    {
+        SnapshotDiff diff;
+        diff.regsOk = ref.regs.CheckRegs(dut.regs);
+        diff.csrOk = CheckCSR(ref.csr, dut.csr);
+        return diff;
+    }
+    void FillSnapshotReport(npc::difftest::DifftestReport &report,
+                            const Snapshot &RefSnapshot,
+                            const Snapshot &DUTSnapshot)
+    {
+        report.RefPC = RefSnapshot.regs.GetPC();
+        report.RefState = MakeReportGPRState(RefSnapshot.regs);
+        report.DUTState = MakeReportGPRState(DUTSnapshot.regs);
+        report.RefCSR = MakeReportCSRState(RefSnapshot.csr);
+        report.DUTCSR = MakeReportCSRState(DUTSnapshot.csr);
+        FillRefInstruction(report);
+    }
 }
 static void DifftestStepImpl(DUT &dut)
 {
@@ -184,28 +184,30 @@ static bool DifftestFinalCheckImpl(DUT &dut)
         return true;
     }
     if (!State().Enabled)
+    {
         return true;
+    }
     if (State().Failed)
+    {
         return false;
-
+    }
     dut.RefreshCachedArchitecturalState();
     Snapshot refSnap{ReadReferenceState(), ReadReferenceCSR()};
     Snapshot dutSnap{DifftestCPUState::ReadDUTState(dut), State().LastDUTCSR};
     const auto diff{CompareSnapshots(refSnap, dutSnap)};
     if (!diff.Ok())
     {
-        const auto event{npc::difftest::EventNameWithSuffix(
-            "final", diff.csrOk)};
+        const auto event{npc::difftest::EventNameWithSuffix("final", diff.csrOk)};
         auto report{MakeBaseReport(dut, event, false)};
         FillSnapshotReport(report, refSnap, dutSnap);
         ReportMismatch(dut, event, dutSnap.regs.GetPC(), std::move(report));
         return false;
     }
     if (State().SkipCount != 0)
+    {
         dut.Context().Out().Info("DiffTest: injected {} MMIO/nondeterministic result(s)", State().SkipCount);
-    dut.Context().Out().Info("DiffTest: final state PASS (pc=0x{:0{}x})",
-                             dutSnap.regs.GetPC(),
-                             npc::XHexDigits);
+    }
+    dut.Context().Out().Info("DiffTest: final state PASS (pc=0x{:0{}x})", dutSnap.regs.GetPC(), npc::XHexDigits);
     return !State().Failed;
 }
 bool DifftestFinalCheck(DUT &dut)

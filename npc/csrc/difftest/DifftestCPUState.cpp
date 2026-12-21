@@ -22,12 +22,12 @@ void DifftestCPUState::SetGPR(std::size_t Index, npc::XWord Value)
     }
     gpr[Index] = Value;
 }
-//一个月前本来打算直接列表的，但是发现跑起来的时候就出现了大量的测试点
+// 一个月前本来打算直接列表的，但是发现跑起来的时候就出现了大量的测试点
 npc::XWord DifftestCPUState::GetPC() const
 {
     return pc;
 }
-//同上
+// 同上
 void DifftestCPUState::SetPC(npc::XWord Value)
 {
     pc = Value;
@@ -50,7 +50,9 @@ bool DifftestCPUState::CheckRegs(const DifftestCPUState &DUT) const
     for (std::size_t Index{0}; Index < gpr.size(); ++Index)
     {
         if (gpr[Index] != DUT.gpr[Index])
+        {
             return false;
+        }
     }
     return pc == DUT.pc;
 }

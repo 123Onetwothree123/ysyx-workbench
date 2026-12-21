@@ -2,7 +2,6 @@ export module npc.sdb.NPCEvaluationContext;
 import std;
 import npc.sdb.EvaluationContext;
 import npc.DUT;
-
 export class NPCEvaluationContext final : public EvaluationContext
 {
 private:

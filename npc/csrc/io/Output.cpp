@@ -6,10 +6,10 @@ module npc.Output;
 import std;
 namespace
 {
-bool Terminal(FILE *Stream)
-{
-    return ::isatty(::fileno(Stream)) != 0;
-}
+    bool Terminal(FILE *Stream)
+    {
+        return ::isatty(::fileno(Stream)) != 0;
+    }
 }
 Output::Output()
     : stdout_color{Terminal(stdout) && std::getenv("NO_COLOR") == nullptr},
@@ -28,10 +28,14 @@ std::string_view Output::ColorFor(OutputLevel Level) const noexcept
 {
     switch (Level)
     {
-    case OutputLevel::Error: return "\033[31m";
-    case OutputLevel::Warn: return "\033[33m";
-    case OutputLevel::Info: return "";
-    case OutputLevel::Debug: return "\033[90m";
+    case OutputLevel::Error:
+        return "\033[31m";
+    case OutputLevel::Warn:
+        return "\033[33m";
+    case OutputLevel::Info:
+        return "";
+    case OutputLevel::Debug:
+        return "\033[90m";
     }
     return "";
 }

@@ -4,46 +4,46 @@ import std;
 import npc.NPCConfig;
 namespace npc
 {
-std::expected<void, std::string> CheckGPRIndex(std::uint32_t index)
-{
-    if (index >= 32)
+    std::expected<void, std::string> CheckGPRIndex(std::uint32_t index)
     {
-        return std::unexpected{std::format("GPR编号都超31号了: {0}", index)};
+        if (index >= 32)
+        {
+            return std::unexpected{std::format("GPR编号都超31号了: {0}", index)};
+        }
+        return {};
     }
-    return {};
-}
-void DebugStateMirror::SetGPR(std::uint32_t index, XWord value)
-{
-    if (index > 0 && index < gpr_.size())
+    void DebugStateMirror::SetGPR(std::uint32_t index, XWord value)
     {
-        gpr_[index] = value;
+        if (index > 0 && index < gpr_.size())
+        {
+            gpr_[index] = value;
+        }
+        gpr_[0] = 0;
     }
-    gpr_[0] = 0;
-}
-void DebugStateMirror::SetPC(XWord pc)
-{
-    pc_ = pc;
-}
-std::expected<XWord, std::string>
-DebugStateMirror::ReadCachedGPR(std::uint32_t index) const
-{
-    if (const auto check{CheckGPRIndex(index)}; !check)
+    void DebugStateMirror::SetPC(XWord pc)
     {
-        return std::unexpected{check.error()};
+        pc_ = pc;
     }
-    return gpr_[index];
-}
-XWord DebugStateMirror::ReadCachedPC() const noexcept
-{
-    return pc_;
-}
-void DebugStateMirror::RefreshGPR(
-    const std::function<XWord(std::uint32_t)> &read)
-{
-    for (std::uint32_t index{0}; index < gpr_.size(); ++index)
+    std::expected<XWord, std::string>
+    DebugStateMirror::ReadCachedGPR(std::uint32_t index) const
     {
-        gpr_[index] = read(index);
+        if (const auto check{CheckGPRIndex(index)}; !check)
+        {
+            return std::unexpected{check.error()};
+        }
+        return gpr_[index];
     }
-    gpr_[0] = 0;
-}
+    XWord DebugStateMirror::ReadCachedPC() const noexcept
+    {
+        return pc_;
+    }
+    void DebugStateMirror::RefreshGPR(
+        const std::function<XWord(std::uint32_t)> &read)
+    {
+        for (std::uint32_t index{0}; index < gpr_.size(); ++index)
+        {
+            gpr_[index] = read(index);
+        }
+        gpr_[0] = 0;
+    }
 }
