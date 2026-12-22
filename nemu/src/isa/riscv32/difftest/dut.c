@@ -37,17 +37,6 @@ bool isa_difftest_checkregs(const void *ref_state, vaddr_t pc)
       return false;
     }
   }
-  /* RV32E's absent upper slots are part of the fixed external ABI and must be
-   * zero, rather than reading beyond cpu.gpr[15]. */
-  for (size_t i = dut_gpr_count; i < 32; ++i)
-  {
-    if (ref_r->gpr[i] != 0)
-    {
-      Log("比对失败，pc = " FMT_WORD "，RV32E不存在的寄存器 x%zu 为 " FMT_WORD,
-          pc, i, ref_r->gpr[i]);
-      return false;
-    }
-  }
   if (ref_r->pc != cpu.pc)
   {
     Log("比对失败了，参考的pc = " FMT_WORD "，实际上的pc = " FMT_WORD, ref_r->pc, cpu.pc);

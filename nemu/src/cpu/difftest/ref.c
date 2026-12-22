@@ -21,13 +21,9 @@
 /*
  * NPC <-> NEMU register-copy ABI.
  *
- * Do not memcpy CPU_state here: that private structure contains CSRs and its
- * GPR array changes size under CONFIG_RVE.  The caller cannot know either
- * layout, which previously made a normal RV32 copy overrun a 132-byte NPC
- * buffer by 16 bytes.  Keep the shared ABI fixed at 32 RV32 GPRs plus PC and
- * translate explicitly at this boundary.
+ * 只通过外部 ABI 结构交换 GPR/PC，不直接 memcpy 私有 CPU_state。
  */
-_Static_assert(sizeof(riscv_difftest_state_t) == 33 * sizeof(RISCV_GPR_TYPE),
+_Static_assert(sizeof(riscv_difftest_state_t) == (RISCV_GPR_NUM + 1) * sizeof(RISCV_GPR_TYPE),
                "unexpected RISC-V DiffTest ABI padding");
 
 __EXPORT size_t difftest_state_size(void)
@@ -87,7 +83,6 @@ __EXPORT void difftest_regcpy(void *dut, bool direction)
   }
   else
   {
-    memset(state, 0, sizeof(*state));
     for (size_t i = 0; i < nemu_gpr_count; ++i)
     {
       state->gpr[i] = cpu.gpr[i];

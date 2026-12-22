@@ -302,7 +302,7 @@ void DUT::step()
     }
     if (debug_gpr_write)
     {
-        if (debug_gpr_write_address > 0 && debug_gpr_write_address < 32)
+        if (debug_gpr_write_address > 0 && debug_gpr_write_address < npc::GprCount)
         {
             // 沿后回读物理 GPR，避免写数据错误被镜像掩盖。
             const auto debug_gpr_write_value{ReadPhysicalGPR(static_cast<std::uint32_t>(debug_gpr_write_address))};

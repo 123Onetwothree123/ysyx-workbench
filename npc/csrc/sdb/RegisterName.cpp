@@ -3,6 +3,7 @@ module;
 #include <system_error>
 module npc.sdb.RegisterName;
 import npc.ABIRegisterNames;
+import npc.NPCConfig;
 std::string_view StripRegisterPrefix(std::string_view name)
 {
     if (!name.empty() && name.front() == '$')
@@ -34,7 +35,7 @@ std::optional<std::uint32_t> RegisterNameToIndex(std::string_view name)
         const auto *Begin{name.data() + 1};
         const auto End{name.data() + name.size()};
         const auto [Ptr, Ec]{std::from_chars(Begin, End, Index, 10)};
-        if (Ec == std::errc{} && Ptr == End && Index < 32)
+        if (Ec == std::errc{} && Ptr == End && Index < npc::GprCount)
         {
             return Index;
         }

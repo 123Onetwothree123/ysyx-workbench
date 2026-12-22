@@ -5,7 +5,7 @@ module;
 module npc.difftest.DifftestCPUState;
 import npc.NPCConfig;
 static_assert(std::is_standard_layout_v<DifftestCPUState>);
-static_assert(sizeof(DifftestCPUState) == 33 * sizeof(npc::XWord));
+static_assert(sizeof(DifftestCPUState) == (npc::GprCount + 1) * sizeof(npc::XWord));
 npc::XWord DifftestCPUState::GetGPR(std::size_t Index) const
 {
     if (Index >= gpr.size())

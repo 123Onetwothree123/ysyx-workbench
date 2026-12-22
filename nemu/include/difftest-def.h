@@ -29,15 +29,13 @@ enum { DIFFTEST_TO_DUT, DIFFTEST_TO_REF };
 # define DIFFTEST_REG_SIZE (sizeof(uint32_t) * 38) // GPRs + status + lo + hi + badvaddr + cause + pc
 #elif defined(CONFIG_ISA_riscv)
 #define RISCV_GPR_TYPE MUXDEF(CONFIG_RV64, uint64_t, uint32_t)
+#define RISCV_GPR_NUM MUXDEF(CONFIG_RVE, 16, 32)
 /*
- * The external RISC-V DiffTest ABI is deliberately independent of the
- * implementation's private CPU_state.  In particular, an RV32E NEMU still
- * exchanges all 32 architectural slots (x16..x31 are zero).  Keeping the
- * buffer fixed prevents a 132-byte REF copy from overflowing an RV32E
- * CPU_state, whose GPR array contains only 16 entries.
+ * 外部 RISC-V DiffTest ABI 与私有 CPU_state 解耦；
+ * GPR 槽位数量随 CONFIG_RVE 决定：RV32E 为 16，其余为 32。
  */
 typedef struct {
-  RISCV_GPR_TYPE gpr[32];
+  RISCV_GPR_TYPE gpr[RISCV_GPR_NUM];
   RISCV_GPR_TYPE pc;
 } riscv_difftest_state_t;
 #define DIFFTEST_REG_SIZE (sizeof(riscv_difftest_state_t))

@@ -97,8 +97,7 @@ static void PrintGPR(DUT &dut, Output &out)
     const auto pc_value{pc ? pc.value() : 0U};
     out.Info("{:<8}  0x{:08x}  {:>10}  {}", "pc", pc_value, pc_value, "程序计数器");
 
-    constexpr std::size_t GprCount{npc::HasE ? 16 : 32};
-    for (std::size_t i{0}; i < GprCount; ++i)
+    for (std::size_t i{0}; i < npc::GprCount; ++i)
     {
         const auto result{dut.ReadGPR(static_cast<std::uint32_t>(i))};
         const auto value{result ? result.value() : 0U};

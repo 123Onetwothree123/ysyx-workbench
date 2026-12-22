@@ -1,13 +1,14 @@
 export module npc.difftest.report;
 import std;
 import npc.ABIRegisterNames;
+import npc.NPCConfig;
 export namespace npc::difftest
 {
     // 规范 ABI 名来自唯一表；x8 显示为 "s0"，"fp" 仅作为输入别名。
-    inline constexpr std::array<std::string_view, 32> GPRNames = npc::ABI::RegisterNames;
+    inline constexpr std::array<std::string_view, npc::GprCount> GPRNames = npc::ABI::RegisterNames;
     struct ReportGPRState
     {
-        std::array<std::uint64_t, 32> GPR{};
+        std::array<std::uint64_t, npc::GprCount> GPR{};
         std::uint64_t PC{};
     };
     struct ReportCSRState
@@ -106,7 +107,7 @@ export namespace npc::difftest
         }
         if (Report.RefState && Report.DUTState)
         {
-            for (std::size_t Index{0}; Index < 32; ++Index)
+            for (std::size_t Index{0}; Index < GPRNames.size(); ++Index)
             {
                 const auto Ref{Report.RefState->GPR[Index]};
                 const auto Dut{Report.DUTState->GPR[Index]};

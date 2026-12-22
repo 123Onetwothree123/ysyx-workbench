@@ -13,7 +13,7 @@ std::string_view pCommand::name() const noexcept
 SDBCommandUsageList pCommand::usage() const noexcept
 {
     static const SDBCommandUsage entries[]{
-        {"EXPR", "计算表达式（支持$pc、x0-x31、ABI寄存器别名、内存read8/read16/read32、算术运算）"},
+        {"EXPR", "计算表达式（支持$pc、x0-x15、ABI寄存器别名、内存read8/read16/read32、算术运算）"},
     };
     return entries;
 }

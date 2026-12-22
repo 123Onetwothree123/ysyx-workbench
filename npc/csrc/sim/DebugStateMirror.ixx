@@ -4,7 +4,7 @@ import std;
 import npc.NPCConfig;
 export namespace npc
 {
-    // GPR 使用 32 槽 ABI；RV32E 物理上只有 x0-x15，x16-x31 固定为 0。
+    // GPR 共 16 个：RV32E 的 x0-x15。
     [[nodiscard]] std::expected<void, std::string>
     CheckGPRIndex(std::uint32_t index);
     // GPR/PC 的软件退休镜像。
@@ -20,7 +20,7 @@ export namespace npc
         void RefreshGPR(const std::function<XWord(std::uint32_t)> &read);
 
     private:
-        std::array<XWord, 32> gpr_{};
+        std::array<XWord, GprCount> gpr_{};
         XWord pc_{0};
     };
 }

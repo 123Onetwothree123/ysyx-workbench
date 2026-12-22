@@ -15,8 +15,8 @@ module;
 export module npc.ABIRegisterNames;
 export namespace npc::ABI
 {
-    // 32 槽 ABI：RV32E 只有 x0-x15；x16-x31 仍保留名称，但读值为 0。
-    inline constexpr std::array<std::string_view, 32> RegisterNames{
+    // RV32E 寄存器名称表：x0-x15。
+    inline constexpr std::array<std::string_view, 16> RegisterNames{
         "zero",
         "ra",
         "sp",
@@ -33,22 +33,6 @@ export namespace npc::ABI
         "a3",
         "a4",
         "a5",
-        "a6",
-        "a7",
-        "s2",
-        "s3",
-        "s4",
-        "s5",
-        "s6",
-        "s7",
-        "s8",
-        "s9",
-        "s10",
-        "s11",
-        "t3",
-        "t4",
-        "t5",
-        "t6",
     };
     [[nodiscard]] constexpr std::string_view Name(std::size_t Index) noexcept
     {

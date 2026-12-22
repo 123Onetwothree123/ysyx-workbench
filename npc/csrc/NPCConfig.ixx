@@ -4,6 +4,7 @@ import std;
 export namespace npc
 {
     using XWord = std::uint32_t;
+    inline constexpr std::size_t GprCount{16};
     inline constexpr int XHexDigits{8};
     inline constexpr std::uint32_t SocMBase{0x20000000ULL};
     inline constexpr std::uint32_t SocMSize{0x1000ULL};

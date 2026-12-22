@@ -54,8 +54,7 @@ extern word_t isa_trap_tval;
 word_t isa_query_intr();
 
 // difftest
-/* `ref_r` uses the external DiffTest ABI, which is not necessarily laid out
- * like private CPU_state (notably for RV32E). */
+/* `ref_r` 使用外部 DiffTest ABI 的寄存器状态，而不是私有 CPU_state。 */
 bool isa_difftest_checkregs(const void *ref_r, vaddr_t pc);
 void isa_difftest_attach();
 

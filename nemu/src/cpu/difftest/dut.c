@@ -63,7 +63,6 @@ void difftest_skip_dut(int nr_ref, int nr_dut) {
 static void pack_dut_registers(void *buffer) {
 #ifdef CONFIG_ISA_riscv
   riscv_difftest_state_t *state = (riscv_difftest_state_t *)buffer;
-  memset(state, 0, sizeof(*state));
   const size_t count = sizeof(cpu.gpr) / sizeof(cpu.gpr[0]);
   for (size_t i = 0; i < count; ++i) state->gpr[i] = cpu.gpr[i];
   state->pc = cpu.pc;

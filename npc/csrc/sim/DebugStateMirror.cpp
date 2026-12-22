@@ -6,9 +6,9 @@ namespace npc
 {
     std::expected<void, std::string> CheckGPRIndex(std::uint32_t index)
     {
-        if (index >= 32)
+        if (index >= GprCount)
         {
-            return std::unexpected{std::format("GPR编号都超31号了: {0}", index)};
+            return std::unexpected{std::format("GPR编号超出 RV32E 的 x0-x15: {0}", index)};
         }
         return {};
     }
