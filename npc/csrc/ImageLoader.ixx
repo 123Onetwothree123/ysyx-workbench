@@ -6,6 +6,5 @@ export class ImageLoader final
 {
 public:
     ImageLoader() = delete;
-    [[nodiscard]] static std::expected<std::size_t, std::string>
-        LoadFromCLI(const CLIOptions &Options, SimulationContext &Context);
+    [[nodiscard]] static std::expected<std::size_t, std::string> LoadFromCLI(const CLIOptions &Options, SimulationContext &Context);
 };

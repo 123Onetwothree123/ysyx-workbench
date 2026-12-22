@@ -95,29 +95,30 @@ export constexpr void RecordExecutionEvent(DicArchCounterStats &stats, unsigned 
         break;
     }
     }
-    export struct CachePerformanceEstimate
+}
+export struct CachePerformanceEstimate
+{
+    std::size_t access_count{0};
+    double hit_rate{0.0};
+    double miss_service_cycle{0.0};
+    double amat{0.0};
+};
+// service_cycle 是只属于 miss/refill 的额外服务周期，而不是所有访问的
+// LSU/IFU 占用周期。无访问时 AMAT 没有定义，记为 0；只要存在访问，即使
+// miss 为 0，AMAT 也应等于 hit latency，而不是错误地显示为 0。
+export constexpr CachePerformanceEstimate EstimateCachePerformance(std::size_t hit, std::size_t miss, std::size_t service_cycle, double hit_latency = 1.0) noexcept
+{
+    const auto access_count{hit + miss};
+    if (access_count == 0)
     {
-        std::size_t access_count{0};
-        double hit_rate{0.0};
-        double miss_service_cycle{0.0};
-        double amat{0.0};
-    };
-    // service_cycle 是只属于 miss/refill 的额外服务周期，而不是所有访问的
-    // LSU/IFU 占用周期。无访问时 AMAT 没有定义，记为 0；只要存在访问，即使
-    // miss 为 0，AMAT 也应等于 hit latency，而不是错误地显示为 0。
-    export constexpr CachePerformanceEstimate EstimateCachePerformance(std::size_t hit, std::size_t miss, std::size_t service_cycle, double hit_latency = 1.0) noexcept
-    {
-        const auto access_count{hit + miss};
-        if (access_count == 0)
-        {
-            return {};
-        }
-        const auto hit_rate{static_cast<double>(hit) / static_cast<double>(access_count)};
-        const auto miss_service_cycle{miss > 0 ? static_cast<double>(service_cycle) / static_cast<double>(miss) : 0.0};
-        const auto miss_rate{static_cast<double>(miss) / static_cast<double>(access_count)};
-        return {
-            access_count,
-            hit_rate,
-            miss_service_cycle,
-            hit_latency + miss_rate * miss_service_cycle};
+        return {};
     }
+    const auto hit_rate{static_cast<double>(hit) / static_cast<double>(access_count)};
+    const auto miss_service_cycle{miss > 0 ? static_cast<double>(service_cycle) / static_cast<double>(miss) : 0.0};
+    const auto miss_rate{static_cast<double>(miss) / static_cast<double>(access_count)};
+    return {
+        access_count,
+        hit_rate,
+        miss_service_cycle,
+        hit_latency + miss_rate * miss_service_cycle};
+}
