@@ -9,6 +9,8 @@ endif
 NPC_FIXED_CONFIG := $(NPC_CSRC_DIR)/NPCConfig.ixx
 
 NPC_BUILD_WRAPPER := $(abspath $(firstword $(MAKEFILE_LIST)))
+NPC_SCRIPTS_DIR := $(dir $(NPC_BUILD_WRAPPER))
+NPC_MODULE_SCAN_SCRIPT := $(NPC_SCRIPTS_DIR)gen_module_deps.py
 
 include $(VERILATOR_GENERATED_MK)
 
@@ -30,77 +32,19 @@ endif
 STD_MODULE_SRC := $(NPC_STD_MODULE_SRC)
 
 STD_MODULE_OBJ := std_module.o
+NPC_PCM_DIR := $(CURDIR)/pcm_cache
 
 NPC_IMPORT_HEADERS := $(shell grep -rhoP '(?<=import <)[^>]+' $(NPC_CSRC_DIR) --include='*.ixx' --include='*.cpp' 2>/dev/null | sort -u)
 
-NPC_IXX_SRCS := \
-  $(NPC_FIXED_CONFIG) \
-  $(NPC_CSRC_DIR)/Platform.ixx \
-  $(NPC_CSRC_DIR)/TargetTop.ixx \
-  $(NPC_CSRC_DIR)/io/Output.ixx \
-  $(NPC_CSRC_DIR)/unicode.ixx \
-  $(NPC_CSRC_DIR)/ScopeExit.ixx \
-  $(if $(filter y,$(NPC_PERF)),$(NPC_CSRC_DIR)/sim/PerfSignals.ixx) \
-  $(if $(filter y,$(NPC_PERF)),$(NPC_CSRC_DIR)/sim/PerfTypes.ixx) \
-  $(if $(filter y,$(NPC_PERF)),$(NPC_CSRC_DIR)/sim/PerfTables.ixx) \
-  $(if $(filter y,$(NPC_PERF)),$(NPC_CSRC_DIR)/DicArchCounterStats.ixx) \
-  $(if $(filter y,$(NPC_PERF)),$(NPC_CSRC_DIR)/sim/PerfCounterDescriptors.ixx) \
-  $(NPC_CSRC_DIR)/CLIOptions.ixx \
-  $(NPC_CSRC_DIR)/SoCMemoryMap/AddressRange.ixx \
-  $(NPC_CSRC_DIR)/sdb/SDBCommandResult.ixx \
-  $(NPC_CSRC_DIR)/sdb/SDBCommandUsage.ixx \
-  $(NPC_CSRC_DIR)/sdb/EvaluationContext.ixx \
-  $(NPC_CSRC_DIR)/sdb/RegisterName.ixx \
-  $(NPC_CSRC_DIR)/trace/mtrace.ixx \
-  $(NPC_CSRC_DIR)/sdb/readline.ixx \
-  $(NPC_CSRC_DIR)/trace/capstone.ixx \
-  $(NPC_CSRC_DIR)/trace/disasm.ixx \
-  $(NPC_CSRC_DIR)/tools/expressions/token.ixx \
-  $(NPC_CSRC_DIR)/tools/expressions/ExpressionError.ixx \
-  $(NPC_CSRC_DIR)/sdb/command/Watchpoint.ixx \
-  $(NPC_CSRC_DIR)/SoCMemoryMap/SoCMemoryMap.ixx \
-  $(NPC_CSRC_DIR)/elf/ELFFile.ixx \
-  $(NPC_CSRC_DIR)/elf/ELFNames.ixx \
-  $(NPC_CSRC_DIR)/tools/expressions/ASTNode.ixx \
-  $(NPC_CSRC_DIR)/sim/DebugStateMirror.ixx \
-  $(if $(filter y,$(NPC_PERF)),$(NPC_CSRC_DIR)/sim/PerfCounterAccumulator.ixx) \
-  $(NPC_CSRC_DIR)/tools/expressions/NumberNode.ixx \
-  $(NPC_CSRC_DIR)/tools/expressions/BinaryOpNode.ixx \
-  $(NPC_CSRC_DIR)/tools/expressions/DereferenceNode.ixx \
-  $(NPC_CSRC_DIR)/tools/expressions/RegisterNode.ixx \
-  $(NPC_CSRC_DIR)/tools/expressions/UnaryMinusNode.ixx \
-  $(NPC_CSRC_DIR)/tools/expressions/ParenthesizedNode.ixx \
-  $(NPC_CSRC_DIR)/tools/expressions/lexer.ixx \
-  $(NPC_CSRC_DIR)/tools/expressions/parser.ixx \
-  $(NPC_CSRC_DIR)/tools/expressions/expressions.ixx \
-  $(NPC_CSRC_DIR)/sdb/command/WatchpointPool.ixx \
-  $(NPC_CSRC_DIR)/sim/SimulationContext.ixx \
-  $(NPC_CSRC_DIR)/NPCTrap.ixx \
-  $(NPC_CSRC_DIR)/ysyxSoC/ysyxSoC.ixx \
-  $(NPC_CSRC_DIR)/ImageLoader.ixx \
-  $(NPC_CSRC_DIR)/sim/ResetSequencer.ixx \
-  $(NPC_CSRC_DIR)/sim/CSRSnapshot.ixx \
-  $(NPC_CSRC_DIR)/DUT.ixx \
-  $(NPC_CSRC_DIR)/difftest/DifftestCPUState.ixx \
-  $(NPC_CSRC_DIR)/sim/ABIRegisterNames.ixx \
-  $(NPC_CSRC_DIR)/difftest/DifftestReport.ixx \
-  $(NPC_CSRC_DIR)/difftest/DifftestDetail.ixx \
-  $(NPC_CSRC_DIR)/difftest/difftest.ixx \
-  $(NPC_CSRC_DIR)/sdb/SDBCommandContext.ixx \
-  $(NPC_CSRC_DIR)/sdb/SDBCommand.ixx \
-  $(NPC_CSRC_DIR)/sdb/NPCEvaluationContext.ixx \
-  $(NPC_CSRC_DIR)/sdb/SDBCommandUtils.ixx \
-  $(NPC_CSRC_DIR)/sdb/SDBCommandRegistry.ixx \
-  $(NPC_CSRC_DIR)/sdb/command/helpCommand.ixx \
-  $(NPC_CSRC_DIR)/sdb/command/cCommand.ixx \
-  $(NPC_CSRC_DIR)/sdb/command/dCommand.ixx \
-  $(NPC_CSRC_DIR)/sdb/command/infoCommand.ixx \
-  $(NPC_CSRC_DIR)/sdb/command/pCommand.ixx \
-  $(NPC_CSRC_DIR)/sdb/command/qCommand.ixx \
-  $(NPC_CSRC_DIR)/sdb/command/siCommand.ixx \
-  $(NPC_CSRC_DIR)/sdb/command/wCommand.ixx \
-  $(NPC_CSRC_DIR)/sdb/command/xCommand.ixx \
-  $(NPC_CSRC_DIR)/sdb/sdb.ixx
+NPC_MODULE_DEPS_FILE := .npc_module_deps.mk
+NPC_SCAN_DEFINES := $(patsubst -D%,%,$(filter -D%,$(strip $(NPC_USER_CXXFLAGS) $(CPPFLAGS))))
+NPC_SCAN_DEFINE_ARGS := $(foreach def,$(NPC_SCAN_DEFINES),--define $(firstword $(subst =, ,$(def))))
+NPC_SCAN_RESULT := $(shell python3 '$(NPC_MODULE_SCAN_SCRIPT)' --csrc '$(NPC_CSRC_DIR)' --format make --compiler '$(NPC_COMPILER)' $(NPC_SCAN_DEFINE_ARGS) > $(NPC_MODULE_DEPS_FILE))
+ifeq ($(.SHELLSTATUS),0)
+else
+$(error gen_module_deps.py 执行失败: $(NPC_SCAN_RESULT))
+endif
+include $(NPC_MODULE_DEPS_FILE)
 
 NPC_MODULE_OBJS := $(STD_MODULE_OBJ) $(foreach src,$(NPC_IXX_SRCS),$(if $(filter $(NPC_CSRC_DIR)/%,$(src)),$(subst /,__,$(patsubst $(NPC_CSRC_DIR)/%.ixx,%.ixx.o,$(src))),$(subst /,__,$(notdir $(src))).o))
 
@@ -180,12 +124,7 @@ $(NPC_HEADER_GCM): gcm.cache/%.gcm: .npc_build_signature
 	$(CXX) $(CPPFLAGS) $(NPC_USER_CXXFLAGS) $(NPC_MODULE_DEP_FLAGS) -x c++-system-header $*
 
 npc_module_obj = $(if $(filter $(NPC_CSRC_DIR)/%,$(1)),$(subst /,__,$(patsubst $(NPC_CSRC_DIR)/%.ixx,%.ixx.o,$(1))),$(subst /,__,$(notdir $(1))).o)
-define npc_module_chain
-$(if $(wordlist 2,$(words $(1)),$(1)),$(word 2,$(1)): $(word 1,$(1))
-$(call npc_module_chain,$(wordlist 2,$(words $(1)),$(1))))
-endef
 NPC_MODULE_OBJS_IXX := $(foreach src,$(NPC_IXX_SRCS),$(call npc_module_obj,$(src)))
-$(eval $(call npc_module_chain,$(STD_MODULE_OBJ) $(NPC_MODULE_OBJS_IXX)))
 
 $(STD_MODULE_OBJ): $(STD_MODULE_SRC) .npc_build_signature
 	@mkdir -p gcm.cache
@@ -210,7 +149,6 @@ endif
 
 ifeq ($(NPC_COMPILER),clang)
 
-NPC_PCM_DIR := $(CURDIR)/pcm_cache
 NPC_STD_FLAG := $(lastword $(filter -std=%,$(CPPFLAGS) $(NPC_USER_CXXFLAGS)))
 NPC_CLANG_MODULE_FLAGS := -fprebuilt-module-path=$(NPC_PCM_DIR) -Wno-reserved-module-identifier
 
@@ -232,15 +170,8 @@ npc_module_obj = $(if $(filter $(NPC_CSRC_DIR)/%,$(1)),$(subst /,__,$(patsubst $
 # 不能沿用源文件路径。分区模块 m:part 的 PCM 文件名是 m-part.pcm。
 npc_module_name = $(shell sed -n 's/^\(export \)\?module \([^;][^;]*\);.*/\2/p' $(1) | head -n1 | tr -d '[:space:]')
 npc_module_pcm = $(NPC_PCM_DIR)/$(subst :,-,$(call npc_module_name,$(1))).pcm
-define npc_module_chain
-$(if $(wordlist 2,$(words $(1)),$(1)),$(word 2,$(1)): $(word 1,$(1))
-$(call npc_module_chain,$(wordlist 2,$(words $(1)),$(1))))
-endef
 NPC_MODULE_OBJS_IXX := $(foreach src,$(NPC_IXX_SRCS),$(call npc_module_obj,$(src)))
 NPC_MODULE_PCMS := $(foreach src,$(NPC_IXX_SRCS),$(call npc_module_pcm,$(src)))
-# 首个 import std 的模块必须等 std.pcm 生成，不能只对项目模块排依赖。
-$(eval $(call npc_module_chain,$(NPC_PCM_DIR)/std.pcm $(NPC_MODULE_PCMS)))
-$(eval $(call npc_module_chain,$(NPC_MODULE_OBJS_IXX)))
 
 define NPC_CLANG_MODULE_RULE
 $(call npc_module_pcm,$(1)): $(1) .npc_build_signature
