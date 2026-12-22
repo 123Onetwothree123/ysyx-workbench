@@ -27,16 +27,15 @@ export namespace npc::ABI
         "a4",
         "a5",
     };
-    [[nodiscard]] constexpr std::string_view Name(std::size_t Index) noexcept
+    [[nodiscard]] constexpr std::string_view Name(std::size_t index) noexcept
     {
-        return Index < RegisterNames.size() ? RegisterNames[Index] : std::string_view{};
+        return index < RegisterNames.size() ? RegisterNames[index] : std::string_view{};
     }
     // 别名不参与显示，只用于反查寄存器编号
     inline constexpr std::array<std::string_view, 1> FramePointerAliases{"fp"};
-    [[nodiscard]] constexpr std::span<const std::string_view>
-    AliasNames(std::size_t Index) noexcept
+    [[nodiscard]] constexpr std::span<const std::string_view> AliasNames(std::size_t index) noexcept
     {
-        if (Index == 8)
+        if (index == 8)
         {
             return FramePointerAliases;
         }
@@ -44,7 +43,7 @@ export namespace npc::ABI
     }
     [[nodiscard]] constexpr std::optional<std::uint32_t> IndexFromAbiName(std::string_view RegisterName) noexcept
     {
-        for (std::size_t index{0}; Index < RegisterNames.size(); ++index)
+        for (std::size_t index{0}; index < RegisterNames.size(); ++index)
         {
             if (RegisterNames[index] == RegisterName)
             {
