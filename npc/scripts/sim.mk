@@ -54,6 +54,7 @@ simtest: $(NPC_VERILOG_PREREQ) $(VSRCS) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NV
 		NPC_CSRC_DIR='$(abspath $(CSRC_DIR))' \
 		NPC_PERF='$(NPC_PERF)' \
 		STDLIB_LIBCXX='$(STDLIB_LIBCXX)' \
+		BIN='$(abspath $(BIN))' \
 		default
 # 功能开关变化时强制重新生成 Verilator 模型。
 FEATURE_STAMP := $(BUILD_DIR)/.feature_flags
@@ -89,6 +90,7 @@ $(BIN): $(NPC_VERILOG_PREREQ) $(VSRCS) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVB
 		NPC_CSRC_DIR='$(abspath $(CSRC_DIR))' \
 		NPC_PERF='$(NPC_PERF)' \
 		STDLIB_LIBCXX='$(STDLIB_LIBCXX)' \
+		BIN='$(abspath $(BIN))' \
 		default
 # arch-test / CI 通过递归 make 调用 run 时没有交互终端。SDB 在 EOF 上会
 # 立刻退出并报告“未触发陷阱”，程序实际根本没跑；这里在非 tty 下自动加

@@ -38,6 +38,14 @@ class ModuleInfo:
 
 
 @dataclass
+class CppUnit:
+    path: Path
+    module_name: str | None
+    imports: list[tuple[str, int]]
+    object_name: str
+
+
+@dataclass
 class BranchState:
     parent_active: bool
     active: bool
@@ -99,6 +107,7 @@ def strip_comments(text: str) -> str:
 
 
 def eval_if_expression(expr: str, defines: set[str], path: Path, line_no: int) -> bool:
+    expr = re.sub(r"__has_include\s*\([^)]*\)", "0", expr)
     expr = re.sub(
         r"\bdefined\s*\(\s*([A-Za-z_]\w*)\s*\)|\bdefined\s+([A-Za-z_]\w*)",
         lambda m: "1" if (m.group(1) or m.group(2)) in defines else "0",
@@ -120,9 +129,20 @@ def eval_if_expression(expr: str, defines: set[str], path: Path, line_no: int) -
 
 def active_lines(text: str, defines: set[str], path: Path):
     text = strip_comments(text)
+    raw_lines = text.splitlines()
+    lines: list[tuple[int, str]] = []
+    i = 0
+    while i < len(raw_lines):
+        line_no = i + 1
+        line = raw_lines[i]
+        while line.endswith("\\") and i + 1 < len(raw_lines):
+            line = line[:-1] + raw_lines[i + 1]
+            i += 1
+        lines.append((line_no, line))
+        i += 1
     stack: list[BranchState] = []
     active = True
-    for line_no, line in enumerate(text.splitlines(), 1):
+    for line_no, line in lines:
         m = DIRECTIVE_RE.match(line)
         if m:
             directive, rest = m.group(1), m.group(2).strip()
@@ -166,22 +186,40 @@ def active_lines(text: str, defines: set[str], path: Path):
         raise ScanError(f"{path}: 条件编译块没有闭合")
 
 
-def scan_modules(csrc: Path, defines: set[str]) -> dict[str, ModuleInfo]:
+def parse_unit(path: Path, rel: Path, defines: set[str]) -> tuple[str | None, list[tuple[str, int]]]:
+    module_name: str | None = None
+    imports: list[tuple[str, int]] = []
+    for line_no, line in active_lines(path.read_text(errors="replace"), defines, rel):
+        if m := MODULE_RE.match(line):
+            if module_name is not None:
+                raise ScanError(f"{rel}:{line_no}: 一个文件里有多个 module 声明")
+            module_name = m.group(1)
+        elif m := IMPORT_RE.match(line):
+            spec = m.group(1)
+            if spec.startswith("<") or spec.startswith('"'):
+                continue
+            imports.append((spec, line_no))
+    return module_name, imports
+
+
+def scan_sources(
+    csrc: Path,
+    defines: set[str],
+) -> tuple[dict[str, ModuleInfo], list[CppUnit]]:
+    ixx_paths: list[Path] = []
+    cpp_paths: list[Path] = []
+    for path in sorted(csrc.rglob("*")):
+        if not path.is_file():
+            continue
+        if path.suffix == ".ixx":
+            ixx_paths.append(path)
+        elif path.suffix == ".cpp":
+            cpp_paths.append(path)
+
     modules: dict[str, ModuleInfo] = {}
-    for path in sorted(csrc.rglob("*.ixx")):
+    for path in ixx_paths:
         rel = path.relative_to(csrc)
-        name: str | None = None
-        imports: list[tuple[str, int]] = []
-        for line_no, line in active_lines(path.read_text(errors="replace"), defines, rel):
-            if m := MODULE_RE.match(line):
-                if name is not None:
-                    raise ScanError(f"{rel}:{line_no}: 一个文件里有多个 module 声明")
-                name = m.group(1)
-            elif m := IMPORT_RE.match(line):
-                spec = m.group(1)
-                if spec.startswith("<") or spec.startswith('"'):
-                    continue
-                imports.append((spec, line_no))
+        name, imports = parse_unit(path, rel, defines)
         if name is None:
             raise ScanError(f"{rel}: 找不到 module 声明")
         if name in modules:
@@ -190,7 +228,45 @@ def scan_modules(csrc: Path, defines: set[str]) -> dict[str, ModuleInfo]:
         if optional_macro and optional_macro not in defines:
             continue
         modules[name] = ModuleInfo(name, rel, imports)
-    return modules
+
+    units: list[CppUnit] = []
+    stems: dict[str, Path] = {}
+    for path in cpp_paths:
+        rel = path.relative_to(csrc)
+        module_name, imports = parse_unit(path, rel, defines)
+        if module_name is not None and module_name not in modules:
+            optional_macro = OPTIONAL_MODULE_DEFINES.get(module_name)
+            if optional_macro and optional_macro not in defines:
+                continue
+            raise ScanError(f"{rel}: 模块 {module_name} 没有对应的 .ixx")
+        if path.stem in stems:
+            raise ScanError(f"{rel}: 目标名 {path.stem}.o 与 {stems[path.stem]} 冲突")
+        stems[path.stem] = rel
+        units.append(CppUnit(rel, module_name, imports, path.stem + ".o"))
+    return modules, units
+
+
+def resolve_import(
+    owner: str | None,
+    raw: str,
+    modules: dict[str, ModuleInfo],
+    path: Path,
+    line_no: int,
+) -> tuple[bool, str | None]:
+    if raw == "std" or raw.startswith("std."):
+        return True, None
+    if raw.startswith(":"):
+        if owner is None:
+            raise ScanError(f"{path}:{line_no}: 无名模块文件不能使用相对 import {raw}")
+        imported = owner.split(":", 1)[0] + raw
+    else:
+        imported = raw
+    if imported not in modules:
+        raise ScanError(
+            f"{path}:{line_no}: 无法解析模块 {raw}（解析为 {imported}）；"
+            "可能缺少源文件或对应功能宏未启用"
+        )
+    return False, imported
 
 
 def build_graph(modules: dict[str, ModuleInfo]) -> dict[str, list[str]]:
@@ -198,24 +274,30 @@ def build_graph(modules: dict[str, ModuleInfo]) -> dict[str, list[str]]:
     for name, info in modules.items():
         deps: list[str] = []
         for raw, line_no in info.imports:
-            if raw == "std" or raw.startswith("std."):
+            is_std, imported = resolve_import(name, raw, modules, info.path, line_no)
+            if is_std or imported is None or imported == name:
                 continue
-            if raw.startswith(":"):
-                primary = name.split(":", 1)[0]
-                imported = primary + raw
-            else:
-                imported = raw
-            if imported == name:
-                continue
-            if imported not in modules:
-                raise ScanError(
-                    f"{info.path}:{line_no}: 无法解析模块 {raw}（解析为 {imported}）；"
-                    "可能缺少源文件或对应功能宏未启用"
-                )
             if imported not in deps:
                 deps.append(imported)
         graph[name] = sorted(deps)
     return graph
+
+
+def cpp_dependencies(unit: CppUnit, modules: dict[str, ModuleInfo]) -> tuple[list[str], bool]:
+    deps: list[str] = []
+    uses_std = False
+    if unit.module_name is not None:
+        deps.append(unit.module_name)
+    for raw, line_no in unit.imports:
+        is_std, imported = resolve_import(unit.module_name, raw, modules, unit.path, line_no)
+        if is_std:
+            uses_std = True
+            continue
+        if imported is None or imported == unit.module_name:
+            continue
+        if imported not in deps:
+            deps.append(imported)
+    return sorted(deps), uses_std
 
 
 def topological_order(graph: dict[str, list[str]]) -> list[str]:
@@ -269,6 +351,7 @@ def make_fragment(
     modules: dict[str, ModuleInfo],
     graph: dict[str, list[str]],
     order: list[str],
+    cpp_units: list[CppUnit],
     compiler: str,
     csrc: Path,
     make_prefix: str,
@@ -293,6 +376,19 @@ def make_fragment(
                 deps.append("$(NPC_PCM_DIR)/std.pcm")
             if deps:
                 lines.append(f"{module_pcm_path(name)}: {' '.join(deps)}")
+    lines.append("")
+    for unit in cpp_units:
+        deps, uses_std = cpp_dependencies(unit, modules)
+        if compiler == "gcc":
+            dep_names = [module_object_name(modules[dep]) for dep in deps]
+            if uses_std:
+                dep_names.append("$(STD_MODULE_OBJ)")
+        else:
+            dep_names = [module_pcm_path(dep) for dep in deps]
+            if uses_std:
+                dep_names.append("$(NPC_PCM_DIR)/std.pcm")
+        if dep_names:
+            lines.append(f"{unit.object_name}: {' '.join(dep_names)}")
     return "\n".join(lines)
 
 
@@ -314,7 +410,7 @@ def main() -> int:
 
     defines = {x.split("=", 1)[0] for x in args.define}
     try:
-        modules = scan_modules(csrc, defines)
+        modules, cpp_units = scan_sources(csrc, defines)
         for mod in args.exclude_module:
             modules.pop(mod, None)
             for info in modules.values():
@@ -332,7 +428,7 @@ def main() -> int:
         return 0
 
     if args.format == "make":
-        print(make_fragment(modules, graph, order, args.compiler, csrc, args.make_prefix))
+        print(make_fragment(modules, graph, order, cpp_units, args.compiler, csrc, args.make_prefix))
         return 0
 
     edge_count = sum(len(v) for v in graph.values())

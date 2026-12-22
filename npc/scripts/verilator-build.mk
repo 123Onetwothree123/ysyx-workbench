@@ -124,7 +124,6 @@ $(NPC_HEADER_GCM): gcm.cache/%.gcm: .npc_build_signature
 	$(CXX) $(CPPFLAGS) $(NPC_USER_CXXFLAGS) $(NPC_MODULE_DEP_FLAGS) -x c++-system-header $*
 
 npc_module_obj = $(if $(filter $(NPC_CSRC_DIR)/%,$(1)),$(subst /,__,$(patsubst $(NPC_CSRC_DIR)/%.ixx,%.ixx.o,$(1))),$(subst /,__,$(notdir $(1))).o)
-NPC_MODULE_OBJS_IXX := $(foreach src,$(NPC_IXX_SRCS),$(call npc_module_obj,$(src)))
 
 $(STD_MODULE_OBJ): $(STD_MODULE_SRC) .npc_build_signature
 	@mkdir -p gcm.cache
@@ -138,11 +137,6 @@ $(call npc_module_obj,$(1)): $(1) $(NPC_FIXED_CONFIG) .npc_build_signature .npc_
 endef
 $(foreach src,$(NPC_IXX_SRCS),$(eval $(call NPC_GCC_MODULE_RULE,$(src))))
 
-.npc_modules_built: $(STD_MODULE_OBJ) $(NPC_MODULE_OBJS_IXX) $(NPC_HEADER_GCM) $(NPC_IXX_SRCS) $(NPC_FIXED_CONFIG) $(STD_MODULE_SRC) .npc_top_header_signature .npc_build_signature
-	@mkdir -p gcm.cache
-	@touch $@
-
-$(VK_USER_OBJS): .npc_modules_built
 $(VK_USER_OBJS): private CPPFLAGS += $(NPC_USER_CXXFLAGS) $(NPC_MODULE_DEP_FLAGS)
 
 endif
@@ -170,8 +164,6 @@ npc_module_obj = $(if $(filter $(NPC_CSRC_DIR)/%,$(1)),$(subst /,__,$(patsubst $
 # 不能沿用源文件路径。分区模块 m:part 的 PCM 文件名是 m-part.pcm。
 npc_module_name = $(shell sed -n 's/^\(export \)\?module \([^;][^;]*\);.*/\2/p' $(1) | head -n1 | tr -d '[:space:]')
 npc_module_pcm = $(NPC_PCM_DIR)/$(subst :,-,$(call npc_module_name,$(1))).pcm
-NPC_MODULE_OBJS_IXX := $(foreach src,$(NPC_IXX_SRCS),$(call npc_module_obj,$(src)))
-NPC_MODULE_PCMS := $(foreach src,$(NPC_IXX_SRCS),$(call npc_module_pcm,$(src)))
 
 define NPC_CLANG_MODULE_RULE
 $(call npc_module_pcm,$(1)): $(1) .npc_build_signature
@@ -185,12 +177,14 @@ $(call npc_module_obj,$(1)): $(call npc_module_pcm,$(1))
 endef
 $(foreach src,$(NPC_IXX_SRCS),$(eval $(call NPC_CLANG_MODULE_RULE,$(src))))
 
-.npc_modules_built: $(STD_MODULE_OBJ) $(NPC_MODULE_PCMS) $(NPC_MODULE_OBJS_IXX) $(NPC_HEADER_PCM) $(NPC_IXX_SRCS) .npc_top_header_signature .npc_build_signature
-	@touch $@
-
-$(VK_USER_OBJS): .npc_modules_built
 $(VK_USER_OBJS): private CPPFLAGS += $(NPC_STD_FLAG) $(NPC_CLANG_MODULE_FLAGS)
 
+endif
+
+$(VK_USER_OBJS): .npc_top_header_signature .npc_build_signature
+ifdef BIN
+VM_USER_LDLIBS_FILES += $(NPC_MODULE_OBJS)
+$(BIN): $(NPC_MODULE_OBJS)
 endif
 
 LDFLAGS += $(NPC_MODULE_OBJS)
