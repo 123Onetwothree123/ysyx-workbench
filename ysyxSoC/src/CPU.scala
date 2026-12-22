@@ -34,10 +34,10 @@ class RISCV(idBits: Int) extends BlackBox {
     val io_trap_valid = Output(Bool())
     val io_trap_PC = Output(UInt(32.W))
     // sdb
-    val io_debug_GPRRaddr = if (Config.enableDebug) Some(Input(UInt(5.W))) else None
+    val io_debug_GPRRaddr = if (Config.enableDebug) Some(Input(UInt(4.W))) else None
     val io_debug_GPRRdata = if (Config.enableDebug) Some(Output(UInt(32.W))) else None
     val io_debug_GPRWen = if (Config.enableDebug) Some(Output(Bool())) else None
-    val io_debug_GPRWaddr = if (Config.enableDebug) Some(Output(UInt(5.W))) else None
+    val io_debug_GPRWaddr = if (Config.enableDebug) Some(Output(UInt(4.W))) else None
     val io_debug_PC = if (Config.enableDebug) Some(Output(UInt(32.W))) else None
     val io_debug_NextPC = if (Config.enableDebug) Some(Output(UInt(32.W))) else None
     val io_debug_ArchPC = if (Config.enableDebug) Some(Output(UInt(32.W))) else None
@@ -154,10 +154,10 @@ class CPU(idBits: Int)(implicit p: Parameters) extends LazyModule {
     trap_valid := cpu.io.io_trap_valid
     trap_pc := cpu.io.io_trap_PC
     // sdb
-    val debug_gpr_raddr = Option.when(Config.enableDebug)(IO(Input(UInt(5.W))))
+    val debug_gpr_raddr = Option.when(Config.enableDebug)(IO(Input(UInt(4.W))))
     val debug_gpr_rdata = Option.when(Config.enableDebug)(IO(Output(UInt(32.W))))
     val debug_gpr_wen = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    val debug_gpr_waddr = Option.when(Config.enableDebug)(IO(Output(UInt(5.W))))
+    val debug_gpr_waddr = Option.when(Config.enableDebug)(IO(Output(UInt(4.W))))
     val debug_pc = Option.when(Config.enableDebug)(IO(Output(UInt(32.W))))
     val debug_next_pc = Option.when(Config.enableDebug)(IO(Output(UInt(32.W))))
     val debug_arch_pc = Option.when(Config.enableDebug)(IO(Output(UInt(32.W))))

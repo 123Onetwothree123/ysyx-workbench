@@ -153,10 +153,10 @@ class ysyxSoCASIC(implicit p: Parameters) extends LazyModule {
     trap_valid := cpu.module.trap_valid
     trap_pc := cpu.module.trap_pc
     // SDB debug的
-    val debug_gpr_raddr = Option.when(Config.enableDebug)(IO(Input(UInt(5.W))))
+    val debug_gpr_raddr = Option.when(Config.enableDebug)(IO(Input(UInt(4.W))))
     val debug_gpr_rdata = Option.when(Config.enableDebug)(IO(Output(UInt(32.W))))
     val debug_gpr_wen = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    val debug_gpr_waddr = Option.when(Config.enableDebug)(IO(Output(UInt(5.W))))
+    val debug_gpr_waddr = Option.when(Config.enableDebug)(IO(Output(UInt(4.W))))
     val debug_pc = Option.when(Config.enableDebug)(IO(Output(UInt(32.W))))
     val debug_next_pc = Option.when(Config.enableDebug)(IO(Output(UInt(32.W))))
     val debug_arch_pc = Option.when(Config.enableDebug)(IO(Output(UInt(32.W))))
@@ -429,10 +429,10 @@ class ysyxSoCFull(implicit p: Parameters) extends LazyModule {
     trap_valid := masic.trap_valid
     trap_pc := masic.trap_pc
     // SDB debug
-    val debug_gpr_raddr = Option.when(Config.enableDebug)(IO(Input(UInt(5.W))))
+    val debug_gpr_raddr = Option.when(Config.enableDebug)(IO(Input(UInt(4.W))))
     val debug_gpr_rdata = Option.when(Config.enableDebug)(IO(Output(UInt(32.W))))
     val debug_gpr_wen = Option.when(Config.enableDebug)(IO(Output(Bool())))
-    val debug_gpr_waddr = Option.when(Config.enableDebug)(IO(Output(UInt(5.W))))
+    val debug_gpr_waddr = Option.when(Config.enableDebug)(IO(Output(UInt(4.W))))
     val debug_pc = Option.when(Config.enableDebug)(IO(Output(UInt(32.W))))
     val debug_next_pc = Option.when(Config.enableDebug)(IO(Output(UInt(32.W))))
     val debug_arch_pc = Option.when(Config.enableDebug)(IO(Output(UInt(32.W))))

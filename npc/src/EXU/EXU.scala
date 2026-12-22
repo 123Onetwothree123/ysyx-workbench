@@ -5,11 +5,11 @@ class EXUIO(EnablePerf: Boolean = true) extends Bundle {
   val in = Flipped(Decoupled(new IDUMessage))
   val out = Decoupled(new EXUMessage)
   val EXMEMValid = Input(Bool())
-  val EXMEMRd = Input(UInt(5.W))
+  val EXMEMRd = Input(UInt(4.W))
   val EXMEMRegisterWrite = Input(Bool())
   val EXMEMForwardData = Input(UInt(32.W))
   val MEMWBValid = Input(Bool())
-  val MEMWBRd = Input(UInt(5.W))
+  val MEMWBRd = Input(UInt(4.W))
   val MEMWBRegisterWrite = Input(Bool())
   val MEMWBForwardData = Input(UInt(32.W))
   val LSUBusy = Input(Bool())
@@ -162,10 +162,15 @@ class EXU(val EnablePerf: Boolean = true) extends Module {
     io.in.bits.Rs1Data,
     ForwardedRs1
   )
+  val CSRSourceNonZero = Mux(
+    io.in.bits.CSRImmediate,
+    io.in.bits.Rs1Data =/= 0.U,
+    io.in.bits.Rs1 =/= 0.U
+  )
   io.out.bits.CSRWriteEnable :=
     io.in.bits.IsCSR && !ExceptionValid &&
       (io.in.bits.CSROperation === CSROperation.ReadWrite ||
-        io.in.bits.Rs1 =/= 0.U)
+        CSRSourceNonZero)
   io.out.bits.IsMret := io.in.bits.IsMret && !ExceptionValid
   io.out.bits.NextPC := NextPC
   io.out.bits.MemoryValid := io.in.bits.MemoryValid && !ExceptionValid

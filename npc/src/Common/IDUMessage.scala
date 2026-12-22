@@ -3,10 +3,9 @@ import chisel3._
 class IDUMessage extends Bundle {
   val ProgramCounter = UInt(32.W)
   val instruction = UInt(32.W)
-  // 现在虽然分支命名为RV32E，但是很矛盾啊，不知道到底要不要做RV32I，而且difftest这边还是32寄存器，反正加1bit也不是什么太大的面积
-  val Rs1 = UInt(5.W)
-  val Rs2 = UInt(5.W)
-  val Rd = UInt(5.W)
+  val Rs1 = UInt(4.W)
+  val Rs2 = UInt(4.W)
+  val Rd = UInt(4.W)
   val Rs1Data = UInt(32.W)
   val Rs2Data = UInt(32.W)
   val immediate = UInt(32.W) // 立即数
@@ -32,7 +31,7 @@ class IDUMessage extends Bundle {
   // 先标记一下这些规则，避免后面忘记了funct3(1,0)：01=CSRRW，10=CSRRS，11=CSRRC
   val CSROperation = UInt(2.W)
   // funct3(2)：0=寄存器形式，1=立即数形式
-  // 所以如果这样推算的话，立即数形式下的Rs1和Rs1Data 字段是zimm，不是寄存器号
+  // 立即数形式下 Rs1 保持为 0，CSR 的 zimm 放在 Rs1Data 字段。
   // 所以刚刚又让AI来评审审核架构设计，说EXU的转发mux 必须用这一位屏蔽？也许吧
   val CSRImmediate = Bool()
   val CSRAddress = UInt(12.W)

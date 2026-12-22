@@ -3,7 +3,7 @@ import chisel3._
 class EXUMessage extends Bundle {
   val ProgramCounter = UInt(32.W)
   val instruction = UInt(32.W)
-  val Rd = UInt(5.W)
+  val Rd = UInt(4.W)
   val RegisterWrite = Bool()
   val WritebackSelect = UInt(2.W)
   val ALUResult = UInt(32.W)

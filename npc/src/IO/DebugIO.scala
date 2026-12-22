@@ -3,10 +3,10 @@ import chisel3._
 // SDB difftest mtrace 观测口
 class DebugIO extends Bundle {
   // GPR
-  val GPRRaddr = Input(UInt(5.W))
+  val GPRRaddr = Input(UInt(4.W))
   val GPRRdata = Output(UInt(32.W))
   val GPRWen = Output(Bool())
-  val GPRWaddr = Output(UInt(5.W))
+  val GPRWaddr = Output(UInt(4.W))
   // PC和指令
   val PC = Output(UInt(32.W))
   val NextPC = Output(UInt(32.W))

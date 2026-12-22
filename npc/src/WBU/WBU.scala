@@ -4,7 +4,7 @@ import chisel3.util._
 class WBUIO extends Bundle {
   val in = Flipped(Decoupled(new LSUMessage))
   val GPRWriteData = Output(UInt(32.W))
-  val GPRWriteAddress = Output(UInt(5.W))
+  val GPRWriteAddress = Output(UInt(4.W))
   val GPRWriteEnable = Output(Bool())
   val WBUValid = Output(Bool())
   val WBUNextPC = Output(UInt(32.W))

@@ -7,8 +7,8 @@ class IDUIO extends Bundle {
   val out = Decoupled(new IDUMessage)
   val stall = Input(Bool()) // 我是真的不知道该怎么去设计，这个是留给load-use和CSR RAW阻塞的
   // GPR
-  val ReadAddress1 = Output(UInt(5.W))
-  val ReadAddress2 = Output(UInt(5.W))
+  val ReadAddress1 = Output(UInt(4.W))
+  val ReadAddress2 = Output(UInt(4.W))
   val ReadData1 = Input(UInt(32.W))
   val ReadData2 = Input(UInt(32.W))
 }
@@ -40,8 +40,8 @@ class IDU extends Module {
     (OpcodeField === OPCODE_Register) ||
       (OpcodeField === OPCODE_Store) ||
       (OpcodeField === OPCODE_Branch)
-  io.ReadAddress1 := Mux(UsesRs1, rs1, 0.U(5.W))
-  io.ReadAddress2 := Mux(UsesRs2, rs2, 0.U(5.W))
+  io.ReadAddress1 := Mux(UsesRs1, rs1(3, 0), 0.U(4.W))
+  io.ReadAddress2 := Mux(UsesRs2, rs2(3, 0), 0.U(4.W))
   // 之前为了简单设计（完整设计我现在是真的设计不来了，而且现在要严格控制面积了，我是一点办法都没有）
   // SystemTable目前把funct3=000默认是直接当成是非法的指令（我要修就得重来），所以这里直接写死完整的指令
   val IsEcallInstruction = instruction === "h00000073".U
@@ -59,10 +59,7 @@ class IDU extends Module {
       (CSRAddress === CSRAddressMap.marchid)
   val CSRInstructionIllegal =
     ControlDecoderModule.io.IsCSR && !CSRAddressValid
-  // 这是AI的防御代码建议，低位禁止11，因为现在并不做C扩展，超过16寄存器就报错
-  // 但是问题是我NEMU是32寄存器啊，好像一开始就是32的，difftest也会报错啊
-  // 之前为了解决difftest的问题，GPR就没管，就改成返回0，但是现在又这样
-  // 真的是设计不出来了
+  // RV32E 只支持 x0-x15，使用到的寄存器编号或 rd 最高位为 1 时按非法指令处理。
   val CompressedInstructionIllegal =
     instruction(1, 0) =/= "b11".U
   val HighRegisterIllegal =
@@ -105,13 +102,9 @@ class IDU extends Module {
   io.in.ready := io.out.ready && !io.stall
   io.out.bits.ProgramCounter := io.in.bits.ProgramCounter
   io.out.bits.instruction := instruction
-  io.out.bits.Rs1 := Mux(
-    UsesRs1 || IsCSRImmediate,
-    rs1,
-    0.U(5.W)
-  )
-  io.out.bits.Rs2 := Mux(UsesRs2, rs2, 0.U(5.W))
-  io.out.bits.Rd := rd
+  io.out.bits.Rs1 := Mux(UsesRs1, rs1(3, 0), 0.U(4.W))
+  io.out.bits.Rs2 := Mux(UsesRs2, rs2(3, 0), 0.U(4.W))
+  io.out.bits.Rd := rd(3, 0)
   io.out.bits.Rs1Data := Mux(
     IsCSRImmediate,
     CSRImmediateValue,

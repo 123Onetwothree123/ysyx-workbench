@@ -2,19 +2,19 @@ package RISCV
 import chisel3._
 import chisel3.util._
 class ForwardingUnitIO extends Bundle {
-  val Rs1 = Input(UInt(5.W))
-  val Rs2 = Input(UInt(5.W))
+  val Rs1 = Input(UInt(4.W))
+  val Rs2 = Input(UInt(4.W))
   val Rs1Data = Input(UInt(32.W))
   val Rs2Data = Input(UInt(32.W))
   // 看看指令是不是CSR立即数形式，
   // 激活的时候，Rs1和Rs1Data实际是zimm，不是寄存器号，就不能做rs1转发
   val CSRImmediate = Input(Bool())
   val EXMEMValid = Input(Bool())
-  val EXMEMRd = Input(UInt(5.W))
+  val EXMEMRd = Input(UInt(4.W))
   val EXMEMRegisterWrite = Input(Bool()) // EX和MEM的数据会不会写回GPR
   val EXMEMForwardData = Input(UInt(32.W)) // 是不是可以转发的结果数据
   val MEMWBValid = Input(Bool())
-  val MEMWBRd = Input(UInt(5.W))
+  val MEMWBRd = Input(UInt(4.W))
   val MEMWBRegisterWrite = Input(Bool())
   // 这接口是AI提的意见，MEM和WB阶段最终用于写回的数据，可能是ALUResult、LoadData、CSRReadData或PC+4
   val MEMWBForwardData = Input(UInt(32.W))

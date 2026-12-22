@@ -3,12 +3,12 @@ import chisel3._
 import chisel3.util._
 class HazardUnitIO(EnablePerf: Boolean = true) extends Bundle {
   val IDUValid = Input(Bool()) // 如果IDU没有有效指令就不需要停顿
-  val IDURs1 = Input(UInt(5.W))
-  val IDURs2 = Input(UInt(5.W))
+  val IDURs1 = Input(UInt(4.W))
+  val IDURs2 = Input(UInt(4.W))
   val IDUCSRImmediate = Input(Bool())
   val IDUExceptionValid = Input(Bool())
   val EXValid = Input(Bool())
-  val EXRd = Input(UInt(5.W))
+  val EXRd = Input(UInt(4.W))
   val EXRegisterWrite = Input(Bool())
   val EXMemoryValid = Input(Bool())
   val EXMemoryWrite = Input(Bool())
