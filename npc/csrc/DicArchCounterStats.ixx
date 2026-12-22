@@ -3,8 +3,8 @@ import std;
 // CounterId 的顺序就是 DicArchCounterStats::Values 的存储顺序，也是
 // CounterDescriptors 的下标。两者由同一张 PerfTables 表生成，不再维护
 // 独立的字段表和 descriptor 索引。
-export import npc.PerfTables;
-export import npc.PerfTypes;
+import npc.PerfTables;
+import npc.PerfTypes;
 export namespace npc
 {
     struct DicArchCounterStats

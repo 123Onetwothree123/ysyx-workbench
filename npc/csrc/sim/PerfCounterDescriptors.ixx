@@ -1,11 +1,7 @@
 export module npc.PerfCounterDescriptors;
 import std;
-export import npc.DicArchCounterStats;
-// 兼容层：历史上消费者从本模块取得 CounterId、descriptor、打印分组
-// 和 PerfSignals。数据与生成表已迁移到 npc.PerfTables / npc.PerfTypes，
-// 这里只保留旧入口和依赖统计结果的文本格式化 API。
-export import npc.PerfTables;
-export import npc.PerfTypes;
+import npc.DicArchCounterStats;
+import npc.PerfTables;
 namespace npc
 {
     // 指令类别占比使用与概览行不同的标签，仍由同一字段的 descriptor 派生。

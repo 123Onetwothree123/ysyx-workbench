@@ -3,9 +3,7 @@ export module npc.PerfCounterAccumulator;
 import std;
 import npc.NPCConfig;
 import npc.DicArchCounterStats;
-// PerfSignals 与计数器 descriptor 表都在 npc.PerfCounterDescriptors 中，
-// 这里只保留累加器状态机，并重新导出信号类型供 DUT 使用。
-export import npc.PerfCounterDescriptors;
+import npc.PerfSignals;
 export namespace npc
 {
     class PerfCounterAccumulator

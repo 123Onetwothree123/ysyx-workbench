@@ -4,8 +4,8 @@ export module npc.PerfTables;
 import std;
 import npc.PerfSignals;
 import npc.PerfTypes;
-export import npc.PerfSignals;
-export import npc.PerfTypes;
+import npc.PerfSignals;
+import npc.PerfTypes;
 namespace npc
 {
     namespace perf

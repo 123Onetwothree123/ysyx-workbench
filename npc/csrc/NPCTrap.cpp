@@ -4,6 +4,7 @@ import npc.Output;
 import npc.NPCConfig;
 import npc.SimulationContext;
 #ifdef NPC_ENABLE_PERF
+import npc.DicArchCounterStats;
 import npc.PerfCounterDescriptors;
 #endif
 void NPCTrap::Halt(npc::XWord PC, std::uint32_t Code) noexcept

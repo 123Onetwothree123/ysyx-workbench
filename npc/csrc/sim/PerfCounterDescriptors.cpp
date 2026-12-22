@@ -3,6 +3,8 @@ module npc.PerfCounterDescriptors;
 import std;
 import npc.NPCConfig;
 import npc.DicArchCounterStats;
+import npc.PerfTables;
+import npc.PerfTypes;
 namespace npc
 {
     namespace

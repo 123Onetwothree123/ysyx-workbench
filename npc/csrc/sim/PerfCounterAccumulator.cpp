@@ -3,7 +3,9 @@ module npc.PerfCounterAccumulator;
 import std;
 import npc.NPCConfig;
 import npc.DicArchCounterStats;
-import npc.PerfCounterDescriptors;
+import npc.PerfTables;
+import npc.PerfTypes;
+import npc.PerfSignals;
 namespace npc
 {
     void PerfCounterAccumulator::Reset()

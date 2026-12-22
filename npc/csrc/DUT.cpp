@@ -14,6 +14,7 @@ import Platform;
 import npc.Output;
 import npc.NPCConfig;
 #ifdef NPC_ENABLE_PERF
+import npc.PerfSignals;
 import npc.PerfTables;
 #endif
 import npc.trace.mtrace;
