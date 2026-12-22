@@ -14,18 +14,15 @@ export class SimulationContext final
 {
 public:
     SimulationContext();
-    ~SimulationContext();
+    ~SimulationContext() = default;
     SimulationContext(const SimulationContext &) = delete;
     SimulationContext &operator=(const SimulationContext &) = delete;
-    static void SetActive(SimulationContext &Context);
-    static void ClearActive() noexcept;
-    // DPI 回调无调用者参数，取当前上下文；未设置时明确报错。
-    [[nodiscard]] static SimulationContext &Active();
     [[nodiscard]] Output &Out() noexcept;
     [[nodiscard]] std::vector<std::uint8_t> &Flash() noexcept;
     [[nodiscard]] std::vector<std::uint8_t> &Mrom() noexcept;
     [[nodiscard]] WatchpointPool &Watchpoints() noexcept;
     [[nodiscard]] TrapState &Trap() noexcept;
+    [[nodiscard]] const TrapState &Trap() const noexcept;
 
 private:
     Output output;
@@ -33,5 +30,4 @@ private:
     std::vector<std::uint8_t> mrom;
     WatchpointPool watchpoints;
     TrapState trap;
-    static SimulationContext *active;
 };

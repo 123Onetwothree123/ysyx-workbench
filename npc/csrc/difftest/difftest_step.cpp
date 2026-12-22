@@ -146,7 +146,7 @@ void DifftestStep(DUT &dut)
     {
         State().Failed = true;
         dut.Context().Out().Error("DiffTest step 异常：{}", error.what());
-        NPCTrap::Halt(0, 1);
+        NPCTrap::Halt(dut.Context(), 0, 1);
     }
 }
 bool DifftestIsEnabled()

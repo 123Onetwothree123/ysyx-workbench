@@ -1,31 +1,8 @@
 module npc.SimulationContext;
 import npc.Output;
-SimulationContext *SimulationContext::active{nullptr};
 SimulationContext::SimulationContext()
 {
     watchpoints.SetOutput(output);
-}
-SimulationContext::~SimulationContext()
-{
-    if (active == this)
-        ClearActive();
-}
-void SimulationContext::SetActive(SimulationContext &Context)
-{
-    active = &Context;
-}
-void SimulationContext::ClearActive() noexcept
-{
-    active = nullptr;
-}
-SimulationContext &SimulationContext::Active()
-{
-    if (active == nullptr)
-    {
-        throw std::logic_error{
-            "SimulationContext::Active(): 未设置活动仿真上下文"};
-    }
-    return *active;
 }
 void TrapState::Halt(npc::XWord PC, std::uint32_t Code) noexcept
 {
@@ -52,6 +29,10 @@ WatchpointPool &SimulationContext::Watchpoints() noexcept
     return watchpoints;
 }
 TrapState &SimulationContext::Trap() noexcept
+{
+    return trap;
+}
+const TrapState &SimulationContext::Trap() const noexcept
 {
     return trap;
 }

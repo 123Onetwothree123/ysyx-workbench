@@ -190,6 +190,6 @@ namespace npc::difftest::detail
         {
             out.WriteRaw(OutputLevel::Error, "\n");
         }
-        NPCTrap::Halt(dutPC, 1);
+        NPCTrap::Halt(dut.Context(), dutPC, 1);
     }
 }

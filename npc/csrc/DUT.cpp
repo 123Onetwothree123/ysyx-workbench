@@ -413,7 +413,7 @@ bool DUT::StepWithHaltPriority()
     }
     step();
     // DiffTest 可能在本沿标记 BAD，勿让 custom halt 覆盖。
-    if (NPCTrap::HasHalted())
+    if (NPCTrap::HasHalted(context))
     {
         return true;
     }
@@ -422,7 +422,7 @@ bool DUT::StepWithHaltPriority()
 bool DUT::PollSimulationHalt()
 {
     // 失败优先；trap_valid 是单拍脉冲，须在推进前结算。
-    if (!dut->trap_valid || NPCTrap::HasHalted())
+    if (!dut->trap_valid || NPCTrap::HasHalted(context))
     {
         return false;
     }
@@ -433,7 +433,7 @@ bool DUT::PollSimulationHalt()
     const std::uint32_t halt_code{0};
 #endif
     // custom halt 返回码是 32 位 ABI；地址部分保持完整 XWord。
-    NPCTrap::Halt(ReadHaltPC(), static_cast<std::uint32_t>(halt_code));
+    NPCTrap::Halt(context, ReadHaltPC(), static_cast<std::uint32_t>(halt_code));
     return true;
 }
 std::size_t DUT::GetCycle() const

@@ -47,7 +47,7 @@ SDBCommandResult siCommand::execute(SDBCommandContext &context, std::string_view
         }
         count = static_cast<std::size_t>(parsed->value);
     }
-    if (NPCTrap::HasHalted())
+    if (NPCTrap::HasHalted(context.GetSimulation()))
     {
         out.Info("NPC已经停止运行了");
         return SDBCommandResult::Continue;
@@ -55,7 +55,7 @@ SDBCommandResult siCommand::execute(SDBCommandContext &context, std::string_view
     auto &dut{context.GetDUT()};
     NPCEvaluationContext EvaluationContext{dut};
     std::size_t completedBoundaries{0};
-    while (completedBoundaries < count && !NPCTrap::HasHalted())
+    while (completedBoundaries < count && !NPCTrap::HasHalted(context.GetSimulation()))
     {
         if (dut.StepWithHaltPriority())
             break;
@@ -87,7 +87,7 @@ SDBCommandResult siCommand::execute(SDBCommandContext &context, std::string_view
             break;
         }
     }
-    if (Verilated::gotFinish() && !NPCTrap::HasHalted())
+    if (Verilated::gotFinish() && !NPCTrap::HasHalted(context.GetSimulation()))
     {
         // 先结算与$finish同拍的halt，再决定是否报告未触发陷阱
         if (!dut.PollSimulationHalt())

@@ -19,6 +19,7 @@ import npc.DUT;
 import npc.NPCTrap;
 import npc.sdb.sdb;
 import npc.difftest.difftest;
+import npc.ysyxSoC;
 #ifdef NPC_ENABLE_PERF
 import npc.DicArchCounterStats;
 #endif
@@ -26,7 +27,7 @@ int main(int argc, char const *argv[])
 {
     setvbuf(stdout, NULL, _IONBF, 0);
     SimulationContext simulation;
-    SimulationContext::SetActive(simulation);
+    DpiContextScope dpiContext{simulation};
     auto &out{simulation.Out()};
 
     const auto failBeforeDUT = [&out](std::string_view error)
@@ -145,7 +146,7 @@ int main(int argc, char const *argv[])
     }
     else
     {
-        while (!NPCTrap::HasHalted())
+        while (!NPCTrap::HasHalted(simulation))
         {
             if (dut.StepWithHaltPriority())
                 break;
@@ -155,30 +156,30 @@ int main(int argc, char const *argv[])
     if (!DifftestFinalCheck(dut))
     {
         const auto pc{dut.ReadPC()};
-        NPCTrap::Halt(pc.value(), 1U);
+        NPCTrap::Halt(simulation, pc.value(), 1U);
     }
     int result;
     if constexpr (npc::HasSDB)
     {
         if (sdbExitReason == SDBExitReason::UserQuit &&
-            !Verilated::gotFinish() && !NPCTrap::HasHalted())
+            !Verilated::gotFinish() && !NPCTrap::HasHalted(simulation))
         {
             out.Info("SDB用户主动退出（程序未结束）");
             result = 0;
         }
         else
         {
-            result = NPCTrap::PrintResult(dut.GetCycle(), dut.GetInstructions());
+            result = NPCTrap::PrintResult(simulation, dut.GetCycle(), dut.GetInstructions());
         }
     }
     else
     {
-        result = NPCTrap::PrintResult(dut.GetCycle(), dut.GetInstructions());
+        result = NPCTrap::PrintResult(simulation, dut.GetCycle(), dut.GetInstructions());
     }
 #ifdef NPC_ENABLE_PERF
     if constexpr (npc::HasDicArchCounter)
     {
-        NPCTrap::PrintDicArchCounterStatistics(dut.GetDicArchCounterStats(), dut.GetCycle(), dut.GetInstructions());
+        NPCTrap::PrintDicArchCounterStatistics(simulation, dut.GetDicArchCounterStats(), dut.GetCycle(), dut.GetInstructions());
     }
 #endif
     // 收尾只执行一次，且须在所有 DUT 读取之后。

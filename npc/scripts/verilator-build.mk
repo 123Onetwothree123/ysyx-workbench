@@ -45,7 +45,6 @@ NPC_IXX_SRCS := \
   $(if $(filter y,$(NPC_PERF)),$(NPC_CSRC_DIR)/sim/PerfTables.ixx) \
   $(if $(filter y,$(NPC_PERF)),$(NPC_CSRC_DIR)/DicArchCounterStats.ixx) \
   $(if $(filter y,$(NPC_PERF)),$(NPC_CSRC_DIR)/sim/PerfCounterDescriptors.ixx) \
-  $(NPC_CSRC_DIR)/NPCTrap.ixx \
   $(NPC_CSRC_DIR)/CLIOptions.ixx \
   $(NPC_CSRC_DIR)/SoCMemoryMap/AddressRange.ixx \
   $(NPC_CSRC_DIR)/sdb/SDBCommandResult.ixx \
@@ -58,7 +57,6 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/trace/disasm.ixx \
   $(NPC_CSRC_DIR)/tools/expressions/token.ixx \
   $(NPC_CSRC_DIR)/tools/expressions/ExpressionError.ixx \
-  $(NPC_CSRC_DIR)/ysyxSoC/ysyxSoC.ixx \
   $(NPC_CSRC_DIR)/sdb/command/Watchpoint.ixx \
   $(NPC_CSRC_DIR)/SoCMemoryMap/SoCMemoryMap.ixx \
   $(NPC_CSRC_DIR)/elf/ELFFile.ixx \
@@ -77,6 +75,8 @@ NPC_IXX_SRCS := \
   $(NPC_CSRC_DIR)/tools/expressions/expressions.ixx \
   $(NPC_CSRC_DIR)/sdb/command/WatchpointPool.ixx \
   $(NPC_CSRC_DIR)/sim/SimulationContext.ixx \
+  $(NPC_CSRC_DIR)/NPCTrap.ixx \
+  $(NPC_CSRC_DIR)/ysyxSoC/ysyxSoC.ixx \
   $(NPC_CSRC_DIR)/ImageLoader.ixx \
   $(NPC_CSRC_DIR)/sim/ResetSequencer.ixx \
   $(NPC_CSRC_DIR)/sim/CSRSnapshot.ixx \

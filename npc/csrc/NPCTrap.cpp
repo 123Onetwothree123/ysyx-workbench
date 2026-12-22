@@ -7,31 +7,30 @@ import npc.SimulationContext;
 import npc.DicArchCounterStats;
 import npc.PerfCounterDescriptors;
 #endif
-void NPCTrap::Halt(npc::XWord PC, std::uint32_t Code) noexcept
+void NPCTrap::Halt(SimulationContext &Context, npc::XWord PC, std::uint32_t Code) noexcept
 {
-    SimulationContext::Active().Trap().Halt(PC, Code);
+    Context.Trap().Halt(PC, Code);
 }
-void NPCTrap::Stop(npc::XWord PC) noexcept
+void NPCTrap::Stop(SimulationContext &Context, npc::XWord PC) noexcept
 {
-    Halt(PC, 1);
+    Halt(Context, PC, 1);
 }
-bool NPCTrap::HasHalted() noexcept
+bool NPCTrap::HasHalted(const SimulationContext &Context) noexcept
 {
-    return SimulationContext::Active().Trap().halted;
+    return Context.Trap().halted;
 }
-npc::XWord NPCTrap::GetPC() noexcept
+npc::XWord NPCTrap::GetPC(const SimulationContext &Context) noexcept
 {
-    return SimulationContext::Active().Trap().pc;
+    return Context.Trap().pc;
 }
-std::uint32_t NPCTrap::GetCode() noexcept
+std::uint32_t NPCTrap::GetCode(const SimulationContext &Context) noexcept
 {
-    return SimulationContext::Active().Trap().code;
+    return Context.Trap().code;
 }
-int NPCTrap::PrintResult(std::size_t Cycles, std::size_t Instructions)
+int NPCTrap::PrintResult(SimulationContext &Context, std::size_t Cycles, std::size_t Instructions)
 {
-    auto &context{SimulationContext::Active()};
-    auto &out{context.Out()};
-    auto &trap{context.Trap()};
+    auto &out{Context.Out()};
+    auto &trap{Context.Trap()};
     if (!trap.halted)
     {
         out.Error("NPC在未触发陷阱的情况下退出");
@@ -54,11 +53,12 @@ int NPCTrap::PrintResult(std::size_t Cycles, std::size_t Instructions)
 }
 #ifdef NPC_ENABLE_PERF
 void NPCTrap::PrintDicArchCounterStatistics(
+    SimulationContext &Context,
     const npc::DicArchCounterStats &stats,
     std::size_t total_cycles,
     std::size_t retired_instructions)
 {
-    auto &out{SimulationContext::Active().Out()};
+    auto &out{Context.Out()};
     // 固定计数器的文本格式由 npc.PerfCounterDescriptors 负责，
     // NPCTrap 只负责把行送到 Output。
     const auto report{npc::FormatDicArchCounterStatistics(

@@ -29,7 +29,7 @@ SDBCommandResult cCommand::execute(SDBCommandContext &context, std::string_view 
     }
     auto &dut{context.GetDUT()};
     NPCEvaluationContext EvaluationContext{dut};
-    while (!NPCTrap::HasHalted())
+    while (!NPCTrap::HasHalted(context.GetSimulation()))
     {
         if (dut.StepWithHaltPriority())
             break;
