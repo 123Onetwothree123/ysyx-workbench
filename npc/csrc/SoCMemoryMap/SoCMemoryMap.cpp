@@ -1,6 +1,7 @@
 module;
 module npc.SoCMemoryMap.SoCMemoryMap;
 import npc.NPCConfig;
+import Platform;
 std::optional<AddressRange> SoCMemoryMap::find(npc::XWord address, npc::XWord length)
 {
     constexpr auto MaxAddress{std::numeric_limits<npc::XWord>::max()};
@@ -18,9 +19,12 @@ std::optional<AddressRange> SoCMemoryMap::find(npc::XWord address, npc::XWord le
 }
 bool SoCMemoryMap::IsShadowRam(npc::XWord address, npc::XWord length)
 {
-    // shadow 按 store 起始地址登记，不要求整段访问落在窗口内；保持与
-    // 旧实现一致，仅拒绝零长度访问。
-    return length != 0 && (SRAM.Contains(address) || PSRAM.Contains(address) || SDRAM.Contains(address) || address >= npc::PmaChipLinkMemBase);
+    return length != 0 &&
+           (SRAM.Contains(address, length) ||
+            PSRAM.Contains(address, length) ||
+            SDRAM.Contains(address, length) ||
+            (address >= npc::PmaChipLinkMemBase &&
+             npc::FitsWithinCapacity(address - npc::PmaChipLinkMemBase, length, npc::PmaChipLinkMemSize)));
 }
 bool SoCMemoryMap::IsReferenceModeledRam(npc::XWord address, npc::XWord length)
 {

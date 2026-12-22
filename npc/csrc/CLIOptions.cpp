@@ -90,16 +90,6 @@ ResolvedOption ResolveOption(std::string_view arg) noexcept
 std::expected<CLIOptions, std::string> CLIOptions::Parse(int argc, char const *argv[])
 {
     CLIOptions options;
-    // 旧行为是帮助优先于任何解析错误，因此先按表扫描一遍帮助选项。
-    for (auto i{1}; i < argc; ++i)
-    {
-        const auto resolved{ResolveOption(argv[i])};
-        if (resolved.Definition != nullptr && resolved.Definition->action == OptionAction::Help)
-        {
-            options.HelpRequested = true;
-            return options;
-        }
-    }
     const auto AssignValue = [&options](const OptionDefinition &definition,
                                         std::string_view value) -> std::optional<std::string> {
         const std::filesystem::path path{std::string{value}};
@@ -114,6 +104,7 @@ std::expected<CLIOptions, std::string> CLIOptions::Parse(int argc, char const *a
         switch (action)
         {
         case OptionAction::Batch: options.BatchMode = true; break;
+        case OptionAction::Help: options.HelpRequested = true; break;
         default: break;
         }
     };

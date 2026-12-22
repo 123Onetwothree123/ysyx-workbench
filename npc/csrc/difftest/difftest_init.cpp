@@ -110,11 +110,9 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut, const std::optiona
     {
         return std::unexpected{"DiffTest 镜像长度大于已加载内存"};
     }
-    // Flash XIP 下 raw/ELF 只写 Flash；MROM 通常为空，仅兼容旧镜像。
-    const bool sharedImage{mrom.size() == flash.size() && std::ranges::equal(mrom, flash)};
-    const auto mromBytes{
-        sharedImage ? std::min<std::size_t>(mrom.size(), static_cast<std::size_t>(npc::SocMSize)) : mrom.size()};
-    if (!sharedImage && !npc::ImageFitsWindow(mromBytes, 0, static_cast<std::size_t>(npc::SocMSize)))
+    // Flash XIP 下 raw/ELF 只写 Flash；MROM 内容非空时同步给 REF。
+    const auto mromBytes{mrom.size()};
+    if (!npc::ImageFitsWindow(mromBytes, 0, static_cast<std::size_t>(npc::SocMSize)))
     {
         return std::unexpected{std::format("DiffTest MROM 镜像 {} 字节超出 MROM 窗口 {} 字节", mromBytes, static_cast<std::size_t>(npc::SocMSize))};
     }
