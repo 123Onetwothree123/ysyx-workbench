@@ -37,11 +37,6 @@ export namespace npc
     inline constexpr std::uint32_t PmaChipLinkMmioSize{0x40000000ULL};
     inline constexpr std::uint32_t PmaChipLinkMemBase{0xc0000000ULL};
     inline constexpr std::uint32_t PmaChipLinkMemSize{0x40000000ULL};
-    inline constexpr std::uint32_t PmaSocResetAddr{SocResetPC};
-    inline constexpr std::uint32_t MBase{SocMBase};
-    inline constexpr std::uint32_t MSize{SocMSize};
-    inline constexpr std::uint32_t ResetPC{SocResetPC};
-    inline constexpr std::uint32_t CachePadding{0U};
     // RV32E，M 模式；不实现 M/A/C/F/D/S/U、MMU、TLB。
     inline constexpr bool HasE{true};
     inline constexpr bool HasICache{true};

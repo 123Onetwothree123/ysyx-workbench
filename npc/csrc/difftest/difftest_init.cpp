@@ -85,37 +85,19 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut, const std::optiona
         return std::unexpected{ExecSymbol.error()};
     }
     State().ref.REFExec = *ExecSymbol;
-    auto RaiseIntrSymbol{LoadSymbol<REFDifftestRaiseIntr>("difftest_raise_intr")};
-    if (!RaiseIntrSymbol)
-    {
-        return std::unexpected{RaiseIntrSymbol.error()};
-    }
-    State().ref.REFRaiseIntr = *RaiseIntrSymbol;
     auto TrapSymbol{LoadSymbol<REFDifftestTrap>("difftest_trap")};
-    if (TrapSymbol)
+    if (!TrapSymbol)
     {
-        State().ref.REFTrap = *TrapSymbol;
+        return std::unexpected{TrapSymbol.error()};
     }
-    else
+    State().ref.REFTrap = *TrapSymbol;
+    auto LastInstructionSymbol{LoadSymbol<REFDifftestLastInstruction>("difftest_get_last_instruction")};
+    if (!LastInstructionSymbol)
     {
-        out.Warn("DiffTest: 警告：REF 缺少 difftest_trap，tval 注入不可用；含非零 mtval/stval 的 trap 将明确失败，请更新 REF");
+        return std::unexpected{LastInstructionSymbol.error()};
     }
-    if (auto symbol{TryLoadSymbol<REFDifftestLastInstruction>("difftest_get_last_instruction")}; symbol != nullptr)
-    {
-        State().ref.REFLastInstruction = symbol;
-    }
-    else
-    {
-        out.Warn("DiffTest: 警告：REF 缺少 difftest_get_last_instruction，失败报告将不显示 REF 实际执行的指令（逐退休比对不受影响）");
-    }
-    if (dut.HasTrapTvalDebugState())
-    {
-        out.Info("DiffTest: trap tval ABI ON（trap 注入携带 mtval/stval）");
-    }
-    else
-    {
-        out.Warn("DiffTest: 警告：当前 RTL 未导出 debug_trap_tval，tval 注入降级为旧接口（仅 cause）");
-    }
+    State().ref.REFLastInstruction = *LastInstructionSymbol;
+    out.Info("DiffTest: trap tval ABI ON（trap 注入携带 mtval/stval）");
     auto InitSymbol{LoadSymbol<REFDifftestInit>("difftest_init")};
     if (!InitSymbol)
     {

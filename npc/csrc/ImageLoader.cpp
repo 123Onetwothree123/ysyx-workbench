@@ -93,12 +93,12 @@ namespace
                 static_cast<std::uintmax_t>(paddr),
                 static_cast<std::uintmax_t>(paddr) + memsz)};
         }
-        if (header.Entry != static_cast<std::uint64_t>(npc::ResetPC))
+        if (header.Entry != static_cast<std::uint64_t>(npc::SocResetPC))
         {
             return std::unexpected{std::format(
                 "ELF 入口 0x{:x} 与仿真复位 PC 0x{:x} 不一致",
                 static_cast<std::uint64_t>(header.Entry),
-                static_cast<std::uintmax_t>(npc::ResetPC))};
+                static_cast<std::uintmax_t>(npc::SocResetPC))};
         }
         if (!HasFlash)
         {

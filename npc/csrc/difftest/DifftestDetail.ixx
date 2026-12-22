@@ -12,7 +12,6 @@ export namespace npc::difftest::detail
     using REFDifftestMemcpy = void (*)(npc::XWord addr, void *buf, std::size_t n, bool direction);
     using REFDifftestRegcpy = void (*)(void *dut, bool direction);
     using REFDifftestExec = void (*)(std::uint64_t n);
-    using REFDifftestRaiseIntr = void (*)(std::uint64_t no);
     using REFDifftestTrap = void (*)(std::uint64_t no, std::uint64_t epc, std::uint64_t tval);
     using REFDifftestInit = void (*)(int port);
     using REFDifftestStateSize = std::size_t (*)();
@@ -33,7 +32,6 @@ export namespace npc::difftest::detail
         REFDifftestMemcpy REFMemcpy{nullptr};
         REFDifftestRegcpy REFRegcpy{nullptr};
         REFDifftestExec REFExec{nullptr};
-        REFDifftestRaiseIntr REFRaiseIntr{nullptr};
         REFDifftestTrap REFTrap{nullptr};
         REFDifftestStateSize REFStateSize{nullptr};
         REFDifftestCSRStateSize REFCSRStateSize{nullptr};
@@ -59,15 +57,6 @@ export namespace npc::difftest::detail
         {
             return std::unexpected{std::format("加载 DiffTest 符号 {0} 失败: {1}", Name, Error)};
         }
-        return reinterpret_cast<Fn>(Symbol);
-    }
-    template <typename Fn>
-    Fn TryLoadSymbol(const char *Name)
-    {
-        dlerror();
-        auto *Symbol{dlsym(State().ref.REFHandle, Name)};
-        if (dlerror() != nullptr)
-            return nullptr;
         return reinterpret_cast<Fn>(Symbol);
     }
     npc::XWord ReadTrapTval(DUT &dut);

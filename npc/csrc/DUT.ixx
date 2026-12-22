@@ -55,7 +55,7 @@ public:
     std::size_t GetCycle() const;
     std::size_t GetInstructions() const;
 #ifdef NPC_ENABLE_PERF
-    [[nodiscard]] const DicArchCounterStats &GetDicArchCounterStats() const noexcept;
+    [[nodiscard]] const npc::DicArchCounterStats &GetDicArchCounterStats() const noexcept;
 #endif
     // 读口统一返回 XWord。
     [[nodiscard]] std::expected<npc::XWord, std::string> ReadGPR(std::uint32_t index);
@@ -74,8 +74,6 @@ public:
     // 退休点与 trap 点 CSR 调试视图，字段名与 RISC-V CSR 一致。
     [[nodiscard]] RetireCSRState ReadRetireCSR() const;
     [[nodiscard]] TrapCSRState ReadTrapCSR() const;
-    // 无 tval 调试端口时返回 false，DiffTest 走 cause-only。
-    [[nodiscard]] bool HasTrapTvalDebugState() const noexcept;
     [[nodiscard]] npc::XWord ReadTrapTval() const;
     // mcause 在低 32 位，高半区另行读取。
     [[nodiscard]] std::uint32_t ReadTrapCause() const;

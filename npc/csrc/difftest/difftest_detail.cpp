@@ -150,10 +150,6 @@ namespace npc::difftest::detail
     }
     void FillRefInstruction(npc::difftest::DifftestReport &report)
     {
-        if (State().ref.REFLastInstruction == nullptr)
-        {
-            return;
-        }
         std::uint64_t pc{0};
         std::uint64_t instruction{0};
         State().ref.REFLastInstruction(&pc, &instruction);
@@ -168,11 +164,7 @@ namespace npc::difftest::detail
         report.TrapCause = dut.ReadTrapCause();
         report.TrapEPC = dut.ReadTrapPC();
         report.TrapTarget = dut.ReadTrapTarget();
-        report.TrapTvalAvailable = dut.HasTrapTvalDebugState();
-        if (report.TrapTvalAvailable)
-        {
-            report.TrapTval = ReadTrapTval(dut);
-        }
+        report.TrapTval = ReadTrapTval(dut);
     }
     npc::difftest::DifftestReport MakeBaseReport(DUT &dut, std::string_view event, bool trapEvent)
     {

@@ -33,6 +33,21 @@ uint64_t g_nr_guest_inst = 0;
 static uint64_t g_timer = 0; // unit: us
 static bool g_print_step = false;
 
+static uint64_t g_difftest_last_pc = 0;
+static uint64_t g_difftest_last_inst = 0;
+
+__EXPORT void difftest_get_last_instruction(uint64_t *pc, uint64_t *inst)
+{
+  if (pc != NULL)
+  {
+    *pc = g_difftest_last_pc;
+  }
+  if (inst != NULL)
+  {
+    *inst = g_difftest_last_inst;
+  }
+}
+
 void device_update();
 
 void set_watchpoint(const char *expr);
@@ -67,6 +82,10 @@ static void exec_once(Decode *s, vaddr_t pc)
   s->pc = pc;
   s->snpc = pc;
   isa_exec_once(s);
+#ifdef CONFIG_ISA_riscv
+  g_difftest_last_pc = (uint64_t)s->pc;
+  g_difftest_last_inst = (uint64_t)s->isa.inst;
+#endif
   cpu.pc = s->dnpc;
 #ifdef CONFIG_ITRACE
   char *p = s->logbuf;

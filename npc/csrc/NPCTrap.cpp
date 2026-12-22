@@ -53,7 +53,7 @@ int NPCTrap::PrintResult(std::size_t Cycles, std::size_t Instructions)
 }
 #ifdef NPC_ENABLE_PERF
 void NPCTrap::PrintDicArchCounterStatistics(
-    const DicArchCounterStats &stats,
+    const npc::DicArchCounterStats &stats,
     std::size_t total_cycles,
     std::size_t retired_instructions)
 {

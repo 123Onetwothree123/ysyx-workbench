@@ -51,7 +51,6 @@ export namespace npc::difftest
         bool HasTrap{};
         std::uint32_t TrapCause{};
         std::uint64_t TrapEPC{};
-        bool TrapTvalAvailable{};
         std::uint64_t TrapTval{};
         std::uint64_t TrapTarget{};
     };
@@ -133,11 +132,7 @@ export namespace npc::difftest
         }
         if (Report.HasTrap)
         {
-            std::string Line{std::format("  trap  cause=0x{:x} epc={}", Report.TrapCause, HexValue(Report.TrapEPC))};
-            if (Report.TrapTvalAvailable)
-            {
-                Line += std::format(" tval={}", HexValue(Report.TrapTval));
-            }
+            std::string Line{std::format("  trap  cause=0x{:x} epc={} tval={}", Report.TrapCause, HexValue(Report.TrapEPC), HexValue(Report.TrapTval))};
             Line += std::format(" target={}", HexValue(Report.TrapTarget));
             Add(Out, Line);
         }

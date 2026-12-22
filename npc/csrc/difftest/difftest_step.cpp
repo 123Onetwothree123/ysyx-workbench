@@ -119,30 +119,7 @@ void DifftestTrapStep(DUT &dut)
     }
 
     const auto tval{dut.ReadTrapTval()};
-    if (dut.HasTrapTvalDebugState())
-    {
-        if (State().ref.REFTrap != nullptr)
-        {
-            State().ref.REFTrap(cause, trapPC, tval);
-        }
-        else if (tval != 0)
-        {
-            auto report{MakeBaseReport(dut, "trap-tval-unsupported", true)};
-            report.RefPC = before.GetPC();
-            FillRefInstruction(report);
-            ReportMismatch(dut, "trap-tval-unsupported", trapPC,
-                           std::move(report));
-            return;
-        }
-        else
-        {
-            State().ref.REFRaiseIntr(cause);
-        }
-    }
-    else
-    {
-        State().ref.REFRaiseIntr(cause);
-    }
+    State().ref.REFTrap(cause, trapPC, tval);
 
     const auto target{dut.ReadTrapTarget()};
     Snapshot refSnap{ReadReferenceState(), ReadReferenceCSR()};

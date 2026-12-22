@@ -132,9 +132,6 @@ namespace
         }
         return state;
     }
-    // 旧 RTL 缺 tval 端口时降级而不阻断构建。
-    template <typename Top>
-    inline constexpr bool HasTrapTvalDebugPorts = requires(const Top &top) { top.debug_trap_tval; };
     template <typename Top>
     npc::XWord DebugPC(const Top &top) { return static_cast<npc::XWord>(top.debug_pc); }
     template <typename Top>
@@ -447,7 +444,7 @@ std::size_t DUT::GetInstructions() const
     return instructions;
 }
 #ifdef NPC_ENABLE_PERF
-const DicArchCounterStats &DUT::GetDicArchCounterStats() const noexcept
+const npc::DicArchCounterStats &DUT::GetDicArchCounterStats() const noexcept
 {
     return perf.Stats();
 }
@@ -546,25 +543,10 @@ DUT::TrapCSRState DUT::ReadTrapCSR() const
     return {};
 #endif
 }
-bool DUT::HasTrapTvalDebugState() const noexcept
-{
-#ifdef NPC_ENABLE_DEBUG
-    return HasTrapTvalDebugPorts<TargetTop>;
-#else
-    return false;
-#endif
-}
 npc::XWord DUT::ReadTrapTval() const
 {
 #ifdef NPC_ENABLE_DEBUG
-    if constexpr (HasTrapTvalDebugPorts<TargetTop>)
-    {
-        return static_cast<npc::XWord>(dut->debug_trap_tval);
-    }
-    else
-    {
-        return 0;
-    }
+    return static_cast<npc::XWord>(dut->debug_trap_tval);
 #else
     return 0;
 #endif

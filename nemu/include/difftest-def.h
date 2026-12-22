@@ -53,6 +53,7 @@ typedef struct {
 extern "C" {
 #endif
 __EXPORT void difftest_trap(uint64_t no, uint64_t epc, uint64_t tval);
+__EXPORT void difftest_get_last_instruction(uint64_t *pc, uint64_t *inst);
 #ifdef __cplusplus
 }
 #endif
