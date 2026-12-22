@@ -25,17 +25,15 @@ import npc.DicArchCounterStats;
 #endif
 int main(int argc, char const *argv[])
 {
-    setvbuf(stdout, NULL, _IONBF, 0);
+    setvbuf(stdout, NULL, _IONBF, 0); // 关缓冲，这样日志就可以立刻就输出
     SimulationContext simulation;
     DpiContextScope dpiContext{simulation};
     auto &out{simulation.Out()};
-
     const auto failBeforeDUT = [&out](std::string_view error)
     {
         out.Error("{}", error);
         return 1;
     };
-
     // CLI、镜像和 ELF 须在 DUT 构造前完成。
     auto options{CLIOptions::Parse(argc, argv)};
     if (!options)
@@ -62,15 +60,11 @@ int main(int argc, char const *argv[])
     {
         if constexpr (!npc::HasSDB)
         {
-            return failBeforeDUT(
-                "当前配置关闭 SIMULATION_ABI，仿真器没有 custom halt 退出路径；"
-                "当前构建未启用仿真 ABI");
+            return failBeforeDUT("当前配置关闭 SIMULATION_ABI，仿真器没有custom halt退出路径；当前构建未启用仿真ABI");
         }
         if (options->GetBatchMode())
         {
-            return failBeforeDUT(
-                "当前配置关闭 SIMULATION_ABI，批处理模式没有 custom halt 退出路径；"
-                "当前构建未启用仿真 ABI");
+            return failBeforeDUT("当前配置关闭 SIMULATION_ABI，批处理模式没有custom halt退出路径；当前构建未启用仿真ABI");
         }
     }
     if constexpr (!npc::HasSDB)
@@ -99,7 +93,6 @@ int main(int argc, char const *argv[])
             return failBeforeDUT(load.error());
         }
     }
-
     Verilated::commandArgs(argc, argv);
     DUT dut{simulation};
     // DUT/NVBoard 创建后的退出路径都必须经过这里。
@@ -161,8 +154,7 @@ int main(int argc, char const *argv[])
     int result;
     if constexpr (npc::HasSDB)
     {
-        if (sdbExitReason == SDBExitReason::UserQuit &&
-            !Verilated::gotFinish() && !NPCTrap::HasHalted(simulation))
+        if (sdbExitReason == SDBExitReason::UserQuit && !Verilated::gotFinish() && !NPCTrap::HasHalted(simulation))
         {
             out.Info("SDB用户主动退出（程序未结束）");
             result = 0;
@@ -182,6 +174,5 @@ int main(int argc, char const *argv[])
         NPCTrap::PrintDicArchCounterStatistics(simulation, dut.GetDicArchCounterStats(), dut.GetCycle(), dut.GetInstructions());
     }
 #endif
-    // 收尾只执行一次，且须在所有 DUT 读取之后。
     return result;
 }
