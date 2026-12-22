@@ -9,13 +9,6 @@ export import npc.PerfTypes;
 namespace npc
 {
     // 指令类别占比使用与概览行不同的标签，仍由同一字段的 descriptor 派生。
-    export constexpr bool CounterHasShareLine(CounterId Id) noexcept
-    {
-        return Id == CounterId::ArithmeticOperation ||
-               Id == CounterId::MemoryAccessOperation ||
-               Id == CounterId::ControlStatusRegisterOperation ||
-               Id == CounterId::BranchOperation;
-    }
     export constexpr std::string_view CounterShareLabel(CounterId Id) noexcept
     {
         if (Id == CounterId::ArithmeticOperation)
