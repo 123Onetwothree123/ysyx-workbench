@@ -1,11 +1,5 @@
 module;
-
-// 唯一 ABI 寄存器名称表。
-//
-// 规范名选 "s0"（RISC-V psABI 的整数 ABI 名）；"fp" 只是 x8 的别名，
-// 仍可被 SDB 解析器接受。显示处统一使用规范名，避免出现 "s0/fp" 这类
-// 只存在于一处输出里的合成名称。
-//
+// 保留fp也是x8寄存器的别名
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -15,7 +9,6 @@ module;
 export module npc.ABIRegisterNames;
 export namespace npc::ABI
 {
-    // RV32E 寄存器名称表：x0-x15。
     inline constexpr std::array<std::string_view, 16> RegisterNames{
         "zero",
         "ra",
@@ -38,9 +31,8 @@ export namespace npc::ABI
     {
         return Index < RegisterNames.size() ? RegisterNames[Index] : std::string_view{};
     }
-    // 别名不参与显示，只用于反查寄存器编号。
+    // 别名不参与显示，只用于反查寄存器编号
     inline constexpr std::array<std::string_view, 1> FramePointerAliases{"fp"};
-
     [[nodiscard]] constexpr std::span<const std::string_view>
     AliasNames(std::size_t Index) noexcept
     {
@@ -50,20 +42,19 @@ export namespace npc::ABI
         }
         return {};
     }
-    [[nodiscard]] constexpr std::optional<std::uint32_t>
-    IndexFromAbiName(std::string_view RegisterName) noexcept
+    [[nodiscard]] constexpr std::optional<std::uint32_t> IndexFromAbiName(std::string_view RegisterName) noexcept
     {
-        for (std::size_t Index{0}; Index < RegisterNames.size(); ++Index)
+        for (std::size_t index{0}; Index < RegisterNames.size(); ++index)
         {
-            if (RegisterNames[Index] == RegisterName)
+            if (RegisterNames[index] == RegisterName)
             {
-                return static_cast<std::uint32_t>(Index);
+                return static_cast<std::uint32_t>(index);
             }
-            for (const auto Alias : AliasNames(Index))
+            for (const auto alias : AliasNames(index))
             {
-                if (Alias == RegisterName)
+                if (alias == RegisterName)
                 {
-                    return static_cast<std::uint32_t>(Index);
+                    return static_cast<std::uint32_t>(index);
                 }
             }
         }
