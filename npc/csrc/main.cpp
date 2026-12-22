@@ -9,8 +9,19 @@ void nvboard_quit();
 import TargetTop;
 extern void nvboard_bind_all_pins(TargetTop *top);
 import std;
+import npc.NPCConfig;
+import npc.Output;
 import npc.ScopeExit;
-import npc;
+import npc.SimulationContext;
+import npc.CLIOptions;
+import npc.ImageLoader;
+import npc.DUT;
+import npc.NPCTrap;
+import npc.sdb.sdb;
+import npc.difftest.difftest;
+#ifdef NPC_ENABLE_PERF
+import npc.DicArchCounterStats;
+#endif
 int main(int argc, char const *argv[])
 {
     setvbuf(stdout, NULL, _IONBF, 0);
