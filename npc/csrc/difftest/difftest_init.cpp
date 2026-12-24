@@ -118,9 +118,7 @@ std::expected<void, std::string> DifftestInitialize(DUT &dut, const std::optiona
     }
     if (!npc::ImageFitsWindow(flash.size(), 0, static_cast<std::size_t>(npc::SocFlashSize)))
     {
-        return std::unexpected{std::format("DiffTest Flash 镜像 {} 字节超出 Flash 窗口 {} 字节",
-                                           flash.size(),
-                                           static_cast<std::size_t>(npc::SocFlashSize))};
+        return std::unexpected{std::format("DiffTest Flash 镜像 {} 字节超出 Flash 窗口 {} 字节", flash.size(), static_cast<std::size_t>(npc::SocFlashSize))};
     }
     if (mromBytes != 0)
     {
