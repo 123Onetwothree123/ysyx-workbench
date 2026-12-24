@@ -25,7 +25,7 @@ MODULE_CFLAGS = -fmodules
 endif
 
 # 真实功能开关；不再使用每个 Kconfig 选项对应的 NPC_* 开关。
-# 性能计数器由 NPC_PERF 控制，见 Makefile / run-perf。
+# 性能计数器由 NPC_PERF 控制，见 Makefile。
 SDB ?= n
 WATCHPOINT ?= n
 NVBOARD ?= n

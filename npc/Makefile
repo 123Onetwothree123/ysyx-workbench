@@ -2,7 +2,7 @@ NPC_HOME := $(CURDIR)
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 BUILD_DIR = ./build
-# 总性能计数器开关：只有 run-perf / NPC_PERF=y 才采样并打印性能统计。
+# 总性能计数器开关：NPC_PERF=y 时采样并打印性能统计。
 NPC_PERF ?= n
 SDB ?= n
 DIFFTEST ?= n
@@ -79,7 +79,7 @@ VERILATOR_THREADS := $(shell if [ "$(SIM_THREADS)" -gt 1 ] 2>/dev/null; then ech
 # 编译器、标准库、告警/消毒器与 Verilator 编译选项
 include scripts/toolchain.mk
 
-# 性能元数据、综合与 perf
+# 性能元数据与综合
 include scripts/perf.mk
 
 # Chisel/FIRRTL/Verilog 生成与 ysyxSoC RTL

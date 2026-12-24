@@ -16,24 +16,21 @@ help:
 	  '仿真/运行：' \
 	  '  make run file=<bin> [diff=<ref.so>]' \
 	  '                                          构建并运行完整 SoC 仿真器' \
-	  '  make run-perf file=<bin> [diff=<ref.so>]' \
-	  '                                          同 run，但开启性能计数器/性能 RTL' \
-	  '  make difftest file=<bin> diff=<ref.so>' \
-	  '                                          同 run，但启用 DiffTest' \
-	  '  make simtest                             只构建 Verilator 仿真器，不运行' \
+	  '  make sim file=<bin> [diff=<ref.so>]' \
+	  '                                          无 file 只构建；带 file 继续运行（E4 入口）' \
 	  '  make clean                               清理当前配置的构建产物' \
 	  '' \
 	  '综合/性能：' \
 	  '  make synth                               用当前 PDK 做 Yosys 综合并生成面积报告' \
 	  '  make yosys-sta                           Yosys + iEDA STA 全流程' \
-	  '  make perf file=<bin>                     综合后运行性能测试' \
 	  '' \
 	  '常用变量：' \
 	  '  file=<bin>        要运行的镜像' \
 	  '  diff=<ref.so>     DiffTest REF 动态库' \
-	  '  DIFFTEST=y        启用 DiffTest（也可直接用 make difftest）' \
+	  '  DIFFTEST=y        启用 DiffTest（配合 make run）' \
 	  '  TRACE=none|vcd|fst 生成 VCD/FST 波形（默认 none）' \
 	  '  NPC_DEBUG=y        开启 debug/perf 端口与内部观测逻辑（默认关闭；SDB/DIFFTEST/NPC_PERF=y 时自动开启）' \
+	  '  NPC_PERF=y         开启性能计数器/性能 RTL' \
 	  '  SDB=y             启用 SDB' \
 	  '  WATCHPOINT=y      启用监视点（需配合 SDB=y 使用）' \
 	  '  NVBOARD=y         启用 NVBoard' \

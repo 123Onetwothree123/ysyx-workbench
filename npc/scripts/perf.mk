@@ -1,19 +1,9 @@
 # ============================================================================
-# 性能元数据、综合与 perf
+# 性能元数据与综合
 # ============================================================================
 
 # 性能计数器由 C++ 侧固定实现，不再依赖 JSON/PerfGen。
-# The perf recipe's ordered sub-make reuses the RTL and metadata that its
-# successful synth prerequisite just produced.  All ordinary binary targets
-# retain the normal PHONY elaboration dependency.
-.PHONY: perf-simulator-rebuild
-perf-simulator-rebuild:
-
-ifeq ($(PERF_SYNTH_READY),1)
-NPC_VERILOG_PREREQ := perf-simulator-rebuild
-else
 NPC_VERILOG_PREREQ := verilog
-endif
 
 # 固定 RV32E 平台的性能摘要；配置来源是手写的 npc/csrc/NPCConfig.ixx。
 PERF_CONFIG_SUMMARY = XLEN=32;SOC_XLEN=32;CHIPLINK=n;SDRAM_USE_AXI=y;SYNTH_FREQ=450
@@ -169,12 +159,3 @@ yosys-sta: verilog perf-build-metadata
 	tar -C "$$SRC_DIR" --exclude='yosys.log' --exclude='sta.log' --exclude='*.v' --exclude='*.v.sim' -cf - . | tar -C "$$TS_DIR" -xf - && \
 	find "$$SRC_DIR" -type f \( -name '*.v' -o -name '*.v.sim' \) -delete && \
 	echo "[yosys-sta] 结果已保存到 $$TS_DIR"
-
-perf:
-	@$(MAKE) --no-print-directory NPC_PERF=y perf-run \
-		file='$(file)' diff='$(diff)'
-
-.PHONY: perf-run
-perf-run: synth
-	@$(MAKE) --no-print-directory run-perf PERF_SYNTH_READY=1 \
-		file='$(file)' diff='$(diff)'

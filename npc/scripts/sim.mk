@@ -5,26 +5,17 @@
 clean:
 	-@rm -rf "$(BUILD_DIR)"
 
-.PHONY: verilog help reformat checkformat clean synth perf run-perf difftest sim simtest
-
-# 与 run 完全相同的参数/运行流程，但打开性能计数器并生成 perf RTL。
-run-perf:
-	@$(MAKE) --no-print-directory run NPC_PERF=y \
-		file='$(file)' diff='$(diff)' NPC_BATCH='$(NPC_BATCH)'
-
-# 启用 DiffTest 运行；等价于 make run DIFFTEST=y diff=<ref.so>。
-difftest:
-	@$(MAKE) --no-print-directory run DIFFTEST=y \
-		file='$(file)' diff='$(diff)' NPC_BATCH='$(NPC_BATCH)'
+.PHONY: verilog help reformat checkformat clean synth sim
 
 # 2607 讲义 E4 要求的默认 sim 入口：保留 git_commit 追踪。
 # 无 file= 时只构建仿真器；带 file= 时构建后直接运行。
 sim:
 	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
-	@$(MAKE) --no-print-directory simtest
 	@if [ -n "$(file)" ]; then \
 		$(MAKE) --no-print-directory run file='$(file)' diff='$(diff)'; \
 	else \
+		set -e; \
+		$(MAKE) --no-print-directory $(BIN); \
 		printf 'simulator built: %s\n' '$(BIN)'; \
 		printf 'run: make sim file=<bin> [diff=<ref.so>]\n'; \
 	fi
@@ -35,27 +26,6 @@ $(RTL_BUILD_DIR)/RISCV.sv: $(NPC_VERILOG_PREREQ)
 		exit 1; \
 	}
 
-simtest: $(NPC_VERILOG_PREREQ) $(VSRCS) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVBOARD_AUTOBIND)
-	$(VERILATOR) $(VERILATOR_COMPILER) -MMD -cc $(VERILATOR_THREADS) $(VERILATOR_OUTPUT_SPLIT) \
-		$(VERILATOR_OPT_FLAG) $(VERILATOR_WARN_FLAGS) $(VERILATOR_X_ASSIGN) $(VERILATOR_X_INITIAL) $(VERILATOR_ASSERT) \
-		--timescale "1ns/1ns" --no-timing \
-		$(VERILATOR_TRACE) $(VERILATOR_PROF) $(VERILATOR_AUTOFLUSH) $(VERILATOR_COVERAGE) \
-		$(addprefix -I,$(VINCDIRS)) \
-		--top-module $(SOC_TOPNAME) \
-		$(VSRCS) $(CSRCS) $(NVBOARD_AUTOBIND) \
-		$(addprefix -CFLAGS , $(VERILATOR_CFLAGS)) \
-		-LDFLAGS -lcapstone -LDFLAGS -lreadline -LDFLAGS -ldl $(if $(STDLIB_FLAG),-LDFLAGS $(STDLIB_FLAG),) $(if $(filter y,$(STDLIB_LIBCXX)),-LDFLAGS -lc++ -LDFLAGS -lc++abi,) $(NVBOARD_LDFLAGS) \
-		--Mdir $(OBJ_DIR) \
-		--exe -o $(abspath $(BIN))
-	$(MAKE) -C $(OBJ_DIR) -f $(VERILATOR_BUILD_WRAPPER) -j $(NPROC) \
-		VERILATOR_GENERATED_MK=$(VERILATOR_GENERATED_MK) \
-		CXX=$(CXX) LINK=$(CXX) \
-		NPC_USER_CXXFLAGS='$(USER_CXXFLAGS)' \
-		NPC_CSRC_DIR='$(abspath $(CSRC_DIR))' \
-		NPC_PERF='$(NPC_PERF)' \
-		STDLIB_LIBCXX='$(STDLIB_LIBCXX)' \
-		BIN='$(abspath $(BIN))' \
-		default
 # 功能开关变化时强制重新生成 Verilator 模型。
 FEATURE_STAMP := $(BUILD_DIR)/.feature_flags
 .PHONY: feature-stamp-force
