@@ -20,10 +20,10 @@ bsp:
 # Always enter the SoC sub-build.  Its own config stamp and Scala dependencies
 # decide whether regeneration is necessary; checking only for the final file
 # here would otherwise reuse stale RTL after a CPU port or CHIPLINK change.
-.PHONY: ysyxsoc-verilog-force
+.PHONY: ysyxSoC-verilog-force
 ysyxSoC-verilog-force:
 
-$(YSYXSOC_FULL_V): ysyxsoc-verilog-force
+$(YSYXSOC_FULL_V): ysyxSoC-verilog-force
 	@echo "[ysyxSoC] (re)building ysyxSoC ..."
 	@$(MAKE) -C $(YSYXSOC_DIR) \
 		NPC_PERF='$(NPC_PERF)' \
