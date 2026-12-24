@@ -5,7 +5,7 @@
 clean:
 	-@rm -rf "$(BUILD_DIR)"
 
-.PHONY: verilog help reformat checkformat clean synth sim
+.PHONY: verilog reformat checkformat clean synth sim
 
 # 2607 讲义 E4 要求的默认 sim 入口：保留 git_commit 追踪。
 # 无 file= 时只构建仿真器；带 file= 时构建后直接运行。

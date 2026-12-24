@@ -59,6 +59,11 @@ SYNTH_NOABC ?= 0
 SYNTH_DESIGN = RISCV
 SYNTH_RTL_FILES = $(abspath $(RTL_BUILD_DIR)/RISCV.sv)
 
+PERF_LOAD_METADATA = config_sha256=$$(sed -n 's/^config_sha256=//p' "$(PERF_BUILD_METADATA)"); target=soc; rtl_sha256=$$(sed -n 's/^rtl_soc_sha256=//p' "$(PERF_BUILD_METADATA)"); test -n "$$config_sha256"; test -n "$$rtl_sha256"; synth_output="$(SYNTH_OUTPUT_BASE)/$$target-$$config_sha256-$$rtl_sha256"; SYNTH_STAT="$$synth_output/$(SYNTH_DESIGN)-$(SYNTH_FREQ)MHz-$(PDK_VALUE)/synth_stat.txt"
+PERF_STRATEGY_EXPORTS = export SYNTH_STRATEGY_TYPE=$(SYNTH_STRATEGY_TYPE); export SYNTH_STRATEGY_IDX=$(SYNTH_STRATEGY_IDX); export SYNTH_NOMAP=$(SYNTH_NOMAP); export SYNTH_NOABC=$(SYNTH_NOABC)
+PERF_YOSYS_STA_ARGS = PDK=$(PDK_VALUE) DESIGN=$(SYNTH_DESIGN) RTL_FILES="$(SYNTH_RTL_FILES)" CLK_FREQ_MHZ=$(SYNTH_FREQ) O="$$synth_output"
+PERF_SYNTH_BASE_FIELDS = printf 'format=2\n'; printf 'target=%s\n' "$$target"; printf 'pdk=%s\n' "$(PDK_VALUE)"; printf 'config_sha256=%s\n' "$$config_sha256"; printf 'rtl_sha256=%s\n' "$$rtl_sha256"
+
 # The identity directory is deliberately reusable.  Publish an invalid
 # manifest and delete the exact old area report before each run, so a failed
 # synthesis or a missing new report cannot inherit a valid old measurement.
@@ -66,45 +71,21 @@ synth: verilog perf-build-metadata
 	@echo "[perf] 综合 ($(SYNTH_DESIGN), $(SYNTH_FREQ)MHz, $(PDK_VALUE), strategy=$(SYNTH_STRATEGY_TYPE) $(SYNTH_STRATEGY_IDX), nomap=$(SYNTH_NOMAP), noabc=$(SYNTH_NOABC)) ..."
 
 	@set -eu; \
-	config_sha256=$$(sed -n 's/^config_sha256=//p' "$(PERF_BUILD_METADATA)"); \
-	target=soc; \
-	rtl_sha256=$$(sed -n 's/^rtl_soc_sha256=//p' "$(PERF_BUILD_METADATA)"); \
-	test -n "$$config_sha256"; \
-	test -n "$$rtl_sha256"; \
-	synth_output="$(SYNTH_OUTPUT_BASE)/$$target-$$config_sha256-$$rtl_sha256"; \
-	SYNTH_STAT="$$synth_output/$(SYNTH_DESIGN)-$(SYNTH_FREQ)MHz-$(PDK_VALUE)/synth_stat.txt"; \
+	$(PERF_LOAD_METADATA); \
 	mkdir -p "$(dir $(PERF_SYNTH))"; \
 	tmp="$(PERF_SYNTH).tmp.$$$$"; \
 	{ \
-		printf 'format=2\n'; \
-		printf 'target=%s\n' "$$target"; \
-		printf 'pdk=%s\n' "$(PDK_VALUE)"; \
-		printf 'config_sha256=%s\n' "$$config_sha256"; \
-		printf 'rtl_sha256=%s\n' "$$rtl_sha256"; \
+		$(PERF_SYNTH_BASE_FIELDS); \
 		printf 'measurement_valid=0\n'; \
 		printf 'frequency_mhz=%s\n' "$(SYNTH_FREQ)"; \
 		printf 'area_um2=0\n'; \
 	} > "$$tmp"; \
 	mv -f "$$tmp" "$(PERF_SYNTH)"; \
 	rm -f "$$SYNTH_STAT"; \
-	export SYNTH_STRATEGY_TYPE=$(SYNTH_STRATEGY_TYPE); \
-	export SYNTH_STRATEGY_IDX=$(SYNTH_STRATEGY_IDX); \
-	export SYNTH_NOMAP=$(SYNTH_NOMAP); \
-	export SYNTH_NOABC=$(SYNTH_NOABC); \
-	$(MAKE) -C $(YOSYS_STA_HOME) syn \
-		PDK=$(PDK_VALUE) \
-		DESIGN=$(SYNTH_DESIGN) \
-		RTL_FILES="$(SYNTH_RTL_FILES)" \
-		CLK_FREQ_MHZ=$(SYNTH_FREQ) \
-		O="$$synth_output"
+	$(PERF_STRATEGY_EXPORTS); \
+	$(MAKE) -C $(YOSYS_STA_HOME) syn $(PERF_YOSYS_STA_ARGS)
 	@set -eu; \
-	config_sha256=$$(sed -n 's/^config_sha256=//p' "$(PERF_BUILD_METADATA)"); \
-	target=soc; \
-	rtl_sha256=$$(sed -n 's/^rtl_soc_sha256=//p' "$(PERF_BUILD_METADATA)"); \
-	test -n "$$config_sha256"; \
-	test -n "$$rtl_sha256"; \
-	synth_output="$(SYNTH_OUTPUT_BASE)/$$target-$$config_sha256-$$rtl_sha256"; \
-	SYNTH_STAT="$$synth_output/$(SYNTH_DESIGN)-$(SYNTH_FREQ)MHz-$(PDK_VALUE)/synth_stat.txt"; \
+	$(PERF_LOAD_METADATA); \
 	area=0; \
 	measurement_valid=0; \
 	if test -f "$$SYNTH_STAT"; then \
@@ -117,11 +98,7 @@ synth: verilog perf-build-metadata
 	mkdir -p "$(dir $(PERF_SYNTH))"; \
 	tmp="$(PERF_SYNTH).tmp.$$$$"; \
 	{ \
-		printf 'format=2\n'; \
-		printf 'target=%s\n' "$$target"; \
-		printf 'pdk=%s\n' "$(PDK_VALUE)"; \
-		printf 'config_sha256=%s\n' "$$config_sha256"; \
-		printf 'rtl_sha256=%s\n' "$$rtl_sha256"; \
+		$(PERF_SYNTH_BASE_FIELDS); \
 		printf 'measurement_valid=%s\n' "$$measurement_valid"; \
 		printf 'frequency_mhz=%s\n' "$(SYNTH_FREQ)"; \
 		printf 'area_um2=%s\n' "$$area"; \
@@ -133,26 +110,12 @@ YOSYS_STA_RESULT = $(NPC_HOME)/yosys-sta-result
 yosys-sta: verilog perf-build-metadata
 	@echo "[yosys-sta] 全流程 syn+sta ($(SYNTH_DESIGN), $(SYNTH_FREQ)MHz, $(PDK_VALUE)) ..."
 	@set -eu; \
-	config_sha256=$$(sed -n 's/^config_sha256=//p' "$(PERF_BUILD_METADATA)"); \
-	target=soc; \
-	rtl_sha256=$$(sed -n 's/^rtl_soc_sha256=//p' "$(PERF_BUILD_METADATA)"); \
-	test -n "$$config_sha256"; \
-	test -n "$$rtl_sha256"; \
-	synth_output="$(SYNTH_OUTPUT_BASE)/$$target-$$config_sha256-$$rtl_sha256"; \
-	export SYNTH_STRATEGY_TYPE=$(SYNTH_STRATEGY_TYPE); \
-	export SYNTH_STRATEGY_IDX=$(SYNTH_STRATEGY_IDX); \
-	export SYNTH_NOMAP=$(SYNTH_NOMAP); \
-	export SYNTH_NOABC=$(SYNTH_NOABC); \
-	$(MAKE) -C $(YOSYS_STA_HOME) syn sta \
-		PDK=$(PDK_VALUE) \
-		DESIGN=$(SYNTH_DESIGN) \
-		RTL_FILES="$(SYNTH_RTL_FILES)" \
-		CLK_FREQ_MHZ=$(SYNTH_FREQ) \
-		O="$$synth_output"
-	@config_sha256=$$(sed -n 's/^config_sha256=//p' "$(PERF_BUILD_METADATA)"); \
-	target=soc; \
-	rtl_sha256=$$(sed -n 's/^rtl_soc_sha256=//p' "$(PERF_BUILD_METADATA)"); \
-	SRC_DIR="$(SYNTH_OUTPUT_BASE)/$$target-$$config_sha256-$$rtl_sha256/$(SYNTH_DESIGN)-$(SYNTH_FREQ)MHz-$(PDK_VALUE)"; \
+	$(PERF_LOAD_METADATA); \
+	$(PERF_STRATEGY_EXPORTS); \
+	$(MAKE) -C $(YOSYS_STA_HOME) syn sta $(PERF_YOSYS_STA_ARGS)
+	@set -eu; \
+	$(PERF_LOAD_METADATA); \
+	SRC_DIR="$$synth_output/$(SYNTH_DESIGN)-$(SYNTH_FREQ)MHz-$(PDK_VALUE)"; \
 	TS_DIR="$(YOSYS_STA_RESULT)/$$(date +%Y%m%d-%H%M%S)"; \
 	set -o pipefail; \
 	mkdir -p "$$TS_DIR" && \
