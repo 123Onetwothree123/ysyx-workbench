@@ -34,9 +34,6 @@ YSYXSOC_FULL_V=$(YSYXSOC_DIR)/build/ysyxSoCFull.v
 # ysyxSoCFull.v 只实例化外设黑盒，外设 RTL 需要单独加入 Verilator 源列表。
 YSYXSOC_PERIP_VSRCS=$(shell find $(YSYXSOC_PERIP_DIR) -type f -name '*.v' | sort)
 #仿照Verilog版本的makefile
-# ../Makefile is included near the end of this file, after make has already
-# expanded target names.  Give the local build its canonical default here so
-# targets do not accidentally become build/ and build/_npc.
 SOC_TOPNAME=ysyxSoCFull
 
 # 固定 RV32E 构建目录与 Verilator 产物路径。perf/非 perf 分开，避免互相覆盖。
