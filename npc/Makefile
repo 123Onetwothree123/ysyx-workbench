@@ -31,7 +31,6 @@ YSYXSOC_PERIP_INCDIRS = \
 YSYXSOC_FULL_V=$(YSYXSOC_DIR)/build/ysyxSoCFull.v
 # ysyxSoCFull.v 只实例化外设黑盒，外设 RTL 需要单独加入 Verilator 源列表。
 YSYXSOC_PERIP_VSRCS=$(shell find $(YSYXSOC_PERIP_DIR) -type f -name '*.v' | sort)
-#仿照Verilog版本的makefile
 SOC_TOPNAME=ysyxSoCFull
 
 # 固定 RV32E 构建目录与 Verilator 产物路径。perf/非 perf 分开，避免互相覆盖。
@@ -49,7 +48,6 @@ ifneq ($(NPC_PERF),y)
 CSRCS := $(filter-out $(addprefix $(CSRC_DIR)/,$(OPTIONAL_CPP_SRCS)),$(CSRCS))
 endif
 
-# 完整 SoC 按固定 RV32E 参数生成。
 
 VERILATOR=verilator
 remove_quote = $(patsubst "%",%,$(1))

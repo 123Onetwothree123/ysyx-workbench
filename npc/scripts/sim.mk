@@ -1,5 +1,5 @@
 # ============================================================================
-# Verilator 构建、运行与测试
+# Verilator 构建与运行
 # ============================================================================
 
 clean:
@@ -49,7 +49,7 @@ $(FEATURE_STAMP): feature-stamp-force
 		'NPC_DEBUG=$(NPC_DEBUG)' > $@.tmp
 	@if test -f $@ && cmp -s $@.tmp $@; then rm -f $@.tmp; else mv -f $@.tmp $@; fi
 
-$(BIN): verilog $(VSRCS) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVBOARD_AUTOBIND) $(FEATURE_STAMP)
+$(BIN): $(VSRCS) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVBOARD_AUTOBIND) $(FEATURE_STAMP)
 	$(VERILATOR) $(VERILATOR_COMPILER) -MMD -cc \
 		$(VERILATOR_OPT_FLAG) $(VERILATOR_WARN_FLAGS) $(VERILATOR_X_ASSIGN) $(VERILATOR_X_INITIAL) $(VERILATOR_ASSERT) \
 		--timescale "1ns/1ns" --no-timing $(VERILATOR_TRACE) \

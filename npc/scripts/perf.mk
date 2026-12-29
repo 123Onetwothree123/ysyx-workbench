@@ -2,9 +2,7 @@
 # 性能元数据与综合
 # ============================================================================
 
-# 性能计数器由 C++ 侧固定实现，不再依赖 JSON/PerfGen。
-
-# 固定 RV32E 平台的性能摘要；配置来源是手写的 npc/csrc/NPCConfig.ixx。
+# 固定 RV32E 平台的性能摘要；配置来源是 npc/csrc/NPCConfig.ixx。
 PERF_CONFIG_SUMMARY = XLEN=32;SOC_XLEN=32;CHIPLINK=n;SDRAM_USE_AXI=y;SYNTH_FREQ=$(SYNTH_FREQ)
 
 .PHONY: perf-build-metadata synth yosys-sta
@@ -71,7 +69,7 @@ PERF_SYNTH_BASE_FIELDS = printf 'format=2\n'; printf 'target=%s\n' "$$target"; p
 # The identity directory is deliberately reusable.  Publish an invalid
 # manifest and delete the exact old area report before each run, so a failed
 # synthesis or a missing new report cannot inherit a valid old measurement.
-synth: verilog perf-build-metadata
+synth: perf-build-metadata
 	@echo "[perf] 综合 ($(SYNTH_DESIGN), $(SYNTH_FREQ)MHz, $(PDK), strategy=$(SYNTH_STRATEGY_TYPE) $(SYNTH_STRATEGY_IDX), nomap=$(SYNTH_NOMAP), noabc=$(SYNTH_NOABC)) ..."
 
 	@set -eu; \
@@ -111,7 +109,7 @@ synth: verilog perf-build-metadata
 
 YOSYS_STA_RESULT = $(NPC_HOME)/yosys-sta-result
 
-yosys-sta: verilog perf-build-metadata
+yosys-sta: perf-build-metadata
 	@echo "[yosys-sta] 全流程 syn+sta ($(SYNTH_DESIGN), $(SYNTH_FREQ)MHz, $(PDK)) ..."
 	@set -eu; \
 	$(PERF_LOAD_METADATA); \

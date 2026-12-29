@@ -1,5 +1,5 @@
 # ============================================================================
-# 工具链与编译选项：CXX / 标准库 / Verilator / 真实功能开关
+# 工具链与编译选项：CXX / 标准库 / Verilator / 功能开关
 # ============================================================================
 
 # C++
@@ -29,8 +29,7 @@ STDLIB_FLAG =
 NPC_STD_MODULE_SRC = $(lastword $(wildcard /usr/include/c++/*/bits/std.cc))
 endif
 
-# 真实功能开关；不再使用每个 Kconfig 选项对应的 NPC_* 开关。
-# 性能计数器由 NPC_PERF 控制，见 Makefile。
+# 功能开关；NPC_PERF 见 Makefile。
 WATCHPOINT ?= n
 NVBOARD ?= n
 TRACE ?= none

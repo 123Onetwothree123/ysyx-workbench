@@ -5,7 +5,6 @@ ifndef NPC_CSRC_DIR
 $(error NPC_CSRC_DIR is not set)
 endif
 
-# 固定 RV32E 配置模块，手写维护，不再由旧配置生成器产出。
 NPC_FIXED_CONFIG := $(NPC_CSRC_DIR)/NPCConfig.ixx
 
 NPC_BUILD_WRAPPER := $(abspath $(firstword $(MAKEFILE_LIST)))
