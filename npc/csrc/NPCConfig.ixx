@@ -1,4 +1,3 @@
-// 固定 RV32E 配置，手写维护。
 export module npc.NPCConfig;
 import std;
 export namespace npc
@@ -10,7 +9,7 @@ export namespace npc
     inline constexpr std::uint32_t SocMSize{0x1000ULL};
     inline constexpr std::uint32_t SocFlashBase{0x30000000ULL};
     inline constexpr std::uint32_t SocFlashSize{0x10000000ULL};
-    // Flash XIP 复位：CPU 直接从 Flash 基地址取指，MROM 不再承担启动。
+    // Flash XIP复位
     inline constexpr std::uint32_t SocResetPC{SocFlashBase};
     inline constexpr std::uint32_t PmaCLINTBase{0x2000000ULL};
     inline constexpr std::uint32_t PmaCLINTSize{0x10000ULL};
@@ -38,7 +37,6 @@ export namespace npc
     inline constexpr std::uint32_t PmaChipLinkMmioSize{0x40000000ULL};
     inline constexpr std::uint32_t PmaChipLinkMemBase{0xc0000000ULL};
     inline constexpr std::uint32_t PmaChipLinkMemSize{0x40000000ULL};
-    // RV32E，M 模式；不实现 M/A/C/F/D/S/U、MMU、TLB。
     inline constexpr bool HasE{true};
     inline constexpr bool HasICache{true};
     inline constexpr bool HasSimulationABI{true};
