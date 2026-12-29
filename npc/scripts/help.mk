@@ -36,5 +36,4 @@ help:
 	  '  NVBOARD=y         启用 NVBoard' \
 	  '  PDK=<name>        Yosys 工艺库（固定 RV32E 构建默认 icsprout55）' \
 	  '  BUILD_THREADS=<n> 编译线程数（默认 nproc）' \
-	  '  SIM_THREADS=<n>   仿真线程数（默认 1）' \
-	  '  mainargs=<arg>    AM 程序的 mainargs（由 AM 的 Makefile 使用）'
+	  '  SIM_THREADS=<n>   仿真线程数（默认 1）'
