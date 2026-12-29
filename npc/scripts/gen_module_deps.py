@@ -23,7 +23,6 @@ DIRECTIVE_RE = re.compile(r"^\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)$")
 
 @dataclass
 class ModuleInfo:
-    name: str
     path: Path
     imports: list[tuple[str, int]]
 
@@ -251,7 +250,7 @@ def scan_sources(
         optional_macro = OPTIONAL_MODULE_DEFINES.get(name)
         if optional_macro and optional_macro not in defines:
             continue
-        modules[name] = ModuleInfo(name, rel, imports)
+        modules[name] = ModuleInfo(rel, imports)
 
     units: list[CppUnit] = []
     stems: dict[str, Path] = {}

@@ -45,8 +45,7 @@ VM_PREFIX = $(OBJ_DIR)/V$(SOC_TOPNAME)
 CSRC_DIR=./csrc
 CSRCS=$(shell find $(CSRC_DIR) -name "*.cpp" -print 2>/dev/null)
 include scripts/optional_modules.mk
-ifeq ($(NPC_PERF),y)
-else
+ifneq ($(NPC_PERF),y)
 CSRCS := $(filter-out $(addprefix $(CSRC_DIR)/,$(OPTIONAL_CPP_SRCS)),$(CSRCS))
 endif
 

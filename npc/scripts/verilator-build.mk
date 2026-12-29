@@ -98,7 +98,7 @@ $(STD_MODULE_OBJ): $(NPC_STD_MODULE_SRC) .npc_build_signature
 	$(CXX) $(CPPFLAGS) $(NPC_USER_CXXFLAGS) $(NPC_MODULE_DEP_FLAGS) -x c++ -c $< -o $@
 
 define NPC_GCC_MODULE_RULE
-$(word $(1),$(NPC_IXX_OBJS)): $(word $(1),$(NPC_IXX_SRCS)) $(NPC_FIXED_CONFIG) .npc_build_signature .npc_top_header_signature
+$(word $(1),$(NPC_IXX_OBJS)): $(word $(1),$(NPC_IXX_SRCS)) .npc_build_signature .npc_top_header_signature
 	@echo "  CXX MODULE $(notdir $(word $(1),$(NPC_IXX_SRCS)))"
 	$(CXX) $(CPPFLAGS) $(NPC_USER_CXXFLAGS) $(NPC_MODULE_DEP_FLAGS) -x c++ -c $(word $(1),$(NPC_IXX_SRCS)) -o $(word $(1),$(NPC_IXX_OBJS))
 endef
