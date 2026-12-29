@@ -3,7 +3,6 @@ import std;
 import npc.sdb.SDBCommandResult;
 import npc.sdb.SDBCommandUsage;
 import npc.sdb.SDBCommandContext;
-
 export class SDBCommand
 {
 public:

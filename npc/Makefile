@@ -2,7 +2,7 @@ NPC_HOME := $(CURDIR)
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 BUILD_DIR = ./build
-# 总性能计数器开关：NPC_PERF=y 时采样并打印性能统计。
+# 总性能计数器开关
 NPC_PERF ?= n
 SDB ?= n
 DIFFTEST ?= n
@@ -37,15 +37,12 @@ YSYXSOC_PERIP_VSRCS=$(shell find $(YSYXSOC_PERIP_DIR) -type f -name '*.v' | sort
 # ../Makefile is included near the end of this file, after make has already
 # expanded target names.  Give the local build its canonical default here so
 # targets do not accidentally become build/ and build/_npc.
-STUID ?= ysyx_26030103
-TOPNAME=$(STUID)
 SOC_TOPNAME=ysyxSoCFull
 
 # 固定 RV32E 构建目录与 Verilator 产物路径。perf/非 perf 分开，避免互相覆盖。
 RTL_BUILD_DIR = $(BUILD_DIR)/rtl$(PERF_BUILD_SUFFIX)
 OBJ_DIR = $(BUILD_DIR)/obj$(PERF_BUILD_SUFFIX)
 BIN = $(BUILD_DIR)/$(SOC_TOPNAME)$(PERF_BUILD_SUFFIX)
-LEGACY_BIN = $(BUILD_DIR)/$(TOPNAME)$(PERF_BUILD_SUFFIX)
 VSRCS = $(YSYXSOC_FULL_V) $(RTL_BUILD_DIR)/RISCV.sv $(YSYXSOC_PERIP_VSRCS)
 VINCDIRS = $(YSYXSOC_PERIP_INCDIRS)
 VM_PREFIX = $(OBJ_DIR)/V$(SOC_TOPNAME)

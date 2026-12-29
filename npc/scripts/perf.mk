@@ -6,7 +6,7 @@
 NPC_VERILOG_PREREQ := verilog
 
 # 固定 RV32E 平台的性能摘要；配置来源是手写的 npc/csrc/NPCConfig.ixx。
-PERF_CONFIG_SUMMARY = XLEN=32;SOC_XLEN=32;CHIPLINK=n;SDRAM_USE_AXI=y;SYNTH_FREQ=450
+PERF_CONFIG_SUMMARY = XLEN=32;SOC_XLEN=32;CHIPLINK=n;SDRAM_USE_AXI=y;SYNTH_FREQ=$(SYNTH_FREQ)
 
 .PHONY: perf-build-metadata
 perf-build-metadata: verilog
