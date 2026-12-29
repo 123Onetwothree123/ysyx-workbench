@@ -223,11 +223,9 @@ namespace npc
         b.Group(PrintGroup::LSUState);
         if (TotalCycles > 0)
         {
-            const auto total{static_cast<double>(TotalCycles)};
             b.CycleShareOfTotal(b.Label(CounterId::LSUStallReadAR), CounterId::LSUStallReadAR, TotalCycles);
             b.CycleShareOfTotal(b.Label(CounterId::LSUStallReadR), CounterId::LSUStallReadR, TotalCycles);
             b.CycleShareOfTotal(b.Label(CounterId::LSUStallWriteB), CounterId::LSUStallWriteB, TotalCycles);
-            (void)total;
         }
         b.Blank();
         if constexpr (npc::HasICache)

@@ -1,7 +1,6 @@
 export module npc.sdb.command.wCommand;
 import std;
 import npc.sdb.SDBCommand;
-//import npc.sdb.command.WatchpointPool;
 import npc.sdb.SDBCommandResult;
 import npc.sdb.SDBCommandUsage;
 import npc.sdb.SDBCommandContext;
