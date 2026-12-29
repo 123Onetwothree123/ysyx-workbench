@@ -9,15 +9,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-OPTIONAL_MODULE_DEFINES: dict[str, str] = {
-    "npc.PerfSignals": "NPC_ENABLE_PERF",
-    "npc.PerfTypes": "NPC_ENABLE_PERF",
-    "npc.PerfTables": "NPC_ENABLE_PERF",
-    "npc.DicArchCounterStats": "NPC_ENABLE_PERF",
-    "npc.PerfCounterDescriptors": "NPC_ENABLE_PERF",
-    "npc.PerfCounterAccumulator": "NPC_ENABLE_PERF",
-}
-
 MODULE_RE = re.compile(
     r"^\s*(?:export\s+)?module\s+"
     r"([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?::[A-Za-z_]\w*)?)\s*;"
@@ -54,6 +45,39 @@ class BranchState:
 
 class ScanError(RuntimeError):
     pass
+
+
+def load_optional_module_defines() -> dict[str, str]:
+    manifest = Path(__file__).with_name("optional_modules.mk")
+    logical: list[str] = []
+    current = ""
+    for raw in manifest.read_text().splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.endswith("\\"):
+            current += line[:-1] + " "
+            continue
+        current += line
+        logical.append(current)
+        current = ""
+    if current:
+        logical.append(current)
+    for line in logical:
+        match = re.match(r"^OPTIONAL_MODULE_DEFINES\s*:?=\s*(.*)$", line)
+        if not match:
+            continue
+        result: dict[str, str] = {}
+        for item in match.group(1).split():
+            if "=" not in item:
+                raise ScanError(f"optional_modules.mk: 非法项 {item}")
+            module_name, macro = item.split("=", 1)
+            result[module_name] = macro
+        return result
+    raise ScanError("optional_modules.mk: 找不到 OPTIONAL_MODULE_DEFINES")
+
+
+OPTIONAL_MODULE_DEFINES = load_optional_module_defines()
 
 
 def strip_comments(text: str) -> str:
@@ -361,6 +385,16 @@ def make_fragment(
         info = modules[name]
         suffix = " \\" if i + 1 < len(order) else ""
         lines.append(f"  {make_path(csrc / info.path, csrc, False, make_prefix)}{suffix}")
+    lines.append("")
+    lines.append("NPC_IXX_OBJS := \\")
+    for i, name in enumerate(order):
+        suffix = " \\" if i + 1 < len(order) else ""
+        lines.append(f"  {module_object_name(modules[name])}{suffix}")
+    lines.append("")
+    lines.append("NPC_IXX_PCMS := \\")
+    for i, name in enumerate(order):
+        suffix = " \\" if i + 1 < len(order) else ""
+        lines.append(f"  {module_pcm_path(name)}{suffix}")
     lines.append("")
     for name in order:
         info = modules[name]

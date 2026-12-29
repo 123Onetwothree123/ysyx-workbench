@@ -14,21 +14,6 @@ NPC_MODULE_SCAN_SCRIPT := $(NPC_SCRIPTS_DIR)gen_module_deps.py
 
 include $(VERILATOR_GENERATED_MK)
 
-ifneq ($(filter clang% icpx%,$(notdir $(CXX))),)
-NPC_COMPILER := clang
-else
-NPC_COMPILER := gcc
-endif
-
-STDLIB_LIBCXX ?= n
-ifeq ($(NPC_COMPILER)-$(STDLIB_LIBCXX),clang-y)
-NPC_STD_MODULE_SRC := /usr/share/libc++/v1/std.cppm
-STDLIB_FLAG := -stdlib=libc++
-else
-NPC_STD_MODULE_SRC := $(lastword $(wildcard /usr/include/c++/*/bits/std.cc))
-STDLIB_FLAG :=
-endif
-
 STD_MODULE_SRC := $(NPC_STD_MODULE_SRC)
 
 STD_MODULE_OBJ := std_module.o
@@ -46,7 +31,8 @@ $(error gen_module_deps.py 执行失败: $(NPC_SCAN_RESULT))
 endif
 include $(NPC_MODULE_DEPS_FILE)
 
-NPC_MODULE_OBJS := $(STD_MODULE_OBJ) $(foreach src,$(NPC_IXX_SRCS),$(if $(filter $(NPC_CSRC_DIR)/%,$(src)),$(subst /,__,$(patsubst $(NPC_CSRC_DIR)/%.ixx,%.ixx.o,$(src))),$(subst /,__,$(notdir $(src))).o))
+NPC_MODULE_OBJS := $(STD_MODULE_OBJ) $(NPC_IXX_OBJS)
+NPC_IXX_INDICES := $(shell seq 1 $(words $(NPC_IXX_SRCS)))
 
 .PHONY: npc_build_signature_force
 npc_build_signature_force:
@@ -108,8 +94,6 @@ npc_shell_quote = '$(subst ','"'"',$(1))'
 	 old_sig=$$(test -f $@ && sed -n '1p' $@ || true); \
 	 if test "$$new_sig" != "$$old_sig"; then printf '%s\n' "$$new_sig" > $@; fi
 
-npc_module_obj = $(if $(filter $(NPC_CSRC_DIR)/%,$(1)),$(subst /,__,$(patsubst $(NPC_CSRC_DIR)/%.ixx,%.ixx.o,$(1))),$(subst /,__,$(notdir $(1))).o)
-
 ifeq ($(NPC_COMPILER),gcc)
 
 NPC_MODULE_DEP_FLAGS := -Mno-modules
@@ -131,11 +115,11 @@ $(STD_MODULE_OBJ): $(STD_MODULE_SRC) .npc_build_signature
 	$(CXX) $(CPPFLAGS) $(NPC_USER_CXXFLAGS) $(NPC_MODULE_DEP_FLAGS) -x c++ -c $< -o $@
 
 define NPC_GCC_MODULE_RULE
-$(call npc_module_obj,$(1)): $(1) $(NPC_FIXED_CONFIG) .npc_build_signature .npc_top_header_signature $(NPC_HEADER_GCM)
-	@echo "  CXX MODULE $(notdir $(1))"
-	$(CXX) $(CPPFLAGS) $(NPC_USER_CXXFLAGS) $(NPC_MODULE_DEP_FLAGS) -x c++ -c $(1) -o $(call npc_module_obj,$(1))
+$(word $(1),$(NPC_IXX_OBJS)): $(word $(1),$(NPC_IXX_SRCS)) $(NPC_FIXED_CONFIG) .npc_build_signature .npc_top_header_signature $(NPC_HEADER_GCM)
+	@echo "  CXX MODULE $(notdir $(word $(1),$(NPC_IXX_SRCS)))"
+	$(CXX) $(CPPFLAGS) $(NPC_USER_CXXFLAGS) $(NPC_MODULE_DEP_FLAGS) -x c++ -c $(word $(1),$(NPC_IXX_SRCS)) -o $(word $(1),$(NPC_IXX_OBJS))
 endef
-$(foreach src,$(NPC_IXX_SRCS),$(eval $(call NPC_GCC_MODULE_RULE,$(src))))
+$(foreach index,$(NPC_IXX_INDICES),$(eval $(call NPC_GCC_MODULE_RULE,$(index))))
 
 $(VK_USER_OBJS): private CPPFLAGS += $(NPC_USER_CXXFLAGS) $(NPC_MODULE_DEP_FLAGS)
 
@@ -159,22 +143,17 @@ $(NPC_HEADER_PCM): $(NPC_PCM_DIR)/%.pcm: .npc_build_signature
 	@echo "  CXX HEADER <$(subst _,/,$*)>"
 	$(CXX) $(NPC_STD_FLAG) -x c++-system-header $(subst _,/,$*) --precompile -o $@
 
-# clang 的 -fprebuilt-module-path 按模块名查找 <module-name>.pcm，
-# 不能沿用源文件路径。分区模块 m:part 的 PCM 文件名是 m-part.pcm。
-npc_module_name = $(shell sed -n 's/^\(export \)\?module \([^;][^;]*\);.*/\2/p' $(1) | head -n1 | tr -d '[:space:]')
-npc_module_pcm = $(NPC_PCM_DIR)/$(subst :,-,$(call npc_module_name,$(1))).pcm
-
 define NPC_CLANG_MODULE_RULE
-$(call npc_module_pcm,$(1)): $(1) .npc_build_signature
+$(word $(1),$(NPC_IXX_PCMS)): $(word $(1),$(NPC_IXX_SRCS)) .npc_build_signature
 	@mkdir -p $(NPC_PCM_DIR)
-	@echo "  CXX MODULE $(notdir $(1))"
-	$(CXX) $(CPPFLAGS) $(NPC_STD_FLAG) $(NPC_CLANG_MODULE_FLAGS) -x c++-module --precompile $(1) -o $(call npc_module_pcm,$(1))
+	@echo "  CXX MODULE $(notdir $(word $(1),$(NPC_IXX_SRCS)))"
+	$(CXX) $(CPPFLAGS) $(NPC_STD_FLAG) $(NPC_CLANG_MODULE_FLAGS) -x c++-module --precompile $(word $(1),$(NPC_IXX_SRCS)) -o $(word $(1),$(NPC_IXX_PCMS))
 
-$(call npc_module_obj,$(1)): $(call npc_module_pcm,$(1))
-	@echo "  CXX MODULE OBJECT $(notdir $(1))"
-	$(CXX) $(NPC_STD_FLAG) -c $(NPC_CLANG_MODULE_FLAGS) $(call npc_module_pcm,$(1)) -o $(call npc_module_obj,$(1))
+$(word $(1),$(NPC_IXX_OBJS)): $(word $(1),$(NPC_IXX_PCMS))
+	@echo "  CXX MODULE OBJECT $(notdir $(word $(1),$(NPC_IXX_SRCS)))"
+	$(CXX) $(NPC_STD_FLAG) -c $(NPC_CLANG_MODULE_FLAGS) $(word $(1),$(NPC_IXX_PCMS)) -o $(word $(1),$(NPC_IXX_OBJS))
 endef
-$(foreach src,$(NPC_IXX_SRCS),$(eval $(call NPC_CLANG_MODULE_RULE,$(src))))
+$(foreach index,$(NPC_IXX_INDICES),$(eval $(call NPC_CLANG_MODULE_RULE,$(index))))
 
 $(VK_USER_OBJS): private CPPFLAGS += $(NPC_STD_FLAG) $(NPC_CLANG_MODULE_FLAGS)
 

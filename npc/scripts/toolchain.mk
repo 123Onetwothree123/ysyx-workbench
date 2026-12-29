@@ -10,26 +10,29 @@ USER_CXX_STD_FLAG = -std=$(USER_CXX_STD)
 VERILATOR_CXX_STD_FLAG = -std=$(VERILATOR_CXX_STD)
 
 STDLIB_LIBCXX ?= n
-ifeq ($(STDLIB_LIBCXX),y)
-STDLIB_FLAG = -stdlib=libc++
-else
-STDLIB_FLAG =
-endif
 
 ifneq ($(filter clang% icpx%,$(notdir $(CXX))),)
+NPC_COMPILER = clang
 VERILATOR_COMPILER = --compiler clang
 MODULE_CFLAGS =
 else
+NPC_COMPILER = gcc
 VERILATOR_COMPILER = --compiler gcc
 MODULE_CFLAGS = -fmodules
 endif
 
+ifeq ($(NPC_COMPILER)-$(STDLIB_LIBCXX),clang-y)
+STDLIB_FLAG = -stdlib=libc++
+NPC_STD_MODULE_SRC = /usr/share/libc++/v1/std.cppm
+else
+STDLIB_FLAG =
+NPC_STD_MODULE_SRC = $(lastword $(wildcard /usr/include/c++/*/bits/std.cc))
+endif
+
 # 真实功能开关；不再使用每个 Kconfig 选项对应的 NPC_* 开关。
 # 性能计数器由 NPC_PERF 控制，见 Makefile。
-SDB ?= n
 WATCHPOINT ?= n
 NVBOARD ?= n
-DIFFTEST ?= n
 TRACE ?= none
 NVBOARD_NXDC ?= csrc/nvboard/gpio.nxdc
 FEATURE_CPPFLAGS :=

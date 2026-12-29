@@ -3,12 +3,18 @@
 # ============================================================================
 
 # 性能计数器由 C++ 侧固定实现，不再依赖 JSON/PerfGen。
-NPC_VERILOG_PREREQ := verilog
 
 # 固定 RV32E 平台的性能摘要；配置来源是手写的 npc/csrc/NPCConfig.ixx。
 PERF_CONFIG_SUMMARY = XLEN=32;SOC_XLEN=32;CHIPLINK=n;SDRAM_USE_AXI=y;SYNTH_FREQ=$(SYNTH_FREQ)
 
-.PHONY: perf-build-metadata
+.PHONY: perf-build-metadata synth yosys-sta
+
+HELP_TARGETS_PERF := synth yosys-sta
+HELP_USAGE_synth := make synth
+HELP_DESC_synth := 用当前 PDK 做 Yosys 综合并生成面积报告
+HELP_USAGE_yosys-sta := make yosys-sta
+HELP_DESC_yosys-sta := Yosys + iEDA STA 全流程
+
 perf-build-metadata: verilog
 	@set -eu; \
 	mkdir -p "$(dir $(PERF_BUILD_METADATA))"; \
@@ -33,7 +39,7 @@ perf-build-metadata: verilog
 		printf 'config_sha256=%s\n' "$$config_sha256"; \
 		printf 'config_summary=%s\n' "$$summary"; \
 		printf 'rtl_soc_sha256=%s\n' "$$soc_sha256"; \
-		printf 'pdk=%s\n' "$(PDK_VALUE)"; \
+		printf 'pdk=%s\n' "$(PDK)"; \
 	} > "$$tmp"; \
 	if test -f "$(PERF_BUILD_METADATA)" && cmp -s "$$tmp" "$(PERF_BUILD_METADATA)"; then \
 		rm -f "$$tmp"; \
@@ -50,7 +56,6 @@ YOSYS_STA_HOME ?= $(abspath $(NPC_HOME)/../yosys-sta)
 SYNTH_OUTPUT_BASE ?= $(abspath $(BUILD_DIR)/yosys-sta)
 SYNTH_FREQ ?= 450
 PDK ?= icsprout55
-PDK_VALUE = $(PDK)
 SYNTH_STRATEGY_TYPE ?= AREA
 SYNTH_STRATEGY_IDX ?= 0
 SYNTH_NOMAP ?= 0
@@ -59,16 +64,16 @@ SYNTH_NOABC ?= 0
 SYNTH_DESIGN = RISCV
 SYNTH_RTL_FILES = $(abspath $(RTL_BUILD_DIR)/RISCV.sv)
 
-PERF_LOAD_METADATA = config_sha256=$$(sed -n 's/^config_sha256=//p' "$(PERF_BUILD_METADATA)"); target=soc; rtl_sha256=$$(sed -n 's/^rtl_soc_sha256=//p' "$(PERF_BUILD_METADATA)"); test -n "$$config_sha256"; test -n "$$rtl_sha256"; synth_output="$(SYNTH_OUTPUT_BASE)/$$target-$$config_sha256-$$rtl_sha256"; SYNTH_STAT="$$synth_output/$(SYNTH_DESIGN)-$(SYNTH_FREQ)MHz-$(PDK_VALUE)/synth_stat.txt"
+PERF_LOAD_METADATA = config_sha256=$$(sed -n 's/^config_sha256=//p' "$(PERF_BUILD_METADATA)"); target=soc; rtl_sha256=$$(sed -n 's/^rtl_soc_sha256=//p' "$(PERF_BUILD_METADATA)"); test -n "$$config_sha256"; test -n "$$rtl_sha256"; synth_output="$(SYNTH_OUTPUT_BASE)/$$target-$$config_sha256-$$rtl_sha256"; SYNTH_STAT="$$synth_output/$(SYNTH_DESIGN)-$(SYNTH_FREQ)MHz-$(PDK)/synth_stat.txt"
 PERF_STRATEGY_EXPORTS = export SYNTH_STRATEGY_TYPE=$(SYNTH_STRATEGY_TYPE); export SYNTH_STRATEGY_IDX=$(SYNTH_STRATEGY_IDX); export SYNTH_NOMAP=$(SYNTH_NOMAP); export SYNTH_NOABC=$(SYNTH_NOABC)
-PERF_YOSYS_STA_ARGS = PDK=$(PDK_VALUE) DESIGN=$(SYNTH_DESIGN) RTL_FILES="$(SYNTH_RTL_FILES)" CLK_FREQ_MHZ=$(SYNTH_FREQ) O="$$synth_output"
-PERF_SYNTH_BASE_FIELDS = printf 'format=2\n'; printf 'target=%s\n' "$$target"; printf 'pdk=%s\n' "$(PDK_VALUE)"; printf 'config_sha256=%s\n' "$$config_sha256"; printf 'rtl_sha256=%s\n' "$$rtl_sha256"
+PERF_YOSYS_STA_ARGS = PDK=$(PDK) DESIGN=$(SYNTH_DESIGN) RTL_FILES="$(SYNTH_RTL_FILES)" CLK_FREQ_MHZ=$(SYNTH_FREQ) O="$$synth_output"
+PERF_SYNTH_BASE_FIELDS = printf 'format=2\n'; printf 'target=%s\n' "$$target"; printf 'pdk=%s\n' "$(PDK)"; printf 'config_sha256=%s\n' "$$config_sha256"; printf 'rtl_sha256=%s\n' "$$rtl_sha256"
 
 # The identity directory is deliberately reusable.  Publish an invalid
 # manifest and delete the exact old area report before each run, so a failed
 # synthesis or a missing new report cannot inherit a valid old measurement.
 synth: verilog perf-build-metadata
-	@echo "[perf] 综合 ($(SYNTH_DESIGN), $(SYNTH_FREQ)MHz, $(PDK_VALUE), strategy=$(SYNTH_STRATEGY_TYPE) $(SYNTH_STRATEGY_IDX), nomap=$(SYNTH_NOMAP), noabc=$(SYNTH_NOABC)) ..."
+	@echo "[perf] 综合 ($(SYNTH_DESIGN), $(SYNTH_FREQ)MHz, $(PDK), strategy=$(SYNTH_STRATEGY_TYPE) $(SYNTH_STRATEGY_IDX), nomap=$(SYNTH_NOMAP), noabc=$(SYNTH_NOABC)) ..."
 
 	@set -eu; \
 	$(PERF_LOAD_METADATA); \
@@ -108,14 +113,14 @@ synth: verilog perf-build-metadata
 YOSYS_STA_RESULT = $(NPC_HOME)/yosys-sta-result
 
 yosys-sta: verilog perf-build-metadata
-	@echo "[yosys-sta] 全流程 syn+sta ($(SYNTH_DESIGN), $(SYNTH_FREQ)MHz, $(PDK_VALUE)) ..."
+	@echo "[yosys-sta] 全流程 syn+sta ($(SYNTH_DESIGN), $(SYNTH_FREQ)MHz, $(PDK)) ..."
 	@set -eu; \
 	$(PERF_LOAD_METADATA); \
 	$(PERF_STRATEGY_EXPORTS); \
 	$(MAKE) -C $(YOSYS_STA_HOME) syn sta $(PERF_YOSYS_STA_ARGS)
 	@set -eu; \
 	$(PERF_LOAD_METADATA); \
-	SRC_DIR="$$synth_output/$(SYNTH_DESIGN)-$(SYNTH_FREQ)MHz-$(PDK_VALUE)"; \
+	SRC_DIR="$$synth_output/$(SYNTH_DESIGN)-$(SYNTH_FREQ)MHz-$(PDK)"; \
 	TS_DIR="$(YOSYS_STA_RESULT)/$$(date +%Y%m%d-%H%M%S)"; \
 	set -o pipefail; \
 	mkdir -p "$$TS_DIR" && \

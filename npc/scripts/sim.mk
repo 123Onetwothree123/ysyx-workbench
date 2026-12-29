@@ -5,7 +5,15 @@
 clean:
 	-@rm -rf "$(BUILD_DIR)"
 
-.PHONY: verilog reformat checkformat clean synth sim
+.PHONY: clean sim run
+
+HELP_TARGETS_SIM := run sim clean
+HELP_USAGE_run := make run file=<bin> [diff=<ref.so>]
+HELP_DESC_run := 构建并运行完整 SoC 仿真器
+HELP_USAGE_sim := make sim file=<bin> [diff=<ref.so>]
+HELP_DESC_sim := 无 file 只构建；带 file 继续运行（E4 入口）
+HELP_USAGE_clean := make clean
+HELP_DESC_clean := 清理当前配置的构建产物
 
 # 2607 讲义 E4 要求的默认 sim 入口：保留 git_commit 追踪。
 # 无 file= 时只构建仿真器；带 file= 时构建后直接运行。
@@ -20,7 +28,7 @@ sim:
 		printf 'run: make sim file=<bin> [diff=<ref.so>]\n'; \
 	fi
 
-$(RTL_BUILD_DIR)/RISCV.sv: $(NPC_VERILOG_PREREQ)
+$(RTL_BUILD_DIR)/RISCV.sv: verilog
 	@test -f $@ || { \
 		echo "错误：缺少 $@；Elaborate 没有生成 RISCV.sv" >&2; \
 		exit 1; \
@@ -41,7 +49,7 @@ $(FEATURE_STAMP): feature-stamp-force
 		'NPC_DEBUG=$(NPC_DEBUG)' > $@.tmp
 	@if test -f $@ && cmp -s $@.tmp $@; then rm -f $@.tmp; else mv -f $@.tmp $@; fi
 
-$(BIN): $(NPC_VERILOG_PREREQ) $(VSRCS) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVBOARD_AUTOBIND) $(FEATURE_STAMP)
+$(BIN): verilog $(VSRCS) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVBOARD_AUTOBIND) $(FEATURE_STAMP)
 	$(VERILATOR) $(VERILATOR_COMPILER) -MMD -cc \
 		$(VERILATOR_OPT_FLAG) $(VERILATOR_WARN_FLAGS) $(VERILATOR_X_ASSIGN) $(VERILATOR_X_INITIAL) $(VERILATOR_ASSERT) \
 		--timescale "1ns/1ns" --no-timing $(VERILATOR_TRACE) \
@@ -59,6 +67,9 @@ $(BIN): $(NPC_VERILOG_PREREQ) $(VSRCS) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVB
 		NPC_CSRC_DIR='$(abspath $(CSRC_DIR))' \
 		NPC_PERF='$(NPC_PERF)' \
 		STDLIB_LIBCXX='$(STDLIB_LIBCXX)' \
+		NPC_COMPILER='$(NPC_COMPILER)' \
+		NPC_STD_MODULE_SRC='$(NPC_STD_MODULE_SRC)' \
+		STDLIB_FLAG='$(STDLIB_FLAG)' \
 		BIN='$(abspath $(BIN))' \
 		default
 # arch-test / CI 通过递归 make 调用 run 时没有交互终端。SDB 在 EOF 上会
