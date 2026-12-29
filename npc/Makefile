@@ -65,13 +65,6 @@ else
 NPROC_REQ := 0
 endif
 NPROC := $(shell if [ "$(NPROC_REQ)" -eq 0 ] 2>/dev/null || [ "$(NPROC_REQ)" -gt "$(NPROC_MAX)" ] 2>/dev/null; then echo $(NPROC_MAX); else echo $(NPROC_REQ); fi)
-ifneq ($(SIM_THREADS),)
-SIM_THREADS_REQ := $(call remove_quote,$(SIM_THREADS))
-else
-SIM_THREADS_REQ := 1
-endif
-SIM_THREADS := $(shell if [ "$(SIM_THREADS_REQ)" -eq 0 ] 2>/dev/null; then echo $(NPROC_MAX); elif [ "$(SIM_THREADS_REQ)" -gt "$(NPROC_MAX)" ] 2>/dev/null; then echo $(NPROC_MAX); else echo $(SIM_THREADS_REQ); fi)
-VERILATOR_THREADS := $(shell if [ "$(SIM_THREADS)" -gt 1 ] 2>/dev/null; then echo "--threads $(SIM_THREADS)"; fi)
 
 # 编译器、标准库、告警/消毒器与 Verilator 编译选项
 include scripts/toolchain.mk
