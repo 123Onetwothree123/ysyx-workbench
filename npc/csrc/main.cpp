@@ -142,7 +142,9 @@ int main(int argc, char const *argv[])
         while (!NPCTrap::HasHalted(simulation))
         {
             if (dut.StepWithHaltPriority())
+            {
                 break;
+            }
         }
     }
     // 逐退休已推进 REF 到当前边界，final 前再校验 trap。
