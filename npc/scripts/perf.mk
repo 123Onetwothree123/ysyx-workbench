@@ -47,7 +47,6 @@ perf-build-metadata: verilog
 		mv -f "$$tmp" "$(PERF_BUILD_METADATA)"; \
 	fi
 
-
 YOSYS_STA_HOME ?= $(abspath $(NPC_HOME)/../yosys-sta)
 # Never place synthesis products in yosys-sta's repository-global result/
 # directory.  Besides keeping custom BUILD_DIR builds self-contained, the

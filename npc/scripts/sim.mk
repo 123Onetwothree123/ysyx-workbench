@@ -13,7 +13,7 @@ HELP_DESC_run := 构建并运行完整 SoC 仿真器
 HELP_USAGE_sim := make sim file=<bin> [diff=<ref.so>]
 HELP_DESC_sim := 无 file 只构建；带 file 继续运行（E4 入口）
 HELP_USAGE_clean := make clean
-HELP_DESC_clean := 清理当前配置的构建产物
+HELP_DESC_clean := 清理 build/ 下全部构建产物（含 perf/非 perf）
 
 # 2607 讲义 E4 要求的默认 sim 入口：保留 git_commit 追踪。
 # 无 file= 时只构建仿真器；带 file= 时构建后直接运行。
@@ -65,8 +65,6 @@ $(BIN): verilog $(VSRCS) $(CSRCS) $(VERILATOR_BUILD_WRAPPER) $(NVBOARD_AUTOBIND)
 		CXX=$(CXX) LINK=$(CXX) \
 		NPC_USER_CXXFLAGS='$(USER_CXXFLAGS)' \
 		NPC_CSRC_DIR='$(abspath $(CSRC_DIR))' \
-		NPC_PERF='$(NPC_PERF)' \
-		STDLIB_LIBCXX='$(STDLIB_LIBCXX)' \
 		NPC_COMPILER='$(NPC_COMPILER)' \
 		NPC_STD_MODULE_SRC='$(NPC_STD_MODULE_SRC)' \
 		STDLIB_FLAG='$(STDLIB_FLAG)' \

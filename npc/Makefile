@@ -8,13 +8,11 @@ SDB ?= n
 DIFFTEST ?= n
 ifneq ($(filter y,$(SDB) $(DIFFTEST) $(NPC_PERF)),)
 NPC_DEBUG ?= y
-else
-NPC_DEBUG ?= n
-endif
 ifeq ($(NPC_DEBUG),n)
-ifneq ($(filter y,$(SDB) $(DIFFTEST) $(NPC_PERF)),)
 $(error SDB=y / DIFFTEST=y / NPC_PERF=y 需要 NPC_DEBUG=y)
 endif
+else
+NPC_DEBUG ?= n
 endif
 ifeq ($(NPC_PERF),y)
 PERF_BUILD_SUFFIX := -perf

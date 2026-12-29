@@ -74,7 +74,7 @@ endif
 COMMON_INCFLAGS = $(addprefix -I, $(abspath $(CSRC_DIR)) $(abspath $(CSRC_DIR)/sdb) $(abspath $(CSRC_DIR)/sdb/command) $(abspath $(CSRC_DIR)/tools/expressions) $(abspath $(CSRC_DIR)/trace) $(abspath $(OBJ_DIR)))
 COMMON_INCFLAGS += $(addprefix -I, $(abspath $(CSRC_DIR)/difftest))
 CC_OPT ?= -O3
-SHARED_CFLAGS += $(COMMON_INCFLAGS) $(CC_OPT) $(NVBOARD_CFLAGS) $(PERF_CPPFLAGS) $(FEATURE_CPPFLAGS)
+SHARED_CFLAGS += $(COMMON_INCFLAGS) $(CC_OPT) $(NVBOARD_CFLAGS)
 VERILATOR_CFLAGS = $(SHARED_CFLAGS) $(VERILATOR_CXX_STD_FLAG)
 USER_CXXFLAGS = $(USER_CXX_STD_FLAG) $(MODULE_CFLAGS) $(PERF_CPPFLAGS) $(FEATURE_CPPFLAGS)
 

@@ -14,19 +14,14 @@ NPC_MODULE_SCAN_SCRIPT := $(NPC_SCRIPTS_DIR)gen_module_deps.py
 
 include $(VERILATOR_GENERATED_MK)
 
-STD_MODULE_SRC := $(NPC_STD_MODULE_SRC)
-
 STD_MODULE_OBJ := std_module.o
 NPC_PCM_DIR := $(CURDIR)/pcm_cache
-
-NPC_IMPORT_HEADERS := $(shell grep -rhoP '(?<=import <)[^>]+' $(NPC_CSRC_DIR) --include='*.ixx' --include='*.cpp' 2>/dev/null | sort -u)
 
 NPC_MODULE_DEPS_FILE := .npc_module_deps.mk
 NPC_SCAN_DEFINES := $(patsubst -D%,%,$(filter -D%,$(strip $(NPC_USER_CXXFLAGS) $(CPPFLAGS))))
 NPC_SCAN_DEFINE_ARGS := $(foreach def,$(NPC_SCAN_DEFINES),--define $(firstword $(subst =, ,$(def))))
 NPC_SCAN_RESULT := $(shell python3 '$(NPC_MODULE_SCAN_SCRIPT)' --csrc '$(NPC_CSRC_DIR)' --format make --compiler '$(NPC_COMPILER)' $(NPC_SCAN_DEFINE_ARGS) > $(NPC_MODULE_DEPS_FILE))
-ifeq ($(.SHELLSTATUS),0)
-else
+ifneq ($(.SHELLSTATUS),0)
 $(error gen_module_deps.py 执行失败: $(NPC_SCAN_RESULT))
 endif
 include $(NPC_MODULE_DEPS_FILE)
@@ -63,7 +58,6 @@ npc_shell_quote = '$(subst ','"'"',$(1))'
 	     $(call npc_shell_quote,NPC_STD_MODULE_SRC=$(strip $(NPC_STD_MODULE_SRC))) \
 	     $(call npc_shell_quote,STDLIB_FLAG=$(strip $(STDLIB_FLAG))) \
 	     $(call npc_shell_quote,NPC_MODULE_DEP_FLAGS=$(strip $(NPC_MODULE_DEP_FLAGS))) \
-	     $(call npc_shell_quote,STDLIB_LIBCXX=$(strip $(STDLIB_LIBCXX))) \
 	     $(call npc_shell_quote,VM_USER_CFLAGS=$(strip $(VM_USER_CFLAGS))) \
 	     $(call npc_shell_quote,LDFLAGS=$(strip $(LDFLAGS))) \
 	     $(call npc_shell_quote,LOADLIBES=$(strip $(LOADLIBES))) \
@@ -98,24 +92,13 @@ ifeq ($(NPC_COMPILER),gcc)
 
 NPC_MODULE_DEP_FLAGS := -Mno-modules
 
-ifneq ($(strip $(CXX_IMPORTS)),)
-.PHONY: $(CXX_IMPORTS)
-$(CXX_IMPORTS):
-endif
-
-NPC_HEADER_GCM := $(foreach h,$(NPC_IMPORT_HEADERS),gcm.cache/$(h).gcm)
-$(NPC_HEADER_GCM): gcm.cache/%.gcm: .npc_build_signature
-	@mkdir -p gcm.cache
-	@echo "  CXX HEADER <$*>"
-	$(CXX) $(CPPFLAGS) $(NPC_USER_CXXFLAGS) $(NPC_MODULE_DEP_FLAGS) -x c++-system-header $*
-
-$(STD_MODULE_OBJ): $(STD_MODULE_SRC) .npc_build_signature
+$(STD_MODULE_OBJ): $(NPC_STD_MODULE_SRC) .npc_build_signature
 	@mkdir -p gcm.cache
 	@echo "  CXX MODULE std"
 	$(CXX) $(CPPFLAGS) $(NPC_USER_CXXFLAGS) $(NPC_MODULE_DEP_FLAGS) -x c++ -c $< -o $@
 
 define NPC_GCC_MODULE_RULE
-$(word $(1),$(NPC_IXX_OBJS)): $(word $(1),$(NPC_IXX_SRCS)) $(NPC_FIXED_CONFIG) .npc_build_signature .npc_top_header_signature $(NPC_HEADER_GCM)
+$(word $(1),$(NPC_IXX_OBJS)): $(word $(1),$(NPC_IXX_SRCS)) $(NPC_FIXED_CONFIG) .npc_build_signature .npc_top_header_signature
 	@echo "  CXX MODULE $(notdir $(word $(1),$(NPC_IXX_SRCS)))"
 	$(CXX) $(CPPFLAGS) $(NPC_USER_CXXFLAGS) $(NPC_MODULE_DEP_FLAGS) -x c++ -c $(word $(1),$(NPC_IXX_SRCS)) -o $(word $(1),$(NPC_IXX_OBJS))
 endef
@@ -130,18 +113,12 @@ ifeq ($(NPC_COMPILER),clang)
 NPC_STD_FLAG := $(lastword $(filter -std=%,$(CPPFLAGS) $(NPC_USER_CXXFLAGS)))
 NPC_CLANG_MODULE_FLAGS := -fprebuilt-module-path=$(NPC_PCM_DIR) -Wno-reserved-module-identifier
 
-$(NPC_PCM_DIR)/std.pcm: $(STD_MODULE_SRC) .npc_build_signature
+$(NPC_PCM_DIR)/std.pcm: $(NPC_STD_MODULE_SRC) .npc_build_signature
 	@mkdir -p $(NPC_PCM_DIR)
 	$(CXX) $(CPPFLAGS) $(NPC_STD_FLAG) $(STDLIB_FLAG) -x c++-module --precompile $< -o $@
 
 $(STD_MODULE_OBJ): $(NPC_PCM_DIR)/std.pcm
 	@$(CXX) $(NPC_STD_FLAG) $(STDLIB_FLAG) -c $< -o $@
-
-NPC_HEADER_PCM := $(foreach h,$(NPC_IMPORT_HEADERS),$(NPC_PCM_DIR)/$(subst /,_,$(h)).pcm)
-$(NPC_HEADER_PCM): $(NPC_PCM_DIR)/%.pcm: .npc_build_signature
-	@mkdir -p $(NPC_PCM_DIR)
-	@echo "  CXX HEADER <$(subst _,/,$*)>"
-	$(CXX) $(NPC_STD_FLAG) -x c++-system-header $(subst _,/,$*) --precompile -o $@
 
 define NPC_CLANG_MODULE_RULE
 $(word $(1),$(NPC_IXX_PCMS)): $(word $(1),$(NPC_IXX_SRCS)) .npc_build_signature
