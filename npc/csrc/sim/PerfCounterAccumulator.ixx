@@ -13,7 +13,6 @@ export namespace npc
         void Reset();
         void Sample(const PerfSignals &signals);
         [[nodiscard]] const DicArchCounterStats &Stats() const noexcept;
-        [[nodiscard]] DicArchCounterStats &Stats() noexcept;
 
     private:
         DicArchCounterStats stats_{};

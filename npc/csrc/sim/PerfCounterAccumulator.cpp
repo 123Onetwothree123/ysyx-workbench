@@ -65,8 +65,4 @@ namespace npc
     {
         return stats_;
     }
-    DicArchCounterStats &PerfCounterAccumulator::Stats() noexcept
-    {
-        return stats_;
-    }
 }

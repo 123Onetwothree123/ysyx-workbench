@@ -12,8 +12,6 @@ public:
     NPCTrap() = delete;
     static void Halt(SimulationContext &Context, npc::XWord PC, std::uint32_t Code) noexcept;
     [[nodiscard]] static bool HasHalted(const SimulationContext &Context) noexcept;
-    [[nodiscard]] static npc::XWord GetPC(const SimulationContext &Context) noexcept;
-    [[nodiscard]] static std::uint32_t GetCode(const SimulationContext &Context) noexcept;
     [[nodiscard]] static int PrintResult(SimulationContext &Context, std::size_t Cycles, std::size_t Instructions);
 #ifdef NPC_ENABLE_PERF
     static void PrintDicArchCounterStatistics(

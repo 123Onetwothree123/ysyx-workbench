@@ -15,14 +15,6 @@ bool NPCTrap::HasHalted(const SimulationContext &Context) noexcept
 {
     return Context.Trap().halted;
 }
-npc::XWord NPCTrap::GetPC(const SimulationContext &Context) noexcept
-{
-    return Context.Trap().pc;
-}
-std::uint32_t NPCTrap::GetCode(const SimulationContext &Context) noexcept
-{
-    return Context.Trap().code;
-}
 int NPCTrap::PrintResult(SimulationContext &Context, std::size_t Cycles, std::size_t Instructions)
 {
     auto &out{Context.Out()};
