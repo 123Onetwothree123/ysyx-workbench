@@ -1,7 +1,6 @@
 module;
 #include <elf.h>
 module npc.elf.ELFFile;
-import npc.elf.ELFNames;
 import std;
 namespace
 {
