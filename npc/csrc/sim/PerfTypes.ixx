@@ -70,10 +70,6 @@ namespace npc
         }
         return {};
     }
-    export constexpr std::string_view PrintGroupLabel(PrintGroup group) noexcept
-    {
-        return PrintGroupTitle(group);
-    }
     // 与 RTL 的 PerfEventKind 编码保持一致。把事件归类集中在可测试函数中，
     // 避免 JAL/JALR 只增加子计数却漏掉 branch/jump 总数。
     export inline constexpr unsigned PerfEventALU = 1U << 0;

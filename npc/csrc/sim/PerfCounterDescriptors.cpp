@@ -15,7 +15,6 @@ namespace npc
             DicArchCounterStatisticsReport report;
             [[nodiscard]] std::size_t Value(CounterId Id)
             {
-                ++report.printed[static_cast<std::size_t>(Id)];
                 return stats[Id];
             }
             [[nodiscard]] static std::string_view Label(CounterId Id)
@@ -97,7 +96,6 @@ namespace npc
         const auto ClassifiedInstructions{ClassifiedInstructionCount(stats)};
         b.Line(std::format("已分类EXU操作合计: {}", ClassifiedInstructions));
         b.Line("  注: 该口径不含halt/fence/异常等未分类操作，不应与推测IFU取指强求相等");
-        // 求和只读取统计值，不作为文本行输出，避免污染 printed 计数。
         const auto LoadStoreSum{stats[CounterId::LoadData] + stats[CounterId::StoreData]};
         b.Line(std::format("LSU完成操作合计: {}", LoadStoreSum));
         b.Blank();

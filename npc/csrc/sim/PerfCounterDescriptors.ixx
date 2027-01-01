@@ -28,9 +28,6 @@ namespace npc
     export struct DicArchCounterStatisticsReport
     {
         std::vector<std::string> lines;
-        // 实际写入文本行的字段次数；格式器在返回前拒绝重复输出，测试用该数组
-        // 检查“新增计数器漏打印”。派生求和等只读访问不计入。
-        std::array<unsigned, CounterDescriptorCount> printed{};
     };
     export DicArchCounterStatisticsReport FormatDicArchCounterStatistics(const DicArchCounterStats &stats, std::size_t total_cycles, std::size_t retired_instructions);
 }
