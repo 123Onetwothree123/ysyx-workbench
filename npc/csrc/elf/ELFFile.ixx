@@ -2,7 +2,6 @@ module;
 #include <elf.h>
 export module npc.elf.ELFFile;
 import Platform;
-import npc.NPCConfig;
 import std;
 namespace npc::elf::detail
 {
@@ -15,13 +14,6 @@ namespace npc::elf::detail
 }
 export namespace npc::elf
 {
-    using Header = Elf32_Ehdr;
-    using SectionHeader = Elf32_Shdr;
-    using Symbol = Elf32_Sym;
-    using ProgramHeader = Elf32_Phdr;
-    using Half = Elf32_Half;
-    using Word = Elf32_Word;
-    using Xword = Elf32_Word;
     struct ELFImageHeader
     {
         std::uint16_t Type{};
@@ -34,7 +26,6 @@ export namespace npc::elf
     {
         std::uint32_t Type{};
         std::uint32_t Offset{};
-        std::uint32_t VirtualAddress{};
         std::uint32_t PhysicalAddress{};
         std::uint32_t FileSize{};
         std::uint32_t MemorySize{};
@@ -97,10 +88,4 @@ export namespace npc::elf
     };
     [[nodiscard]] std::expected<ELFImageHeader, std::string> ReadImageHeader(ELFFile &file);
     [[nodiscard]] std::expected<std::vector<ELFImageSegment>, std::string> ReadImageSegments(ELFFile &file, const ELFImageHeader &header);
-    // 校验 RISC-V 小端 ELF 头。
-    [[nodiscard]] std::expected<void, std::string> validate_header(const Header &header);
-    [[nodiscard]] std::expected<std::vector<SectionHeader>, std::string> read_section_headers(ELFFile &file, const Header &header);
-    [[nodiscard]] std::expected<std::vector<Symbol>, std::string> read_symbols(ELFFile &file, const SectionHeader &section);
-    // 字符串表额外追加尾部 NUL。
-    [[nodiscard]] std::expected<std::vector<char>, std::string> read_string_table(ELFFile &file, const SectionHeader &section);
 }

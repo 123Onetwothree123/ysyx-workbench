@@ -90,7 +90,6 @@ namespace
             result.push_back(npc::elf::ELFImageSegment{
                 .Type = segment.p_type,
                 .Offset = segment.p_offset,
-                .VirtualAddress = segment.p_vaddr,
                 .PhysicalAddress = segment.p_paddr,
                 .FileSize = segment.p_filesz,
                 .MemorySize = segment.p_memsz,
@@ -151,10 +150,6 @@ namespace npc::elf
         }
         return {};
     }
-    std::expected<void, std::string> validate_header(const Header &header)
-    {
-        return ValidateHeader(header);
-    }
     std::expected<ELFImageHeader, std::string> ReadImageHeader(ELFFile &file)
     {
         std::array<unsigned char, EI_NIDENT> identification{};
@@ -172,56 +167,5 @@ namespace npc::elf
     std::expected<std::vector<ELFImageSegment>, std::string> ReadImageSegments(ELFFile &file, const ELFImageHeader &header)
     {
         return ReadImageSegmentsImpl(file, header);
-    }
-    std::expected<std::vector<SectionHeader>, std::string> read_section_headers(ELFFile &file, const Header &header)
-    {
-        if (header.e_shoff == 0 || header.e_shnum == 0)
-        {
-            return make_error("ELF文件没有常规节头表(ELF file has no regular section header table)");
-        }
-        return file.read_array_at<SectionHeader>(static_cast<std::uint64_t>(header.e_shoff), static_cast<std::size_t>(header.e_shnum), "节头表(section header table)");
-    }
-    std::expected<std::vector<Symbol>, std::string> read_symbols(ELFFile &file, const SectionHeader &section)
-    {
-        if (section.sh_type != SHT_SYMTAB)
-        {
-            return make_error("节不是SHT_SYMTAB(section is not SHT_SYMTAB)");
-        }
-        if (section.sh_offset == 0 || section.sh_size == 0 || section.sh_entsize == 0)
-        {
-            return make_error("符号表节为空或无效(symbol table section is empty or invalid)");
-        }
-        if (section.sh_entsize != sizeof(Symbol) || section.sh_size % section.sh_entsize != 0)
-        {
-            return make_error("符号表项大小不匹配(symbol table entry size mismatch)");
-        }
-        return file.read_array_at<Symbol>(static_cast<std::uint64_t>(section.sh_offset), static_cast<std::size_t>(section.sh_size / section.sh_entsize), "符号表(symbol table)");
-    }
-    std::expected<std::vector<char>, std::string> read_string_table(ELFFile &file, const SectionHeader &section)
-    {
-        if (section.sh_type != SHT_STRTAB)
-        {
-            return make_error("节不是SHT_STRTAB(section is not SHT_STRTAB)");
-        }
-        if (section.sh_size == 0)
-        {
-            return make_error("字符串表为空(string table is empty)");
-        }
-        if (section.sh_size > static_cast<decltype(section.sh_size)>(std::numeric_limits<std::size_t>::max() - 1))
-        {
-            return make_error("字符串表过大(string table is too large)");
-        }
-        const auto payload_size{static_cast<std::size_t>(section.sh_size)};
-        if (!detail::CheckRange(file.size(), static_cast<std::uint64_t>(section.sh_offset), payload_size))
-        {
-            return make_error("字符串表超出文件范围(string table exceeds file size)");
-        }
-        std::vector<char> table(payload_size + 1, '\0');
-        auto result{file.read_at(static_cast<std::uint64_t>(section.sh_offset), table.data(), payload_size, "字符串表(string table)")};
-        if (!result)
-        {
-            return make_error(std::move(result.error()));
-        }
-        return table;
     }
 }
