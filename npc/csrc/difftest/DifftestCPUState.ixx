@@ -7,7 +7,6 @@ export class DifftestCPUState
 {
 public:
     [[nodiscard]] npc::XWord GetGPR(std::size_t Index) const;
-    void SetGPR(std::size_t Index, npc::XWord Value);
     [[nodiscard]] npc::XWord GetPC() const;
     /// @brief 设置程序计数器PC的值
     /// @param Value 要设置的PC值

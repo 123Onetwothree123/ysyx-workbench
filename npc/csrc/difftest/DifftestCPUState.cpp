@@ -14,14 +14,6 @@ npc::XWord DifftestCPUState::GetGPR(std::size_t Index) const
     }
     return gpr[Index];
 }
-void DifftestCPUState::SetGPR(std::size_t Index, npc::XWord Value)
-{
-    if (Index >= gpr.size())
-    {
-        throw std::out_of_range{"DifftestCPUState::SetGPR: 索引超出范围"};
-    }
-    gpr[Index] = Value;
-}
 // 一个月前本来打算直接列表的，但是发现跑起来的时候就出现了大量的测试点
 npc::XWord DifftestCPUState::GetPC() const
 {
