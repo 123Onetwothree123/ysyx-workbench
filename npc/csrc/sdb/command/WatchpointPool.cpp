@@ -26,19 +26,6 @@ WatchpointPool::WatchpointPool()
         watchpoints[i].SetNO(i);
     }
 }
-Watchpoint *WatchpointPool::GetWatchpoint(std::size_t NO)
-{
-    if (NO >= watchpoints.size())
-    {
-        OutOf(output).Error("GetWatchpoint的参数的监视点编号{0}都直接超出范围了", NO);
-        return nullptr;
-    }
-    return &watchpoints[NO];
-}
-const std::vector<Watchpoint> &WatchpointPool::GetAllWatchpoints() const noexcept
-{
-    return watchpoints;
-}
 std::size_t WatchpointPool::GetMaxWatchpoints() const noexcept
 {
     return watchpoints.size();

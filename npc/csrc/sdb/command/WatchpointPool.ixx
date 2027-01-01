@@ -20,8 +20,6 @@ public:
     ~WatchpointPool() = default;
     bool DeleteWatchpoint(std::size_t NO);
     Watchpoint *CreateWatchpoint(const std::string &expression, std::size_t InitialValue);
-    Watchpoint *GetWatchpoint(std::size_t NO);
-    const std::vector<Watchpoint> &GetAllWatchpoints() const noexcept;
     std::size_t GetMaxWatchpoints() const noexcept;
     bool CheckAll(const EvaluationContext &context); // 遍历所有活跃监视点，重新求值表达式，对比旧数值，如果触发了就更新然后返回真
     void PrintAllWatchpoints(const EvaluationContext &context) const;
