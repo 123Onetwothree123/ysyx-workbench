@@ -43,9 +43,9 @@ SDBParseIntegerArgument(std::string_view arguments)
     return SDBIntegerArgument<Integer>{value, remainder};
 }
 // 求值已经过参数检查的表达式；错误文本为求值器给出的原因。
-export [[nodiscard]] std::expected<std::uint64_t, std::string>
+export [[nodiscard]] std::expected<std::uint32_t, std::string>
 SDBEvaluateExpressionValue(std::string_view expression, DUT &dut);
 // 依次完成去空白、空参数检查、括号检查，再求值。
 // 空参数和括号错误的文案由调用方提供；求值失败统一带“表达式错误：”前缀。
-export [[nodiscard]] std::expected<std::uint64_t, std::string>
+export [[nodiscard]] std::expected<std::uint32_t, std::string>
 SDBEvaluateExpression(std::string_view arguments, DUT &dut, std::string_view EmptyArgumentsError, std::string_view SyntaxError);

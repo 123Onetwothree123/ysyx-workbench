@@ -5,7 +5,6 @@ export enum class OutputLevel
     Error = 0,
     Warn = 1,
     Info = 2,
-    Debug = 3,
 };
 // Error/Warn 走 stderr，其余 stdout；仅终端且无 NO_COLOR 时着色。
 export class Output final
@@ -30,11 +29,6 @@ public:
     void Info(std::format_string<Args...> Format, Args &&...args)
     {
         Emit(OutputLevel::Info, Format, std::forward<Args>(args)...);
-    }
-    template <typename... Args>
-    void Debug(std::format_string<Args...> Format, Args &&...args)
-    {
-        Emit(OutputLevel::Debug, Format, std::forward<Args>(args)...);
     }
 
 private:

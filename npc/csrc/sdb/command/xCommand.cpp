@@ -82,13 +82,13 @@ SDBCommandResult xCommand::execute(SDBCommandContext &context, std::string_view 
         return SDBCommandResult::Continue;
     }
     const auto StartAddress{*AddressResult};
-    if (Count > std::numeric_limits<std::uint64_t>::max() / UnitSize)
+    if (Count > std::numeric_limits<std::uint32_t>::max() / UnitSize)
     {
         out.Error("错误：请求范围过大");
         return SDBCommandResult::Continue;
     }
-    const auto TotalBytes{static_cast<std::uint64_t>(Count * UnitSize)};
-    if (StartAddress > std::numeric_limits<std::uint64_t>::max() - (TotalBytes - 1))
+    const auto TotalBytes{static_cast<std::uint32_t>(Count * UnitSize)};
+    if (StartAddress > std::numeric_limits<std::uint32_t>::max() - (TotalBytes - 1))
     {
         out.Error("错误：地址范围溢出");
         return SDBCommandResult::Continue;
@@ -97,7 +97,7 @@ SDBCommandResult xCommand::execute(SDBCommandContext &context, std::string_view 
                  Count, UnitSize, StartAddress, StartAddress + TotalBytes - 1);
     for (std::size_t Index{0}; Index < Count; ++Index)
     {
-        const auto CurrentAddress{StartAddress + static_cast<std::uint64_t>(Index * UnitSize)};
+        const auto CurrentAddress{StartAddress + static_cast<std::uint32_t>(Index * UnitSize)};
         auto ValueResult{context.GetDUT().ReadMemory(CurrentAddress, UnitSize)};
         if (!ValueResult)
         {

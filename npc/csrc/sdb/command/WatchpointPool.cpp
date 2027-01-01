@@ -98,9 +98,9 @@ bool WatchpointPool::CheckAll(const EvaluationContext &context)
             continue;
         }
         auto newValue{*result};
-        if (newValue != static_cast<std::uint64_t>(wp.GetOldValue()))
+        if (newValue != static_cast<std::uint32_t>(wp.GetOldValue()))
         {
-            OutOf(output).Info("监视点{}触发：{} = 0x{:x}（旧值 0x{:x}）", NO, wp.GetExpression(), newValue, static_cast<std::uint64_t>(wp.GetOldValue()));
+            OutOf(output).Info("监视点{}触发：{} = 0x{:x}（旧值 0x{:x}）", NO, wp.GetExpression(), newValue, static_cast<std::uint32_t>(wp.GetOldValue()));
             wp.SetOldValue(newValue);
             wp.SetPC(CurrentPC);
             wp.SetHasPC(true);
@@ -172,7 +172,7 @@ void WatchpointPool::PrintAllWatchpoints(const EvaluationContext &context) const
     struct EvalResult
     {
         bool success{false};
-        std::uint64_t current_val{0};
+        std::uint32_t current_val{0};
         bool changed{false};
     };
     std::vector<EvalResult> evals(wps.size());
@@ -181,18 +181,18 @@ void WatchpointPool::PrintAllWatchpoints(const EvaluationContext &context) const
         const auto *wp{wps[i]};
         if (!wp->IsEnabled())
         {
-            evals[i] = {false, static_cast<std::uint64_t>(wp->GetOldValue()), false};
+            evals[i] = {false, static_cast<std::uint32_t>(wp->GetOldValue()), false};
             continue;
         }
         auto result{ExpressionEvaluate.evaluate(wp->GetExpression(), context)};
         if (result)
         {
             const auto val{result.value()};
-            evals[i] = {true, val, val != static_cast<std::uint64_t>(wp->GetOldValue())};
+            evals[i] = {true, val, val != static_cast<std::uint32_t>(wp->GetOldValue())};
         }
         else
         {
-            evals[i] = {false, static_cast<std::uint64_t>(wp->GetOldValue()), false};
+            evals[i] = {false, static_cast<std::uint32_t>(wp->GetOldValue()), false};
         }
     }
 
@@ -202,7 +202,7 @@ void WatchpointPool::PrintAllWatchpoints(const EvaluationContext &context) const
         const auto *wp{wps[i]};
         const auto &eval{evals[i]};
         const auto type_name{get_watchpoint_type_name(wp->GetExpression().c_str())};
-        const auto old_val{static_cast<std::uint64_t>(wp->GetOldValue())};
+        const auto old_val{static_cast<std::uint32_t>(wp->GetOldValue())};
 
         out.Info("");
         out.Info("[{}] {}  ({})", wp->GetNO(), wp->GetExpression(), type_name);

@@ -34,8 +34,6 @@ std::string_view Output::ColorFor(OutputLevel Level) const noexcept
         return "\033[33m";
     case OutputLevel::Info:
         return "";
-    case OutputLevel::Debug:
-        return "\033[90m";
     }
     return "";
 }

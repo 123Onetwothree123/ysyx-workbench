@@ -3,11 +3,7 @@ RegisterNode::RegisterNode(std::string name)
 {
     this->name = std::move(name);
 }
-std::uint64_t RegisterNode::Evaluate(const EvaluationContext &context) const
+std::uint32_t RegisterNode::Evaluate(const EvaluationContext &context) const
 {
     return context.ReadRegister(name);
-}
-std::string RegisterNode::ToString() const
-{
-    return name;
 }

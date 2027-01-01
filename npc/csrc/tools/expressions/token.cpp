@@ -1,16 +1,16 @@
 module npc.expressions.token;
-token::token(Kind InputKind, std::string_view InputText, std::uint64_t InputValue, std::size_t InputPosition)
+token::token(Kind InputKind, std::string_view InputText, std::uint32_t InputValue, std::size_t InputPosition)
 {
     kind = InputKind;
     text = InputText;
     value = InputValue;
     position = InputPosition;
 }
-token token::MakeNumber(std::string_view text, std::uint64_t value, std::size_t position)
+token token::MakeNumber(std::string_view text, std::uint32_t value, std::size_t position)
 {
     return token(Kind::Number, text, value, position);
 }
-token token::MakeRegister(std::string_view text, std::uint64_t RegisterIndex, std::size_t position)
+token token::MakeRegister(std::string_view text, std::uint32_t RegisterIndex, std::size_t position)
 {
     return token(Kind::Register, text, RegisterIndex, position);
 }
@@ -134,21 +134,17 @@ bool token::IsReadMemory32() const noexcept
 {
     return kind == Kind::ReadMemory32;
 }
-bool token::IsReadMemory() const noexcept
-{
-    return IsReadMemory8() || IsReadMemory16() || IsReadMemory32();
-}
 const token::OperatorInfo *token::FindOperator(Kind kind) noexcept
 {
     static constexpr OperatorInfo OperatorTable[]{
-        {Kind::LogicalAnd, 1, false},
-        {Kind::Equal, 2, false},
-        {Kind::NotEqual, 2, false},
-        {Kind::LessEqual, 2, false},
-        {Kind::Plus, 3, false},
-        {Kind::Minus, 3, true},
-        {Kind::Star, 4, true},
-        {Kind::Slash, 4, false},
+        {Kind::LogicalAnd, 1},
+        {Kind::Equal, 2},
+        {Kind::NotEqual, 2},
+        {Kind::LessEqual, 2},
+        {Kind::Plus, 3},
+        {Kind::Minus, 3},
+        {Kind::Star, 4},
+        {Kind::Slash, 4},
     };
     for (const auto &info : OperatorTable)
     {
@@ -159,37 +155,16 @@ const token::OperatorInfo *token::FindOperator(Kind kind) noexcept
     }
     return nullptr;
 }
-bool token::IsBinaryOperator() const noexcept
-{
-    return FindOperator(kind) != nullptr;
-}
-bool token::IsUnaryOperator() const noexcept
-{
-    const auto *info{FindOperator(kind)};
-    return info != nullptr && info->unary;
-}
-bool token::IsOperator() const noexcept
-{
-    return IsBinaryOperator() || IsUnaryOperator();
-}
-bool token::IsParenthesis() const noexcept
-{
-    return IsLeftParen() || IsRightParen();
-}
 int token::GetPrecedence() const noexcept
 {
     const auto *info{FindOperator(kind)};
     return info != nullptr ? info->precedence : 0; // 非运算符返回0
 }
-bool token::IsRightAssociative() const noexcept
-{
-    return IsUnaryOperator();
-}
 std::string_view token::GetText() const noexcept
 {
     return text;
 }
-std::uint64_t token::GetValue() const noexcept
+std::uint32_t token::GetValue() const noexcept
 {
     return value;
 }

@@ -91,14 +91,14 @@ import npc.sdb.command.WatchpointPool;
 #endif
     }
 }
-[[nodiscard]] std::expected<std::uint64_t, std::string>
+[[nodiscard]] std::expected<std::uint32_t, std::string>
 SDBEvaluateExpressionValue(std::string_view expression, DUT &dut)
 {
     expressions ExpressionEngine;
     NPCEvaluationContext EvaluationContext{dut};
     return ExpressionEngine.evaluate(expression, EvaluationContext);
 }
-[[nodiscard]] std::expected<std::uint64_t, std::string>
+[[nodiscard]] std::expected<std::uint32_t, std::string>
 SDBEvaluateExpression(std::string_view arguments, DUT &dut, std::string_view EmptyArgumentsError, std::string_view SyntaxError)
 {
     arguments = SDBTrimLeft(arguments);

@@ -104,11 +104,11 @@ token lexer::ScanNumber()
         Advance();
     }
     const auto text{input.substr(start, position - start)};
-    std::uint64_t value{};
+    std::uint32_t value{};
     const auto [ptr, ec]{std::from_chars(text.data(), text.data() + text.size(), value, 10)};
     if (ec == std::errc::result_out_of_range)
     {
-        error = "十进制数字超出 uint64_t 范围: " + std::string(text);
+        error = "十进制数字超出 uint32_t 范围: " + std::string(text);
         return token::MakeEnd(position);
     }
     return token::MakeNumber(text, value, start);
@@ -130,11 +130,11 @@ token lexer::ScanHexNumber()
         return token::MakeEnd(position);
     }
     const auto digits{input.substr(DigitStart, position - DigitStart)};
-    std::uint64_t value{};
+    std::uint32_t value{};
     const auto [ptr, ec]{std::from_chars(digits.data(), digits.data() + digits.size(), value, 16)};
     if (ec == std::errc::result_out_of_range)
     {
-        error = "十六进制数字超出 uint64_t 范围: " + std::string(text);
+        error = "十六进制数字超出 uint32_t 范围: " + std::string(text);
         return token::MakeEnd(position);
     }
     return token::MakeNumber(text, value, start);
