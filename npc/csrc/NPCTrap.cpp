@@ -11,10 +11,6 @@ void NPCTrap::Halt(SimulationContext &Context, npc::XWord PC, std::uint32_t Code
 {
     Context.Trap().Halt(PC, Code);
 }
-void NPCTrap::Stop(SimulationContext &Context, npc::XWord PC) noexcept
-{
-    Halt(Context, PC, 1);
-}
 bool NPCTrap::HasHalted(const SimulationContext &Context) noexcept
 {
     return Context.Trap().halted;

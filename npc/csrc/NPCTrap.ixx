@@ -11,8 +11,6 @@ export class NPCTrap final
 public:
     NPCTrap() = delete;
     static void Halt(SimulationContext &Context, npc::XWord PC, std::uint32_t Code) noexcept;
-    //外部强制停止就算是失败，交互式SDB退出就让SDB::MainLoop单独处理
-    static void Stop(SimulationContext &Context, npc::XWord PC = 0) noexcept;
     [[nodiscard]] static bool HasHalted(const SimulationContext &Context) noexcept;
     [[nodiscard]] static npc::XWord GetPC(const SimulationContext &Context) noexcept;
     [[nodiscard]] static std::uint32_t GetCode(const SimulationContext &Context) noexcept;
