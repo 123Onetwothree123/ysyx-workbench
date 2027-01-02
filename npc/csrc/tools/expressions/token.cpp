@@ -58,17 +58,9 @@ token token::MakeEnd(std::size_t position)
 {
     return token(Kind::EndOfInput, "", 0, position);
 }
-token token::MakeReadMemory8(std::size_t position)
+token token::MakeReadMemory(std::string_view text, std::uint32_t width, std::size_t position)
 {
-    return token(Kind::ReadMemory8, "read8", 0, position);
-}
-token token::MakeReadMemory16(std::size_t position)
-{
-    return token(Kind::ReadMemory16, "read16", 0, position);
-}
-token token::MakeReadMemory32(std::size_t position)
-{
-    return token(Kind::ReadMemory32, "read32", 0, position);
+    return token(Kind::ReadMemory, text, width, position);
 }
 bool token::IsEndOfInput() const noexcept
 {
@@ -122,17 +114,9 @@ bool token::IsRightParen() const noexcept
 {
     return kind == Kind::RightParen;
 }
-bool token::IsReadMemory8() const noexcept
+bool token::IsReadMemory() const noexcept
 {
-    return kind == Kind::ReadMemory8;
-}
-bool token::IsReadMemory16() const noexcept
-{
-    return kind == Kind::ReadMemory16;
-}
-bool token::IsReadMemory32() const noexcept
-{
-    return kind == Kind::ReadMemory32;
+    return kind == Kind::ReadMemory;
 }
 const token::OperatorInfo *token::FindOperator(Kind kind) noexcept
 {
@@ -165,6 +149,10 @@ std::string_view token::GetText() const noexcept
     return text;
 }
 std::uint32_t token::GetValue() const noexcept
+{
+    return value;
+}
+std::uint32_t token::GetMemorySize() const noexcept
 {
     return value;
 }

@@ -157,17 +157,16 @@ token lexer::ScanRegister()
         Advance();
     }
     auto text{input.substr(start, position - start)};
-    if (!HasDollarPrefix && text == "read8")
+    if (!HasDollarPrefix && text.starts_with("read"))
     {
-        return token::MakeReadMemory8(start);
-    }
-    if (!HasDollarPrefix && text == "read16")
-    {
-        return token::MakeReadMemory16(start);
-    }
-    if (!HasDollarPrefix && text == "read32")
-    {
-        return token::MakeReadMemory32(start);
+        const auto suffix{text.substr(4)};
+        auto bits{std::uint32_t{0}};
+        const auto [ptr, ec]{std::from_chars(suffix.data(), suffix.data() + suffix.size(), bits, 10)};
+        if (!suffix.empty() && ec == std::errc{} && ptr == suffix.data() + suffix.size() &&
+            (bits == 8 || bits == 16 || bits == 32))
+        {
+            return token::MakeReadMemory(text, bits / 8, start);
+        }
     }
     // 这里的reg_index暂时设为（问过AI，建议的），后面解析的时候会根据text来确定真正的reg_index
     return token::MakeRegister(text, 0, start);

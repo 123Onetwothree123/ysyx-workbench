@@ -127,12 +127,9 @@ std::expected<std::unique_ptr<ASTNode>, std::string> parser::ParseUnary()
         // 默认按 4 字节解引用。
         return std::make_unique<DereferenceNode>(std::move(*address), 4);
     }
-    if (Token.IsReadMemory8() || Token.IsReadMemory16() ||
-        Token.IsReadMemory32())
+    if (Token.IsReadMemory())
     {
-        auto size{Token.IsReadMemory8()
-                      ? 1
-                      : (Token.IsReadMemory16() ? 2 : 4)};
+        auto size{Token.GetMemorySize()};
         Advance();
         if (!Current().IsLeftParen())
         {

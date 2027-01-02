@@ -19,9 +19,7 @@ private:
         LogicalAnd,   // &&
         LeftParen,    // (
         RightParen,   // )
-        ReadMemory8,  // read8
-        ReadMemory16, // read16
-        ReadMemory32, // read32
+        ReadMemory,   // read8/read16/read32
     };
     struct OperatorInfo
     {
@@ -32,7 +30,7 @@ private:
     token(Kind kind, std::string_view text, std::uint32_t value, std::size_t position); // 构造函数
     Kind kind{Kind::EndOfInput};                                                        // 词法单元类型
     std::string_view text;                                                              // 原始文本
-    std::uint32_t value{0};                                                             // 只有Number是有效的
+    std::uint32_t value{0};                                                             // Number 的值或 ReadMemory 的字节宽度
     std::size_t position{0};                                                            // 报错定位
 public:
     token() = default;                                                                                   // 默认构造函数
@@ -50,9 +48,7 @@ public:
     static token MakeLeftParen(std::size_t position);                                                    // 创建左括号
     static token MakeRightParen(std::size_t position);                                                   // 创建右括号
     static token MakeEnd(std::size_t position);                                                          // 创建结束
-    static token MakeReadMemory8(std::size_t position);                                                  // 创建read8
-    static token MakeReadMemory16(std::size_t position);                                                 // 创建read16
-    static token MakeReadMemory32(std::size_t position);                                                 // 创建read32
+    static token MakeReadMemory(std::string_view text, std::uint32_t width, std::size_t position);        // 创建内存读取
     [[nodiscard]] bool IsEndOfInput() const noexcept;                                                    // 是否为结束输入
     [[nodiscard]] bool IsNumber() const noexcept;                                                        // 是否为数字
     [[nodiscard]] bool IsRegister() const noexcept;                                                      // 是否为寄存器
@@ -66,11 +62,10 @@ public:
     [[nodiscard]] bool IsLogicalAnd() const noexcept;                                                    // 是否为逻辑与
     [[nodiscard]] bool IsLeftParen() const noexcept;                                                     // 是否为左括号
     [[nodiscard]] bool IsRightParen() const noexcept;                                                    // 是否为右括号
-    [[nodiscard]] bool IsReadMemory8() const noexcept;                                                   // 是否为read8
-    [[nodiscard]] bool IsReadMemory16() const noexcept;                                                  // 是否为read16
-    [[nodiscard]] bool IsReadMemory32() const noexcept;                                                  // 是否为read32
+    [[nodiscard]] bool IsReadMemory() const noexcept;                                                    // 是否为内存读取
     [[nodiscard]] int GetPrecedence() const noexcept;                                                    // 获取优先级，非运算符返回0
     [[nodiscard]] std::string_view GetText() const noexcept;                                             // 获取原始子串
     [[nodiscard]] std::uint32_t GetValue() const noexcept;                                               // 获取值，仅Number有效
+    [[nodiscard]] std::uint32_t GetMemorySize() const noexcept;                                          // 获取内存读取宽度
     [[nodiscard]] std::size_t GetPosition() const noexcept;                                              // 获取报错定位
 };
